@@ -1,0 +1,1221 @@
+{
+ "epics": {
+  "EP-01": {
+   "name": "Group registration and setup",
+   "goal": "Let an admin register a savings group and choose how it works.",
+   "rules": "BR-9"
+  },
+  "EP-02": {
+   "name": "Membership and multi-group",
+   "goal": "Let people sign up, join groups through an invite, and belong to many groups.",
+   "rules": "BR-6, BR-8"
+  },
+  "EP-03": {
+   "name": "Savings cycles, term locking and audit",
+   "goal": "Let an admin define a cycle, lock its terms at activation, allow only an interest-period extension afterwards, and log every change.",
+   "rules": "BR-1 to BR-5, BR-15"
+  },
+  "EP-04": {
+   "name": "Contribution schedule and tracking",
+   "goal": "Generate who owes what and when, and track whether it was paid.",
+   "rules": "BR-7"
+  },
+  "EP-05": {
+   "name": "Interest calculator and payout projection",
+   "goal": "Calculate interest accurately and show each member the payout they can expect.",
+   "rules": "BR-7"
+  },
+  "EP-06": {
+   "name": "Rotation order",
+   "goal": "Record who collects the pot and when, instead of remembering it.",
+   "rules": "BR-14"
+  },
+  "EP-07": {
+   "name": "Wallet and ledger",
+   "goal": "Record every movement of money as an immutable ledger entry and derive each balance from those entries. In Phase 1 the funds are simulated; in Phase 2 the ledger mirrors funds held by a licensed partner (US-805).",
+   "rules": "BR-10 to BR-13"
+  },
+  "EP-08": {
+   "name": "Payments and gateway",
+   "goal": "Let members fund their wallets through a payment gateway, with every webhook verified and posted exactly once.",
+   "rules": "BR-13"
+  },
+  "EP-09": {
+   "name": "Dashboards and member portal",
+   "goal": "Give members and admins a clear view of their own savings and groups.",
+   "rules": "BR-9"
+  },
+  "EP-10": {
+   "name": "Roles, access control and security",
+   "goal": "Make sure each person sees only what their role allows, and that the product is safe to change.",
+   "rules": "BR-9"
+  },
+  "EP-11": {
+   "name": "Cycle close and share-out",
+   "goal": "End a cycle cleanly: close it, create each member's payout, pay it and mark the cycle Paid Out.",
+   "rules": "BR-15"
+  },
+  "EP-12": {
+   "name": "Notifications, statements and exports",
+   "goal": "Remind members before they are late, alert admins when they are, and let people keep their own records.",
+   "rules": "None"
+  },
+  "EP-13": {
+   "name": "Phase 2 product foundation",
+   "goal": "Rebuild the product on Next.js and PostgreSQL with the same data model and rules as Phase 1.",
+   "rules": "BR-1 to BR-15"
+  },
+  "EP-14": {
+   "name": "Subscription plans and billing",
+   "goal": "Charge groups under the approved plans, support the pilot and referral approach, and cover gateway costs.",
+   "rules": "None"
+  }
+ },
+ "stories": [
+  {
+   "id": "US-101",
+   "epic": "EP-01",
+   "title": "Register a group",
+   "story": "As a Group Admin, I want to register a savings group with its name, description, group type, contribution amount and frequency, so that my group can start running on Adashe.",
+   "ac": [
+    "AC1: Given I am signed in as a Group Admin, when I submit a group with a name, a group type, a contribution amount above zero and a frequency, then the group is saved and I am recorded as its Admin.",
+    "AC2: Given the form is open, then Group Type offers only Fixed Savings, Savings With Interest and Rotating, and Frequency offers only Weekly and Monthly.",
+    "AC3: Given a required field is missing or the amount is zero or negative, when I submit, then nothing is saved and the form shows which field to fix."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [],
+   "increment": "A",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-102",
+   "epic": "EP-01",
+   "title": "Update group details",
+   "story": "As a Group Admin, I want to edit my group's name and description, so that members always see correct information.",
+   "ac": [
+    "AC1: Given I am the Admin of a group, when I change the name or description and save, then the change is stored and shown to members.",
+    "AC2: Given I am not the Admin of a group, when I try to edit it, then the change is refused (BR-9)."
+   ],
+   "priority": "Should",
+   "phase": "P1",
+   "rules": [
+    "BR-9"
+   ],
+   "increment": "A",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-103",
+   "epic": "EP-01",
+   "title": "Manage several groups",
+   "story": "As a Group Admin who runs more than one group, I want a list of my groups, so that I can move between them quickly.",
+   "ac": [
+    "AC1: Given I am the Admin of three groups, when I open my groups list, then I see exactly those three, each with its group type and current cycle status.",
+    "AC2: Given another admin's group exists, then it never appears in my list or search results (BR-9)."
+   ],
+   "priority": "Should",
+   "phase": "P1",
+   "rules": [
+    "BR-9"
+   ],
+   "increment": "A",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-201",
+   "epic": "EP-02",
+   "title": "Sign up as a member",
+   "story": "As a person who saves in a group, I want to sign up with my name, email and phone number, so that I can join groups on Adashe.",
+   "ac": [
+    "AC1: Given I enter a name, a valid email and a phone number, when I submit, then my Member record and login are created.",
+    "AC2: Given an account with my email already exists, when I sign up again, then no second account is created and I am told to sign in."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [],
+   "increment": "A",
+   "open_questions": [],
+   "dependency_note": "Sign-up needs an Experience Cloud site, but the member portal is in EP-09 (Increment E). Decide at refinement: build a minimal site early, or move this story to Increment E."
+  },
+  {
+   "id": "US-202",
+   "epic": "EP-02",
+   "title": "Invite members with a link",
+   "story": "As a Group Admin, I want to share an invite link for my group, so that people can join without me entering them by hand.",
+   "ac": [
+    "AC1: Given I open my group, when I copy the invite link, then the link is unique to that group.",
+    "AC2: Given a signed-in person opens the link and confirms, then a Membership is created with the Join Date set to today.",
+    "AC3: Given a person without an account opens the link, when they finish signing up, then they join the group automatically."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [],
+   "increment": "A",
+   "open_questions": [],
+   "dependency_note": "The invite link needs an Experience Cloud site, but the member portal is in EP-09 (Increment E). Decide at refinement: build a minimal site early, or move this story to Increment E."
+  },
+  {
+   "id": "US-203",
+   "epic": "EP-02",
+   "title": "Join several groups, once each",
+   "story": "As a Member, I want to join several groups, so that I can see all my savings in one place.",
+   "ac": [
+    "AC1: Given I belong to Group A, when I join Group B, then I have two Memberships and see both groups.",
+    "AC2: Given I already belong to Group A, when I try to join it again, then no second Membership is created and I am told I am already a member (BR-8)."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [
+    "BR-8"
+   ],
+   "increment": "A",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-204",
+   "epic": "EP-02",
+   "title": "Keep the interest rate I joined under",
+   "story": "As a Member, I want the interest rate in force when I joined recorded on my membership, so that it cannot be disputed later.",
+   "ac": [
+    "AC1: Given the group's cycle shows a rate of 5% when I join, then my Membership stores an Interest Rate Snapshot of 5% (BR-6).",
+    "AC2: Given the cycle's rate is edited later while the cycle is still Draft, then my existing snapshot does not change."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [
+    "BR-6"
+   ],
+   "increment": "A",
+   "open_questions": [],
+   "dependency_note": "The rate snapshot needs a cycle to read the rate from, and cycles are created in EP-03 (US-301, Increment B). Decide at refinement whether to move this story to Increment B."
+  },
+  {
+   "id": "US-301",
+   "epic": "EP-03",
+   "title": "Create a draft cycle",
+   "story": "As a Group Admin, I want to create a cycle with start and end dates, interest period end, interest rate and interest type, so that my group's terms are clear before we start.",
+   "ac": [
+    "AC1: Given I am the Admin of a group, when I save a cycle, then it is created with status Draft and Terms Locked set to false.",
+    "AC2: Given the interest period end is later than the savings end date, when I save, then the cycle is refused (BR-4).",
+    "AC3: Given the end date is not after the start date, when I save, then the cycle is refused with a message.",
+    "AC4: Given the group type is Savings With Interest, then interest rate, interest type and interest period end are required; for the other group types they are not."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [
+    "BR-4"
+   ],
+   "increment": "B",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-302",
+   "epic": "EP-03",
+   "title": "Edit terms while Draft",
+   "story": "As a Group Admin, I want to change a Draft cycle's rate, interest type and savings dates, so that I can fix mistakes before the cycle starts.",
+   "ac": [
+    "AC1: Given a Draft cycle, when I change the rate, interest type or savings dates and save, then the change is saved (BR-1).",
+    "AC2: Given a cycle that is Active, Closed or Paid Out, when I try to change the rate, interest type or savings dates, then the change is refused and the fields are read-only (BR-1, BR-3)."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [
+    "BR-1",
+    "BR-3"
+   ],
+   "increment": "B",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-303",
+   "epic": "EP-03",
+   "title": "Activate a cycle and lock its terms",
+   "story": "As a Group Admin, I want to activate a cycle, so that its terms are locked and members can trust them.",
+   "ac": [
+    "AC1: Given a Draft cycle with all required terms, when I activate it, then its status becomes Active and Terms Locked becomes true (BR-2).",
+    "AC2: Given activation succeeds, then the contribution calendar is generated (US-401).",
+    "AC3: Given a required term is missing, when I activate the cycle, then activation is refused and the missing terms are listed."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [
+    "BR-2"
+   ],
+   "increment": "B",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-304",
+   "epic": "EP-03",
+   "title": "Extend the interest period",
+   "story": "As a Group Admin, I want to extend the interest period of an Active cycle, so that a late deposit can still earn interest.",
+   "ac": [
+    "AC1: Given an Active cycle, when I enter a later interest period end that is on or before the savings end date and give a reason, then it is saved (BR-3, BR-4).",
+    "AC2: Given a date equal to or earlier than the current interest period end, when I save, then it is refused.",
+    "AC3: Given a date later than the savings end date, when I save, then it is refused.",
+    "AC4: Given the extension is saved, then interest eligibility is re-evaluated for contributions paid on or before the new date (BR-7)."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [
+    "BR-3",
+    "BR-4",
+    "BR-7"
+   ],
+   "increment": "B",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-305",
+   "epic": "EP-03",
+   "title": "Record every change to cycle terms",
+   "story": "As a Member or Group Admin, I want every change to a cycle's terms recorded, so that nobody can change the rules unseen.",
+   "ac": [
+    "AC1: Given any change to a cycle's terms, then a Cycle Change Log entry is written with the field, old value, new value, user and reason (BR-5).",
+    "AC2: Given a change log entry exists, when anyone tries to edit or delete it, then this is refused.",
+    "AC3: Given I belong to a group, when I open a cycle's change log, then I can read its entries."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [
+    "BR-5"
+   ],
+   "increment": "B",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-306",
+   "epic": "EP-03",
+   "title": "Move a cycle through its statuses in order",
+   "story": "As a Group Admin, I want a cycle to move only from Draft to Active to Closed to Paid Out, so that its lifecycle is reliable.",
+   "ac": [
+    "AC1: Given a cycle, when a status change skips a step or goes backwards, then it is refused (BR-15).",
+    "AC2: Given a valid status change, then the new status is saved with the user and time of the change."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [
+    "BR-15"
+   ],
+   "increment": "B",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-401",
+   "epic": "EP-04",
+   "title": "Generate the contribution schedule",
+   "story": "As a Group Admin, I want the contribution calendar created when I activate a cycle, so that I never build it by hand.",
+   "ac": [
+    "AC1: Given a cycle is activated, then one Contribution is created for each member for each period from the start date to the end date, using the group's frequency (Weekly or Monthly).",
+    "AC2: Given the schedule is generated, then each Contribution has a Due Date, an Amount Due equal to the group's contribution amount, and status Pending.",
+    "AC3: Given generation is run again for the same cycle, then no duplicate Contributions are created."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [],
+   "increment": "C",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-402",
+   "epic": "EP-04",
+   "title": "Mark contributions paid, late or waived",
+   "story": "As a Group Admin, I want to mark a contribution as Paid, Late or Waived, so that the records match reality.",
+   "ac": [
+    "AC1: Given a Pending contribution, when I mark it Paid with an amount and date, then its status becomes Paid and Amount Paid and Paid Date are saved.",
+    "AC2: Given a contribution is paid on or before the interest period end, then Interest Eligible is true; otherwise it is false (BR-7).",
+    "AC3: Given I mark a contribution Late or Waived, then the change is saved with my name and a reason. The late-payment and waiver rules are open questions (Section 23)."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [
+    "BR-7"
+   ],
+   "increment": "C",
+   "open_questions": [
+    {
+     "id": "Q3",
+     "text": "Late-payment rules: penalties and grace days."
+    },
+    {
+     "id": "Q4",
+     "text": "Whether admins can waive contributions and who approves a waiver."
+    }
+   ],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-403",
+   "epic": "EP-04",
+   "title": "Flag late contributions automatically",
+   "story": "As a Group Admin, I want overdue contributions flagged automatically, so that I do not check the book every day.",
+   "ac": [
+    "AC1: Given a Pending contribution is past its due date, and past any grace period set by the late-payment rule, when the daily job runs, then its status becomes Late.",
+    "AC2: Given a contribution is already Paid or Waived, when the daily job runs, then it is left unchanged."
+   ],
+   "priority": "Should",
+   "phase": "P2",
+   "rules": [],
+   "increment": "H",
+   "open_questions": [
+    {
+     "id": "Q3",
+     "text": "Late-payment rules: penalties and grace days."
+    }
+   ],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-404",
+   "epic": "EP-04",
+   "title": "See my contributions",
+   "story": "As a Member, I want to see my contribution schedule in each group, so that I know what I owe and what I have paid.",
+   "ac": [
+    "AC1: Given I belong to a group with an Active cycle, when I open it, then I see each period's due date, amount due, amount paid and status.",
+    "AC2: Given other members' contributions exist, then I never see them (BR-9)."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [
+    "BR-9"
+   ],
+   "increment": "C",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-501",
+   "epic": "EP-05",
+   "title": "Calculate simple interest",
+   "story": "As a Group Admin, I want simple interest calculated per member on eligible savings, so that members earn what the group promised.",
+   "ac": [
+    "AC1: Given 10,000 saved in month one and 20,000 in month two, both before the cutoff, at 5%, then the interest is 1,500.",
+    "AC2: Given 1,000,000 saved before the cutoff and 1,000,000 after it, at 10%, then the interest is 100,000 and the payout is 2,100,000.",
+    "AC3: Given all of a member's deposits are after the cutoff, then their interest is 0 and their savings are still returned in full (BR-7)."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [
+    "BR-7"
+   ],
+   "increment": "B",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-502",
+   "epic": "EP-05",
+   "title": "Calculate compound interest",
+   "story": "As a Group Admin, I want compound interest calculated with monthly compounding, so that groups that choose Compound are paid correctly.",
+   "ac": [
+    "AC1: Given the Compound type, monthly compounding and a rate quoted for the whole interest period, then interest is added to the balance each month and later interest is earned on savings plus earlier interest.",
+    "AC2: Given the worked examples in the interest rules documentation, then the calculator output matches them exactly (see the open question on the exact formula in Section 23).",
+    "AC3: Given the unit tests, then they cover compound interest with and without deposits after the cutoff."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [],
+   "increment": "B",
+   "open_questions": [
+    {
+     "id": "Q6",
+     "text": "The exact compound interest formula, with worked examples in the interest rules documentation."
+    }
+   ],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-503",
+   "epic": "EP-05",
+   "title": "Project each member's payout",
+   "story": "As a Member, I want to see my projected payout, so that I know what I will receive at share-out.",
+   "ac": [
+    "AC1: Given an Active cycle, when I open my projection, then I see my savings, my interest-eligible savings, my projected interest and my projected total.",
+    "AC2: Given I make a new contribution, then my projection updates.",
+    "AC3: Given I am a Group Admin, when I open the projection, then I can see it for every member of my group and for no other group (BR-9).",
+    "AC4: Given the calculator runs, then it makes no database queries or updates of its own and is covered by unit tests."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [
+    "BR-9"
+   ],
+   "increment": "B",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-601",
+   "epic": "EP-06",
+   "title": "Assign rotation slots",
+   "story": "As a Group Admin of a Rotating group, I want to give each member a collection position and payout date, so that the order is recorded.",
+   "ac": [
+    "AC1: Given a Rotating cycle in Draft, when I assign positions, then each member has exactly one Rotation Slot and every position is unique (BR-14).",
+    "AC2: Given two members are given the same position, when I save, then it is refused.",
+    "AC3: Given a Rotating cycle whose members and slots do not match one to one, when I try to activate it, then activation is refused (BR-14).",
+    "AC4: Given a group that is not Rotating, then Rotation Slots cannot be created for it."
+   ],
+   "priority": "Should",
+   "phase": "P1",
+   "rules": [
+    "BR-14"
+   ],
+   "increment": "C",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-602",
+   "epic": "EP-06",
+   "title": "See my place in the order",
+   "story": "As a Member of a Rotating group, I want to see my position and payout date, so that I can plan around it.",
+   "ac": [
+    "AC1: Given I belong to a Rotating group, then I see my position, my payout date and the number of positions in the cycle.",
+    "AC2: Given I am the Group Admin, then I see the full collection order for my group."
+   ],
+   "priority": "Should",
+   "phase": "P1",
+   "rules": [],
+   "increment": "C",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-701",
+   "epic": "EP-07",
+   "title": "Have a wallet and see its history",
+   "story": "As a Member, I want a wallet with a visible history, so that I can fund it, pay from it and check every movement.",
+   "ac": [
+    "AC1: Given I have signed up, then I have a wallet with a zero balance and an active status.",
+    "AC2: Given I open my wallet, then I see my balance and my ledger entries with date, type, category, amount and balance after, newest first.",
+    "AC3: Given other members have wallets, then I cannot see them (BR-9)."
+   ],
+   "priority": "Should",
+   "phase": "P1",
+   "rules": [
+    "BR-9"
+   ],
+   "increment": "D",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-702",
+   "epic": "EP-07",
+   "title": "Derive the balance from the ledger",
+   "story": "As a Member, I want my balance calculated from ledger entries, so that it can never be typed in wrongly.",
+   "ac": [
+    "AC1: Given ledger entries, then the wallet balance equals total credits minus total debits (BR-11).",
+    "AC2: Given the wallet screen, then there is no way to type or edit the balance.",
+    "AC3: Given any entry, then it stores type, category, amount, balance after, a unique reference and a narration."
+   ],
+   "priority": "Should",
+   "phase": "P1",
+   "rules": [
+    "BR-11"
+   ],
+   "increment": "D",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-703",
+   "epic": "EP-07",
+   "title": "Correct errors by reversal",
+   "story": "As a Platform Admin, I want mistakes corrected by a reversal entry, so that history is never rewritten.",
+   "ac": [
+    "AC1: Given a ledger entry, when anyone tries to edit or delete it, then this is refused (BR-10).",
+    "AC2: Given a mistaken entry, when I post a reversal, then a new entry with the category Reversal is created and the original stays visible."
+   ],
+   "priority": "Should",
+   "phase": "P1",
+   "rules": [
+    "BR-10"
+   ],
+   "increment": "D",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-704",
+   "epic": "EP-07",
+   "title": "Block overdrafts",
+   "story": "As a Member, I want a debit never to take my wallet below zero, so that my balance stays real.",
+   "ac": [
+    "AC1: Given a debit larger than my balance, when it is attempted, then it is refused, no entry is written and I am told my balance is too low (BR-12).",
+    "AC2: Given a debit equal to my balance, then it is accepted and my balance becomes zero."
+   ],
+   "priority": "Should",
+   "phase": "P1",
+   "rules": [
+    "BR-12"
+   ],
+   "increment": "D",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-705",
+   "epic": "EP-07",
+   "title": "Pay a contribution from my wallet",
+   "story": "As a Member, I want to pay a contribution from my wallet, so that my record updates automatically.",
+   "ac": [
+    "AC1: Given a Pending or Late contribution and enough balance, when I pay, then a Debit entry with the category Contribution is posted and linked to the contribution, and the contribution becomes Paid with Amount Paid and Paid Date.",
+    "AC2: Given my balance is too low, when I try to pay, then nothing is posted and I am told to top up.",
+    "AC3: Given the payment date is on or before the interest period end, then Interest Eligible is true (BR-7)."
+   ],
+   "priority": "Should",
+   "phase": "P1",
+   "rules": [
+    "BR-7"
+   ],
+   "increment": "D",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-706",
+   "epic": "EP-07",
+   "title": "Post each entry only once",
+   "story": "As a Group Admin, I want ledger references to be unique, so that a repeated request cannot post twice.",
+   "ac": [
+    "AC1: Given an entry with reference R exists, when another posting with reference R arrives, then no new entry is created and the original is returned (BR-13).",
+    "AC2: Given two postings with reference R arrive at the same moment, then exactly one entry exists afterwards."
+   ],
+   "priority": "Should",
+   "phase": "P1",
+   "rules": [
+    "BR-13"
+   ],
+   "increment": "D",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-801",
+   "epic": "EP-08",
+   "title": "Top up my wallet",
+   "story": "As a Member, I want to top up my wallet through a gateway checkout, so that my payment is recorded automatically.",
+   "ac": [
+    "AC1: Given I enter an amount and confirm, then a Transaction is created with status Pending and a unique gateway reference, and I am sent to the checkout.",
+    "AC2: Given Phase 1, then checkout runs in test mode (the Simulated gateway or one gateway's test mode) and no real money moves.",
+    "AC3: Given I return from the checkout, then I see the current status of my Transaction."
+   ],
+   "priority": "Should",
+   "phase": "P1",
+   "rules": [],
+   "increment": "F",
+   "open_questions": [
+    {
+     "id": "Q1",
+     "text": "Which gateway to use first: Paystack, Flutterwave or Monnify."
+    }
+   ],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-802",
+   "epic": "EP-08",
+   "title": "Credit my wallet from a verified webhook",
+   "story": "As a Member, I want my wallet credited when my payment succeeds, so that I never have to send a receipt.",
+   "ac": [
+    "AC1: Given a webhook with a valid signature reports success, then the Transaction becomes Successful and one Credit entry with the category Top-up is posted.",
+    "AC2: Given a webhook with an invalid signature, then it is rejected, nothing is posted and the attempt is logged.",
+    "AC3: Given the same webhook arrives again, then no second entry is posted (BR-13).",
+    "AC4: Given a webhook reports failure, then the Transaction becomes Failed and no credit is posted.",
+    "AC5: Given any webhook, then its raw payload is stored on the Transaction."
+   ],
+   "priority": "Should",
+   "phase": "P1",
+   "rules": [
+    "BR-13"
+   ],
+   "increment": "F",
+   "open_questions": [
+    {
+     "id": "Q1",
+     "text": "Which gateway to use first: Paystack, Flutterwave or Monnify."
+    }
+   ],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-803",
+   "epic": "EP-08",
+   "title": "Swap gateways without rewriting the wallet",
+   "story": "As the Product Owner, I want gateway calls placed behind an adapter, so that we can change provider if fees or terms change.",
+   "ac": [
+    "AC1: Given the wallet and ledger code, then it calls only the adapter and never a gateway directly.",
+    "AC2: Given the Simulated gateway, then it implements the same adapter as the real gateway.",
+    "AC3: Given a new gateway, then adding it needs only a new adapter implementation and configuration."
+   ],
+   "priority": "Should",
+   "phase": "P1",
+   "rules": [],
+   "increment": "F",
+   "open_questions": [
+    {
+     "id": "Q1",
+     "text": "Which gateway to use first: Paystack, Flutterwave or Monnify."
+    }
+   ],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-804",
+   "epic": "EP-08",
+   "title": "Reconcile payments daily",
+   "story": "As a Platform Admin, I want a daily comparison of gateway Transactions and ledger entries, so that missed or duplicate payments are caught.",
+   "ac": [
+    "AC1: Given the daily job runs, then every Successful Transaction has exactly one matching Credit entry.",
+    "AC2: Given a mismatch is found, then it is listed for review with its Transaction, reference and amount.",
+    "AC3: Given the pilot period, then reconciliation errors stay under 1% (Section 3)."
+   ],
+   "priority": "Should",
+   "phase": "P2",
+   "rules": [],
+   "increment": "H",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-805",
+   "epic": "EP-08",
+   "title": "Hold real money with a licensed partner",
+   "story": "As a Member, I want my real money held by a licensed partner, so that it is safe.",
+   "ac": [
+    "AC1: Given live mode, then top-up funds are held by the licensed partner and the Adashe ledger mirrors them.",
+    "AC2: Given the required licences are not yet in place, then Adashe itself does not hold customer money (Section 9).",
+    "AC3: Given go-live, then the compliance and legal advisor has signed off before live payments are switched on."
+   ],
+   "priority": "Must",
+   "phase": "P2",
+   "rules": [],
+   "increment": "H",
+   "open_questions": [
+    {
+     "id": "Q2",
+     "text": "Which model Phase 2 uses for partner-held funds: gateway virtual accounts or a licensed banking partner."
+    }
+   ],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-901",
+   "epic": "EP-09",
+   "title": "Member dashboard",
+   "story": "As a Member, I want one dashboard for all my groups, so that I see everything in one place.",
+   "ac": [
+    "AC1: Given I belong to several groups, then the dashboard lists each group with its cycle status, my total saved, my next contribution due and my projected payout.",
+    "AC2: Given I belong to no group, then I see a prompt to join one.",
+    "AC3: Given any dashboard, then it shows only my own records (BR-9)."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [
+    "BR-9"
+   ],
+   "increment": "E",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-902",
+   "epic": "EP-09",
+   "title": "Group Admin dashboard",
+   "story": "As a Group Admin, I want a dashboard for each of my groups, so that I can see at a glance who has paid.",
+   "ac": [
+    "AC1: Given an Active cycle, then I see the number of members, the contributions Paid, Pending and Late (count and amount), and the total collected against the total expected.",
+    "AC2: Given I admin several groups, then I can choose the group, and each dashboard shows only that group's data (BR-9)."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [
+    "BR-9"
+   ],
+   "increment": "E",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-903",
+   "epic": "EP-09",
+   "title": "Member portal login",
+   "story": "As a Member, I want to log in to a self-service portal, so that I can check my own records without asking the admin.",
+   "ac": [
+    "AC1: Given valid credentials, when I log in, then I see my dashboard, contributions, wallet and payouts.",
+    "AC2: Given I open a link to another member's record, then access is denied (BR-9).",
+    "AC3: Given I am not logged in, then portal pages ask me to sign in."
+   ],
+   "priority": "Should",
+   "phase": "P1",
+   "rules": [
+    "BR-9"
+   ],
+   "increment": "E",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1001",
+   "epic": "EP-10",
+   "title": "Group Admins see only their own groups",
+   "story": "As a Group Admin, I want my group's data kept private from other groups, so that my members' information is safe.",
+   "ac": [
+    "AC1: Given two admins of two different groups, then neither can see the other's group, members, cycles, contributions or transactions, whether by screen, direct link, report or API call (BR-9).",
+    "AC2: Given the sharing rules are changed, then an automated test fails if isolation breaks."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [
+    "BR-9"
+   ],
+   "increment": "E",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1002",
+   "epic": "EP-10",
+   "title": "Members see only their own records",
+   "story": "As a Member, I want only me to see my contributions, wallet and payouts, so that my finances stay private.",
+   "ac": [
+    "AC1: Given two members of the same group, then neither can open the other's contributions, wallet, ledger entries or payouts (BR-9).",
+    "AC2: Given an attempt to open another member's record, then access is denied and nothing about that record is revealed."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [
+    "BR-9"
+   ],
+   "increment": "E",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1003",
+   "epic": "EP-10",
+   "title": "Support groups with an audit trail",
+   "story": "As a Platform Admin, I want to view any group to help resolve problems, with every access logged, so that support is possible and accountable.",
+   "ac": [
+    "AC1: Given I am a Platform Admin, then I can view any group's data.",
+    "AC2: Given I view or change a record, then an audit entry records the user, record, action and time.",
+    "AC3: Given an audit entry exists, when anyone tries to edit or delete it, then this is refused."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [],
+   "increment": "E",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1004",
+   "epic": "EP-10",
+   "title": "Keep secrets out and test every push",
+   "story": "As the Product Owner, I want secrets kept out of the repository and tests run on every push, so that the product stays safe and working.",
+   "ac": [
+    "AC1: Given the repository, then API keys and gateway secrets exist only in environment variables or secure settings.",
+    "AC2: Given a push, then continuous integration runs the unit tests, including the interest calculator and the rule enforcement, and reports pass or fail.",
+    "AC3: Given a test fails, then the change is not merged."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [],
+   "increment": "E",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1101",
+   "epic": "EP-11",
+   "title": "Close a cycle",
+   "story": "As a Group Admin, I want to close a cycle at its end, so that no more contributions are accepted and the final figures are fixed.",
+   "ac": [
+    "AC1: Given an Active cycle, when I close it, then its status becomes Closed (BR-15).",
+    "AC2: Given a Closed cycle, then no new contributions can be recorded and the interest period cannot be extended.",
+    "AC3: Given a Draft cycle, when I try to close it, then this is refused."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [
+    "BR-15"
+   ],
+   "increment": "D",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1102",
+   "epic": "EP-11",
+   "title": "Create payouts for savings groups",
+   "story": "As a Group Admin, I want payouts created for every member of a Fixed Savings or Savings With Interest group, so that share-out is exact.",
+   "ac": [
+    "AC1: Given a Closed cycle, when I run share-out, then each Membership gets a Payout with Principal (all savings, including deposits after the interest cutoff), Interest (eligible savings only) and Total equal to Principal plus Interest.",
+    "AC2: Given the worked example (1,000,000 before the cutoff, 1,000,000 after, 10% simple), then the Payout is 1,000,000 + 100,000 + 1,000,000 = 2,100,000.",
+    "AC3: Given share-out has already been run for a cycle, when it is run again, then no duplicate Payouts are created."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [],
+   "increment": "D",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1103",
+   "epic": "EP-11",
+   "title": "Pay the pot in a rotating group",
+   "story": "As a Member of a Rotating group, I want to collect the whole pot in my turn, so that the rotation works.",
+   "ac": [
+    "AC1: Given a Rotating cycle period whose contributions are recorded, then the Payout for the member in that position equals the total collected for that period.",
+    "AC2: Given a Rotating cycle, then each Rotation Slot results in exactly one Payout and the interest on each is 0."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [],
+   "increment": "D",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1104",
+   "epic": "EP-11",
+   "title": "Mark payouts paid and finish the cycle",
+   "story": "As a Group Admin, I want to record payouts as paid, so that the cycle ends cleanly.",
+   "ac": [
+    "AC1: Given a Pending Payout, when I mark it Paid, then its status becomes Paid, its Paid Date is saved, and credit entries are posted to the member's wallet (category Payout, and Interest for the interest part).",
+    "AC2: Given every Payout of a Closed cycle is Paid, then the cycle status becomes Paid Out (BR-15).",
+    "AC3: Given a Payout is already Paid, when I mark it Paid again, then no second credit is posted (BR-13)."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [
+    "BR-13",
+    "BR-15"
+   ],
+   "increment": "D",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1105",
+   "epic": "EP-11",
+   "title": "See my payout",
+   "story": "As a Member, I want to see the principal, interest and total of my payout with its status and date, so that I know exactly what I received.",
+   "ac": [
+    "AC1: Given a Payout exists for me, then I see its Principal, Interest, Total, Status and Paid Date.",
+    "AC2: Given other members' payouts exist, then I cannot see them (BR-9)."
+   ],
+   "priority": "Must",
+   "phase": "P1",
+   "rules": [
+    "BR-9"
+   ],
+   "increment": "D",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1201",
+   "epic": "EP-12",
+   "title": "Remind me before a contribution is due",
+   "story": "As a Member, I want a reminder before a contribution is due, so that I do not pay late.",
+   "ac": [
+    "AC1: Given a Pending contribution is approaching its due date, when the reminder job runs, then I receive one email reminder for that due date.",
+    "AC2: Given I have already paid, then no reminder is sent.",
+    "AC3: Given a group, then the number of days before the due date at which reminders go out is a setting."
+   ],
+   "priority": "Should",
+   "phase": "P2",
+   "rules": [],
+   "increment": "I",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1202",
+   "epic": "EP-12",
+   "title": "Alert the admin to late contributions",
+   "story": "As a Group Admin, I want to be told when a contribution becomes Late, so that I can follow up.",
+   "ac": [
+    "AC1: Given a contribution changes to Late, then the member and the Group Admin are notified.",
+    "AC2: Given a contribution stays Late, then only one alert is sent for it."
+   ],
+   "priority": "Should",
+   "phase": "P2",
+   "rules": [],
+   "increment": "I",
+   "open_questions": [
+    {
+     "id": "Q3",
+     "text": "Late-payment rules: penalties and grace days."
+    }
+   ],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1203",
+   "epic": "EP-12",
+   "title": "Export statements",
+   "story": "As a Member or Group Admin, I want to export statements as PDF or CSV, so that I can keep my own records.",
+   "ac": [
+    "AC1: Given I choose PDF or CSV, then I receive a statement of my contributions and ledger entries with the balance after each entry.",
+    "AC2: Given a Group Admin export, then it covers only that group (BR-9).",
+    "AC3: Given the on-screen totals, then the exported totals match them.",
+    "AC4: Given statements are offered as a premium feature, then access follows US-1407."
+   ],
+   "priority": "Could",
+   "phase": "P2",
+   "rules": [
+    "BR-9"
+   ],
+   "increment": "I",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1301",
+   "epic": "EP-13",
+   "title": "Port the data model to PostgreSQL",
+   "story": "As a builder, I want the 11 objects mapped one to one to PostgreSQL tables with Prisma, so that Phase 2 uses the same data model.",
+   "ac": [
+    "AC1: Given each of the 11 Phase 1 objects, then a table exists with equivalent fields and relationships.",
+    "AC2: Given any amount of money, then it is stored as integer kobo.",
+    "AC3: Given reference fields, then database unique constraints enforce their uniqueness (BR-13)."
+   ],
+   "priority": "Must",
+   "phase": "P2",
+   "rules": [
+    "BR-13"
+   ],
+   "increment": "G",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1302",
+   "epic": "EP-13",
+   "title": "Port the business rules and the calculator",
+   "story": "As the Product Owner, I want BR-1 to BR-15 and the interest calculator reproduced, so that Phase 2 behaves exactly like Phase 1.",
+   "ac": [
+    "AC1: Given each business rule from BR-1 to BR-15, then at least one automated test covers it.",
+    "AC2: Given the Phase 1 worked examples as inputs, then the Phase 2 calculator returns the same results to the kobo.",
+    "AC3: Given the calculator, then it is a pure function with unit tests."
+   ],
+   "priority": "Must",
+   "phase": "P2",
+   "rules": [
+    "BR-1",
+    "BR-15"
+   ],
+   "increment": "G",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1303",
+   "epic": "EP-13",
+   "title": "Sign in with a role",
+   "story": "As a user, I want to sign up and log in with my role (Group Admin, Member or Platform Admin), so that I see only the screens meant for me.",
+   "ac": [
+    "AC1: Given I log in, then I can reach only the screens allowed for my role.",
+    "AC2: Given I am not logged in, when I open a protected page, then I am sent to sign in."
+   ],
+   "priority": "Must",
+   "phase": "P2",
+   "rules": [],
+   "increment": "G",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1304",
+   "epic": "EP-13",
+   "title": "Set up a group with guidance",
+   "story": "As a Group Admin, I want guided setup from group to first cycle to invites, so that my group is running quickly.",
+   "ac": [
+    "AC1: Given I am a new admin, then onboarding walks me through registering the group, creating a Draft cycle and sharing the invite link.",
+    "AC2: Given I leave halfway, when I return, then I can resume where I stopped."
+   ],
+   "priority": "Should",
+   "phase": "P2",
+   "rules": [],
+   "increment": "G",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1305",
+   "epic": "EP-13",
+   "title": "Run many groups under one organisation",
+   "story": "As a Group Admin of a church, union or company, I want to run many groups under one organisation, so that I manage them in one place.",
+   "ac": [
+    "AC1: Given an organisation, then I can create several groups and see them in one list.",
+    "AC2: Given another organisation exists, then its groups never appear to me (BR-9).",
+    "AC3: Given the Organisation plan, then billing is at organisation level (US-1401)."
+   ],
+   "priority": "Could",
+   "phase": "P2",
+   "rules": [
+    "BR-9"
+   ],
+   "increment": "G",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1306",
+   "epic": "EP-13",
+   "title": "Check and deploy automatically",
+   "story": "As the Product Owner, I want automatic checks and deployment, so that releases are safe and quick.",
+   "ac": [
+    "AC1: Given a push, then GitHub Actions run lint and tests.",
+    "AC2: Given the main branch passes, then it is deployed to the hosting environment (Vercel with a managed PostgreSQL database)."
+   ],
+   "priority": "Should",
+   "phase": "P2",
+   "rules": [],
+   "increment": "G",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1401",
+   "epic": "EP-14",
+   "title": "Enforce plan limits",
+   "story": "As a Group Admin, I want my group on a plan with a clear member limit, so that I know what I am paying for.",
+   "ac": [
+    "AC1: Given the plans, then Free allows up to 10 members at no charge, Starter costs ₦2,500 per month for up to 30 members, Growth costs ₦7,500 per month for up to 150 members, and Organisation has custom pricing.",
+    "AC2: Given a group is at its member limit, when someone tries to join, then they are not added and the admin is told to upgrade.",
+    "AC3: Given a Free group, then no payment details are required."
+   ],
+   "priority": "Must",
+   "phase": "P2",
+   "rules": [],
+   "increment": "I",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1402",
+   "epic": "EP-14",
+   "title": "Change plan",
+   "story": "As a Group Admin, I want to upgrade or downgrade my plan, so that it fits my group.",
+   "ac": [
+    "AC1: Given I upgrade, then the new member limit applies immediately.",
+    "AC2: Given I choose a plan whose limit is below my current number of members, then the downgrade is refused and I am told how many members are over the limit."
+   ],
+   "priority": "Should",
+   "phase": "P2",
+   "rules": [],
+   "increment": "I",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1403",
+   "epic": "EP-14",
+   "title": "Pay the monthly subscription",
+   "story": "As a Group Admin, I want to pay my plan monthly through the payment gateway, so that billing is simple.",
+   "ac": [
+    "AC1: Given a paid plan, then the group is charged each month and a receipt is recorded.",
+    "AC2: Given a charge fails, then the failure is recorded and I am notified."
+   ],
+   "priority": "Should",
+   "phase": "P2",
+   "rules": [],
+   "increment": "I",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1404",
+   "epic": "EP-14",
+   "title": "Run a 30-day free pilot",
+   "story": "As a Group Admin, I want to try Adashe free for 30 days, so that I can see it work with my real group.",
+   "ac": [
+    "AC1: Given a new group starts a pilot, then it has an end date 30 days later, shown to the admin.",
+    "AC2: Given the pilot is about to end, then I am prompted to choose a plan."
+   ],
+   "priority": "Should",
+   "phase": "P2",
+   "rules": [],
+   "increment": "I",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1405",
+   "epic": "EP-14",
+   "title": "Earn a free month for referrals",
+   "story": "As a Group Admin, I want a free month for each group I refer, so that I am rewarded for growing Adashe.",
+   "ac": [
+    "AC1: Given I share my referral link, when the referred group becomes a paying group, then one free month is credited to my group.",
+    "AC2: Given a referred group, then it is counted only once."
+   ],
+   "priority": "Could",
+   "phase": "P2",
+   "rules": [],
+   "increment": "I",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1406",
+   "epic": "EP-14",
+   "title": "Charge a convenience fee on top-ups",
+   "story": "As a Platform Admin, I want a small convenience fee on wallet top-ups, so that gateway costs are covered.",
+   "ac": [
+    "AC1: Given a top-up, then the fee is shown to the member before they confirm.",
+    "AC2: Given a confirmed top-up, then the fee is recorded as a ledger entry with the category Fee.",
+    "AC3: Given the fee rate, then I can change it without a code change."
+   ],
+   "priority": "Should",
+   "phase": "P2",
+   "rules": [],
+   "increment": "I",
+   "open_questions": [],
+   "dependency_note": ""
+  },
+  {
+   "id": "US-1407",
+   "epic": "EP-14",
+   "title": "Offer premium add-ons",
+   "story": "As a Group Admin, I want to switch on SMS reminders and statements, so that I get extra help running my group.",
+   "ac": [
+    "AC1: Given the add-on is not enabled, then SMS reminders and statements show an upgrade prompt instead of working.",
+    "AC2: Given the add-on is enabled, then SMS reminders are sent for due and late contributions and statements can be exported."
+   ],
+   "priority": "Could",
+   "phase": "P2",
+   "rules": [],
+   "increment": "I",
+   "open_questions": [],
+   "dependency_note": ""
+  }
+ ],
+ "increments": {
+  "A": "Groups can be registered and members can join, with access rules in place.",
+  "B": "Cycles can be created, locked and audited, and projections are shown.",
+  "C": "Contribution schedules are generated and tracked; rotation order is assigned.",
+  "D": "Wallet ledger with unique references, plus cycle close, share-out and payouts.",
+  "E": "Dashboards and member portal, with data isolation verified end to end.",
+  "F": "Top-up and webhook in test mode. Phase 1 is complete.",
+  "G": "Data model and rules ported; sign-in, roles and group onboarding.",
+  "H": "Live gateway and partner-held funds, with daily reconciliation.",
+  "I": "Notifications, statements and exports; plans and billing."
+ }
+}
