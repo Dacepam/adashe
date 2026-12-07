@@ -1,0 +1,21 @@
+.sfdx/
+.sf/
+.localdevserver/
+node_modules/
+*.log
+.env
+.DS_Store
+**/.sfdx/
+# Original project archive
+adashe.zip
+
+# Environment files
+.env.*
+!.env.example
+
+# Private keys and certificates
+*.pem
+*.key
+
+# Exclude older build document
+Product and Build/Adashe Product and Build Document - v1.docx

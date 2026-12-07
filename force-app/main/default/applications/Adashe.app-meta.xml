@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
+    <brand>
+        <headerColor>#0B5CAB</headerColor>
+        <shouldOverrideOrgTheme>false</shouldOverrideOrgTheme>
+    </brand>
+    <description>Track savings groups, cycles, contributions, wallets and payouts.</description>
+    <formFactors>Large</formFactors>
+    <isNavAutoTempTabsDisabled>false</isNavAutoTempTabsDisabled>
+    <isNavPersonalizationDisabled>false</isNavPersonalizationDisabled>
+    <label>Adashe</label>
+    <navType>Standard</navType>
+    <tabs>Savings_Group__c</tabs>
+    <tabs>Member__c</tabs>
+    <tabs>Membership__c</tabs>
+    <tabs>Savings_Cycle__c</tabs>
+    <tabs>Cycle_Change_Log__c</tabs>
+    <tabs>Contribution__c</tabs>
+    <tabs>Rotation_Slot__c</tabs>
+    <tabs>Wallet__c</tabs>
+    <tabs>Ledger_Entry__c</tabs>
+    <tabs>Transaction__c</tabs>
+    <tabs>Payout__c</tabs>
+    <uiType>Lightning</uiType>
+</CustomApplication>

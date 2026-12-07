@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Savings_Group__c</fullName>
+    <label>Savings Group</label>
+    <referenceTo>Savings_Group__c</referenceTo>
+    <relationshipLabel>Cycles</relationshipLabel>
+    <relationshipName>Cycles</relationshipName>
+    <relationshipOrder>0</relationshipOrder>
+    <reparentableMasterDetail>false</reparentableMasterDetail>
+    <writeRequiresMasterRead>false</writeRequiresMasterRead>
+    <type>MasterDetail</type>
+</CustomField>
