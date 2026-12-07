@@ -19,3 +19,7 @@ adashe.zip
 
 # Exclude older build document
 Product and Build/Adashe Product and Build Document - v1.docx
+
+# Local archives and private reports
+*.zip
+Product and Build/Adashe_Salesforce_Implementation_Progress_Report.docx
