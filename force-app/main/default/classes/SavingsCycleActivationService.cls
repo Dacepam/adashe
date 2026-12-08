@@ -71,16 +71,25 @@ public with sharing class SavingsCycleActivationService {
             );
         }
 
+        // Activation and schedule generation must succeed or fail together.
+        Savepoint activationSavepoint = Database.setSavepoint();
+
         cycle.Status__c = 'Active';
-cycle.Terms_Locked__c = true;
+        cycle.Terms_Locked__c = true;
 
-SavingsCycleTriggerHandler.activationInProgress = true;
+        SavingsCycleTriggerHandler.activationInProgress = true;
 
-try {
-    update cycle;
-} finally {
-    SavingsCycleTriggerHandler.activationInProgress = false;
-}
+        try {
+            update cycle;
+            ContributionScheduleService.generateForCycle(cycle.Id);
+        } catch (Exception e) {
+            Database.rollback(activationSavepoint);
+            throw new AuraHandledException(
+                'Cycle activation failed: ' + e.getMessage()
+            );
+        } finally {
+            SavingsCycleTriggerHandler.activationInProgress = false;
+        }
     }
 
     private static void validateRotationSlots(

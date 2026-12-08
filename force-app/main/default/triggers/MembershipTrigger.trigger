@@ -1,0 +1,39 @@
+trigger MembershipTrigger on Membership__c (
+    after insert,
+    after update,
+    after delete,
+    after undelete
+) {
+    Set<Id> affectedGroupIds = new Set<Id>();
+
+    if (Trigger.isInsert || Trigger.isUndelete) {
+        for (Membership__c membership : Trigger.new) {
+            affectedGroupIds.add(membership.Savings_Group__c);
+        }
+    }
+
+    if (Trigger.isUpdate) {
+        for (Integer i = 0; i < Trigger.new.size(); i++) {
+            Membership__c newMembership = Trigger.new[i];
+            Membership__c oldMembership = Trigger.old[i];
+
+            if (newMembership.Status__c != oldMembership.Status__c
+                || newMembership.Member__c != oldMembership.Member__c
+                || newMembership.Savings_Group__c != oldMembership.Savings_Group__c) {
+
+                affectedGroupIds.add(newMembership.Savings_Group__c);
+                affectedGroupIds.add(oldMembership.Savings_Group__c);
+            }
+        }
+    }
+
+    if (Trigger.isDelete) {
+        for (Membership__c membership : Trigger.old) {
+            affectedGroupIds.add(membership.Savings_Group__c);
+        }
+    }
+
+    affectedGroupIds.remove(null);
+
+    MembershipSharingService.syncGroups(affectedGroupIds);
+}
