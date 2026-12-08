@@ -1,0 +1,26 @@
+<template>
+    <lightning-card title="Manage Rotation Order" icon-name="standard:sort">
+        <div class="slds-p-around_medium">
+            <template if:true={error}>
+                <div class="slds-text-color_error slds-m-bottom_small">{error}</div>
+            </template>
+
+            <template if:true={rows}>
+                <lightning-datatable
+                    key-field="membershipId"
+                    data={rows}
+                    columns={columns}
+                    draft-values={draftValues}
+                    onsave={handleSave}
+                    hide-checkbox-column>
+                </lightning-datatable>
+            </template>
+
+            <lightning-button
+                class="slds-m-top_medium"
+                label="Refresh"
+                onclick={loadRows}>
+            </lightning-button>
+        </div>
+    </lightning-card>
+</template>

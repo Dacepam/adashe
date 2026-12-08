@@ -1,0 +1,22 @@
+<template>
+    <lightning-card title="My Rotation Position" icon-name="standard:sort">
+        <div class="slds-p-around_medium">
+            <template if:true={error}>
+                <div class="slds-text-color_error">{error}</div>
+            </template>
+
+            <template if:true={hasRows}>
+                <lightning-datatable
+                    key-field="slotId"
+                    data={rows}
+                    columns={columns}
+                    hide-checkbox-column>
+                </lightning-datatable>
+            </template>
+
+            <template if:true={isEmpty}>
+                <p>No rotation position is assigned to you for this cycle.</p>
+            </template>
+        </div>
+    </lightning-card>
+</template>

@@ -1,0 +1,22 @@
+<template>
+    <lightning-card title="Group Rotation Order" icon-name="standard:groups">
+        <div class="slds-p-around_medium">
+            <template if:true={error}>
+                <div class="slds-text-color_error">{error}</div>
+            </template>
+
+            <template if:true={rows}>
+                <lightning-datatable
+                    key-field="slotId"
+                    data={rows}
+                    columns={columns}
+                    hide-checkbox-column>
+                </lightning-datatable>
+            </template>
+
+            <template if:true={isEmpty}>
+                <p>No rotation slots have been assigned to this cycle.</p>
+            </template>
+        </div>
+    </lightning-card>
+</template>

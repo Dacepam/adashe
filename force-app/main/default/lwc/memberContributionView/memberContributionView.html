@@ -1,0 +1,22 @@
+<template>
+    <lightning-card title="My Contributions" icon-name="standard:orders">
+        <div class="slds-p-around_medium">
+            <template if:true={error}>
+                <div class="slds-text-color_error">{error}</div>
+            </template>
+
+            <template if:true={rows}>
+                <lightning-datatable
+                    key-field="id"
+                    data={rows}
+                    columns={columns}
+                    hide-checkbox-column>
+                </lightning-datatable>
+            </template>
+
+            <template if:true={isEmpty}>
+                <p>No contributions were found for your account.</p>
+            </template>
+        </div>
+    </lightning-card>
+</template>
