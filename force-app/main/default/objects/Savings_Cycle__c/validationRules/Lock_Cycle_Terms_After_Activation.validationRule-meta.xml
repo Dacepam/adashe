@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Lock_Cycle_Terms_After_Activation</fullName>
+    <active>true</active>
+    <description>Prevents changes to interest rate, interest type, and savings dates after a cycle leaves Draft status.</description>
+    <errorConditionFormula>
+        AND(
+            NOT(ISPICKVAL(Status__c, "Draft")),
+            OR(
+                ISCHANGED(Interest_Rate__c),
+                ISCHANGED(Interest_Type__c),
+                ISCHANGED(Start_Date__c),
+                ISCHANGED(End_Date__c)
+            )
+        )
+    </errorConditionFormula>
+    <errorMessage>Cycle terms cannot be changed after the cycle has been activated.</errorMessage>
+</ValidationRule>

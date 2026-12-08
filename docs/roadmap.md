@@ -1,17 +1,24 @@
 # Roadmap
 
 ## Phase 1: Salesforce (portfolio)
+
 1. [x] Data model (11 custom objects)
 2. [x] Interest calculator + tests
-3. [ ] Cycle lock: validation rules + Apex trigger (terms editable only in Draft; interest period extend-only)
-4. [ ] Cycle Change Log written automatically on extension
-5. [ ] Contribution schedule generator (from start/end date and frequency)
-6. [ ] Wallet ledger service (balance = sum of entries, reference-based idempotency)
-7. [ ] Rotation slot assignment
-8. [ ] Lightning dashboards (member view, group admin view)
-9. [ ] Experience Cloud portal for members
-10. [ ] Payment gateway integration in test mode (Apex callout + REST webhook)
+3. [x] Cycle creation validation (US-301)
+4. [x] Cycle term locking while Draft / after activation (US-302)
+5. [ ] Cycle activation and term locking automation (US-303)
+6. [ ] Interest period extension controls (US-304)
+7. [ ] Automatic Cycle Change Log on term changes (US-305)
+8. [ ] Cycle lifecycle transition enforcement (US-306)
+9. [ ] Contribution schedule generator (from start/end date and frequency)
+10. [ ] Wallet ledger service (balance = sum of entries, reference-based idempotency)
+11. [ ] Rotation slot assignment
+12. [ ] Lightning dashboards (member view, group admin view)
+13. [ ] Experience Cloud portal for members
+14. [ ] Payment gateway integration in test mode (Apex callout + REST webhook)
 
 ## Phase 2: Next.js product
+
 Next.js + TypeScript, PostgreSQL + Prisma, Tailwind + shadcn/ui. Money stored as integer kobo.
+
 Funds held via a licensed partner (virtual accounts / BaaS); the ledger mirrors them. Legal review before launch.
