@@ -3,13 +3,11 @@
     <fullName>Valid_Interest_Period_End</fullName>
     <active>true</active>
     <description>Ensures that the interest period end date does not exceed the savings end date.</description>
-    <errorConditionFormula>
-        AND(
+    <errorConditionFormula>AND(
             NOT(ISBLANK(Interest_Period_End__c)),
             NOT(ISBLANK(End_Date__c)),
-            Interest_Period_End__c > End_Date__c
-        )
-    </errorConditionFormula>
+            Interest_Period_End__c &gt; End_Date__c
+        )</errorConditionFormula>
     <errorDisplayField>Interest_Period_End__c</errorDisplayField>
     <errorMessage>Interest Period End Date cannot be later than Savings End Date.</errorMessage>
 </ValidationRule>

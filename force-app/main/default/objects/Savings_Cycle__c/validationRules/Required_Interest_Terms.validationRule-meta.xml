@@ -3,16 +3,14 @@
     <fullName>Required_Interest_Terms</fullName>
     <active>true</active>
     <description>Requires interest details when the associated savings group is a Savings With Interest group.</description>
-    <errorConditionFormula>
-        AND(
+    <errorConditionFormula>AND(
             NOT(ISBLANK(Savings_Group__c)),
-            TEXT(Savings_Group__r.Group_Type__c) = "Savings With Interest",
+            TEXT(Savings_Group__r.Group_Type__c) = &quot;Savings With Interest&quot;,
             OR(
                 ISBLANK(Interest_Rate__c),
                 ISBLANK(TEXT(Interest_Type__c)),
                 ISBLANK(Interest_Period_End__c)
             )
-        )
-    </errorConditionFormula>
+        )</errorConditionFormula>
     <errorMessage>Interest Rate, Interest Type, and Interest Period End Date are required for Savings With Interest cycles.</errorMessage>
 </ValidationRule>
