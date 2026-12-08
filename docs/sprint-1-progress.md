@@ -110,3 +110,24 @@ Field configuration:
 **US-303: Activate and Lock Savings Cycle**
 
 Implement the proper Draft-to-Active activation process, ensure terms are locked during activation, and enforce the required activation conditions.
+
+## Sprint 1 Implementation and Test Results
+
+### Completed implementation
+- US-301: Cycle creation and term validation.
+- US-302: Cycle terms locked after activation.
+- US-303: Cycle activation service, including validation and rotation-slot checks.
+- US-304: Interest period extension with date validation.
+- US-305: Cycle term change audit logging and change-log protection.
+- US-306: Cycle lifecycle transition enforcement and logging.
+
+### Automated tests
+Full Apex test suite executed successfully on 8 December 2026.
+
+- SavingsCycleActivationServiceTest: 7 passed.
+- SavingsCycleAutomationTest: 10 passed.
+- InterestCalculatorTest: 3 passed.
+- Total: 20 passed, 0 failed.
+
+### Outstanding acceptance criterion
+US-305 group-member read access to cycle change logs still requires explicit permission configuration and verification. Master-detail sharing is configured, but this does not by itself confirm that group members have the required object-level read access.
