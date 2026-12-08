@@ -121,7 +121,7 @@ if not args.no_project:
                 project_no = p["number"]
         if project_no is None:
             project_no = json.loads(gh("project", "create", "--owner", "@me", "--title", args.project_title, "--format", "json").stdout)["number"]
-            gh("project", "link", str(project_no), "--owner", "@me", "--repo", args.repo, check=False)
+            gh("project", "link", str(project_no), "--owner", args.repo.split("/")[0], "--repo", args.repo, check=False)
         print(f"Board: project #{project_no} ({args.project_title})")
 
 print("Creating issues...")
