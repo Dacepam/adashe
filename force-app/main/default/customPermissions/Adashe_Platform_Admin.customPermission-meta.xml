@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomPermission xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Adashe Platform Admin</label>
+    <description>Allows authorized Adashe platform administrators to view all member wallets and wallet ledger entries.</description>
+</CustomPermission>

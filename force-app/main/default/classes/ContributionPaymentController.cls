@@ -1,4 +1,5 @@
 public with sharing class ContributionPaymentController {
+
     @AuraEnabled
     public static void recordPayment(
         Id contributionId,
@@ -11,7 +12,22 @@ public with sharing class ContributionPaymentController {
     }
 
     @AuraEnabled
-    public static void updateStatus(Id contributionId, String newStatus) {
-        ContributionPaymentService.updateStatus(contributionId, newStatus);
+    public static void updateStatus(
+        Id contributionId,
+        String newStatus
+    ) {
+        ContributionPaymentService.updateStatus(
+            contributionId, newStatus
+        );
+    }
+
+    @AuraEnabled
+    public static Ledger_Entry__c payFromWallet(
+        Id contributionId,
+        Date paymentDate
+    ) {
+        return WalletContributionPaymentService.payContribution(
+            contributionId, paymentDate
+        );
     }
 }

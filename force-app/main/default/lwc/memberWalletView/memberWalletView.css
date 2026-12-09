@@ -1,0 +1,11 @@
+.balance-panel {
+    background: #f3f6fb;
+    border-radius: 0.5rem;
+    padding: 1.5rem;
+}
+
+.balance-value {
+    font-size: 2rem;
+    font-weight: 700;
+    margin: 0.5rem 0;
+}

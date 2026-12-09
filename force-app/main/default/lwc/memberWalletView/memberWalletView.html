@@ -1,0 +1,57 @@
+<template>
+    <lightning-card title="My Adashe Wallet" icon-name="standard:currency">
+        <div class="slds-p-around_medium">
+            <template if:true={hasWallet}>
+                <div class="balance-panel">
+                    <p class="slds-text-title_caps">Available Balance</p>
+                    <h1 class="balance-value">
+                        <lightning-formatted-number
+                            value={balance}
+                            format-style="currency"
+                            currency-code="NGN">
+                        </lightning-formatted-number>
+                    </h1>
+                    <p>
+                        Wallet status:
+                        <lightning-badge label={wallet.Status__c}></lightning-badge>
+                    </p>
+                </div>
+
+                <div class="slds-m-top_medium slds-m-bottom_small">
+                    <lightning-button
+                        label="Refresh"
+                        icon-name="utility:refresh"
+                        onclick={handleRefresh}>
+                    </lightning-button>
+                </div>
+
+                <h2 class="slds-text-heading_small slds-m-vertical_small">
+                    Wallet History
+                </h2>
+
+                <template if:true={hasEntries}>
+                    <lightning-datatable
+                        key-field="Id"
+                        data={entries}
+                        columns={columns}
+                        hide-checkbox-column>
+                    </lightning-datatable>
+                </template>
+
+                <template if:false={hasEntries}>
+                    <p>No wallet transactions yet.</p>
+                </template>
+            </template>
+
+            <template if:false={hasWallet}>
+                <p>Your wallet has not been created yet.</p>
+            </template>
+
+            <template if:true={errorMessage}>
+                <div class="slds-text-color_error slds-m-top_medium">
+                    {errorMessage}
+                </div>
+            </template>
+        </div>
+    </lightning-card>
+</template>
