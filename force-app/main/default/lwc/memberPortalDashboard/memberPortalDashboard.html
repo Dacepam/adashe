@@ -1,0 +1,181 @@
+<template>
+    <lightning-card title="My Adashe Dashboard" icon-name="standard:home">
+        <div class="dashboard-container">
+            <template if:true={loading}>
+                <lightning-spinner alternative-text="Loading dashboard"></lightning-spinner>
+            </template>
+
+            <template if:true={error}>
+                <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">
+                    {error}
+                </div>
+            </template>
+
+            <template if:true={dashboard}>
+                <div class="welcome-panel">
+                    <p class="welcome-label">Welcome back</p>
+                    <h1>{dashboard.memberName}</h1>
+                    <p>Your savings activity at a glance.</p>
+                </div>
+
+                <div class="stat-grid">
+                    <article class="stat-card">
+                        <span class="stat-label">My Groups</span>
+                        <strong>{dashboard.groupCount}</strong>
+                    </article>
+                    <article class="stat-card">
+                        <span class="stat-label">Active Cycles</span>
+                        <strong>{dashboard.activeCycleCount}</strong>
+                    </article>
+                    <article class="stat-card">
+                        <span class="stat-label">Outstanding Contributions</span>
+                        <strong>{dashboard.outstandingContributionCount}</strong>
+                    </article>
+                    <article class="stat-card">
+                        <span class="stat-label">Upcoming Payouts</span>
+                        <strong>{dashboard.upcomingPayoutCount}</strong>
+                    </article>
+                </div>
+
+                <div class="amount-grid">
+                    <article class="amount-card">
+                        <span>Total Contributions Due</span>
+                        <strong>{formattedTotalDue}</strong>
+                    </article>
+                    <article class="amount-card">
+                        <span>Total Contributions Paid</span>
+                        <strong>{formattedTotalPaid}</strong>
+                    </article>
+                    <article class="amount-card outstanding">
+                        <span>Outstanding Amount</span>
+                        <strong>{formattedOutstanding}</strong>
+                    </article>
+                </div>
+
+                <section class="dashboard-section">
+                    <h2>My Savings Groups</h2>
+                    <template if:true={hasGroups}>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Group</th>
+                                        <th>Type</th>
+                                        <th>Contribution</th>
+                                        <th>Frequency</th>
+                                        <th>Membership</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template for:each={dashboard.groups} for:item="group">
+                                        <tr key={group.membershipId}>
+                                            <td>{group.groupName}</td>
+                                            <td>{group.groupType}</td>
+                                            <td>
+                                                <lightning-formatted-number
+                                                    value={group.contributionAmount}
+                                                    format-style="currency"
+                                                    currency-code="NGN">
+                                                </lightning-formatted-number>
+                                            </td>
+                                            <td>{group.frequency}</td>
+                                            <td>{group.membershipStatus}</td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </template>
+                    <template if:false={hasGroups}>
+                        <p class="empty-state">You are not currently an active member of a savings group.</p>
+                    </template>
+                </section>
+
+                <section class="dashboard-section">
+                    <h2>Active Savings Cycles</h2>
+                    <template if:true={hasCycles}>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Group</th>
+                                        <th>Start Date</th>
+                                        <th>End Date</th>
+                                        <th>Interest Type</th>
+                                        <th>Interest Rate</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template for:each={dashboard.cycles} for:item="cycle">
+                                        <tr key={cycle.cycleId}>
+                                            <td>{cycle.groupName}</td>
+                                            <td>
+                                                <lightning-formatted-date-time
+                                                    value={cycle.startDate}
+                                                    year="numeric" month="short" day="2-digit">
+                                                </lightning-formatted-date-time>
+                                            </td>
+                                            <td>
+                                                <lightning-formatted-date-time
+                                                    value={cycle.endDate}
+                                                    year="numeric" month="short" day="2-digit">
+                                                </lightning-formatted-date-time>
+                                            </td>
+                                            <td>{cycle.interestType}</td>
+                                            <td>
+                                                <lightning-formatted-number
+                                                    value={cycle.interestRate}
+                                                    style="percent"
+                                                    maximum-fraction-digits="2">
+                                                </lightning-formatted-number>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </template>
+                    <template if:false={hasCycles}>
+                        <p class="empty-state">There are no active savings cycles in your groups.</p>
+                    </template>
+                </section>
+
+                <section class="dashboard-section">
+                    <h2>Upcoming Rotation Payouts</h2>
+                    <template if:true={hasPayouts}>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Group</th>
+                                        <th>Member</th>
+                                        <th>Position</th>
+                                        <th>Payout Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template for:each={dashboard.upcomingPayouts} for:item="payout">
+                                        <tr key={payout.slotId}>
+                                            <td>{payout.groupName}</td>
+                                            <td>{payout.memberName}</td>
+                                            <td>{payout.position}</td>
+                                            <td>
+                                                <lightning-formatted-date-time
+                                                    value={payout.payoutDate}
+                                                    year="numeric" month="short" day="2-digit">
+                                                </lightning-formatted-date-time>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </template>
+                    <template if:false={hasPayouts}>
+                        <p class="empty-state">There are no upcoming rotation payouts to display.</p>
+                    </template>
+                </section>
+            </template>
+        </div>
+    </lightning-card>
+</template>

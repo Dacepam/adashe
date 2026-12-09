@@ -1,0 +1,95 @@
+<template>
+    <lightning-card title="Adashe Administration" icon-name="standard:groups">
+        <div class="dashboard-container">
+            <template if:true={loading}>
+                <lightning-spinner alternative-text="Loading administrator dashboard"></lightning-spinner>
+            </template>
+
+            <template if:true={error}>
+                <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">
+                    {error}
+                </div>
+            </template>
+
+            <template if:true={dashboard}>
+                <div class="welcome-panel">
+                    <p class="welcome-label">{accessLabel}</p>
+                    <h1>Group Operations Overview</h1>
+                    <p>Monitor group activity, memberships and outstanding contributions.</p>
+                </div>
+
+                <div class="stat-grid">
+                    <article class="stat-card">
+                        <span>Groups</span>
+                        <strong>{dashboard.groupCount}</strong>
+                    </article>
+                    <article class="stat-card">
+                        <span>Active Groups</span>
+                        <strong>{dashboard.activeGroupCount}</strong>
+                    </article>
+                    <article class="stat-card">
+                        <span>Active Members</span>
+                        <strong>{dashboard.memberCount}</strong>
+                    </article>
+                    <article class="stat-card">
+                        <span>Active Cycles</span>
+                        <strong>{dashboard.activeCycleCount}</strong>
+                    </article>
+                    <article class="stat-card">
+                        <span>Pending Contributions</span>
+                        <strong>{dashboard.pendingContributionCount}</strong>
+                    </article>
+                    <article class="stat-card outstanding">
+                        <span>Outstanding Contribution Amount</span>
+                        <strong>{outstandingAmount}</strong>
+                    </article>
+                </div>
+
+                <section class="dashboard-section">
+                    <h2>Groups Under Management</h2>
+                    <template if:true={hasGroups}>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Group</th>
+                                        <th>Type</th>
+                                        <th>Status</th>
+                                        <th>Contribution</th>
+                                        <th>Frequency</th>
+                                        <th>Members</th>
+                                        <th>Active Cycles</th>
+                                        <th>Pending Contributions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template for:each={dashboard.groups} for:item="group">
+                                        <tr key={group.groupId}>
+                                            <td>{group.groupName}</td>
+                                            <td>{group.groupType}</td>
+                                            <td>{group.status}</td>
+                                            <td>
+                                                <lightning-formatted-number
+                                                    value={group.contributionAmount}
+                                                    format-style="currency"
+                                                    currency-code="NGN">
+                                                </lightning-formatted-number>
+                                            </td>
+                                            <td>{group.frequency}</td>
+                                            <td>{group.memberCount}</td>
+                                            <td>{group.activeCycleCount}</td>
+                                            <td>{group.pendingContributionCount}</td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </template>
+                    <template if:false={hasGroups}>
+                        <p class="empty-state">No groups are currently assigned to your administration.</p>
+                    </template>
+                </section>
+            </template>
+        </div>
+    </lightning-card>
+</template>
