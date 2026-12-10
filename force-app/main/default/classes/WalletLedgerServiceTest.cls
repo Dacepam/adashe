@@ -173,6 +173,8 @@ private class WalletLedgerServiceTest {
         System.assertEquals(reversal.Id, repeatedReversal.Id);
         System.assertEquals('Debit', reversal.Entry_Type__c);
         System.assertEquals('Reversal', reversal.Category__c);
+        System.assertEquals(original.Id, reversal.Reversal_Of__c,
+            'The reversal must retain a lookup to the immutable original entry.');
         System.assertEquals(
             'REV-' + String.valueOf(original.Id),
             reversal.Reference__c,
