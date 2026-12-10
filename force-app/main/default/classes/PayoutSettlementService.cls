@@ -28,7 +28,7 @@ public without sharing class PayoutSettlementService {
         try {
             Wallet__c wallet = WalletService.getOrCreateWallet(payout.Membership__r.Member__c);
             String ledgerReference = 'PAYOUT:' + payout.Payout_Key__c;
-            Ledger_Entry__c entry = WalletLedgerService.postEntry(
+            WalletLedgerService.postEntry(
                 wallet.Id, 'Credit', 'Payout', payout.Total__c,
                 ledgerReference, 'Savings cycle payout ' + payout.Payout_Key__c
             );
