@@ -23,6 +23,11 @@
                 <default>false</default>
                 <label>Failed</label>
             </value>
+            <value>
+                <fullName>Reversed</fullName>
+                <default>false</default>
+                <label>Reversed</label>
+            </value>
         </valueSetDefinition>
     </valueSet>
 </CustomField>
