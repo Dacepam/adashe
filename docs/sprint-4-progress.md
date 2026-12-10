@@ -129,3 +129,44 @@ and the portal ready for publication:
 **Acceptance testing:** Outstanding; Salesforce deployment and portal identity verification are required.
 
 **Portal publication:** Not yet completed.
+
+## Final Verification and Git Handoff — 10 December 2026
+
+### Completed
+- Experience Cloud portal implementation and publication.
+- Member dashboard and admin dashboard implementation.
+- Wallet and ledger portal controller access.
+- Membership sharing and trigger security implementation.
+- Apex controller coverage tests deployed successfully.
+
+### Final Apex Verification
+Focused test run: `707fj00001SP4Ht`
+
+- Tests run: 6
+- Passed: 6
+- Failed: 0
+- Pass rate: 100%
+- Org-wide Apex coverage: 81%
+
+Class coverage:
+- PortalDashboardController: 96%
+- WalletController: 75%
+- MembershipSharingService: 100%
+- MembershipTrigger: 100%
+- MemberWalletTrigger: 100%
+
+### Source Control
+- Branch: `sprint/4-experience-cloud-portal`
+- Final implementation commit: `7ed604c`
+- Commit message: Complete Sprint 4 portal implementation and controller tests
+- GitHub push: Successful
+- Working tree after push: Clean
+
+### Outstanding Acceptance Criteria
+The following security acceptance tests remain open:
+1. Verify Member A cannot access Member B's wallet, ledger, contributions or payouts.
+2. Verify direct record access and Apex calls cannot bypass member isolation.
+3. Verify group administrators can access only groups they administer.
+4. Verify platform administrators retain authorized oversight.
+
+Sprint 4 implementation and focused Apex verification are complete. Full portal security acceptance remains pending.
