@@ -56,6 +56,19 @@ public with sharing class WalletLedgerService {
         String reference,
         String narration
     ) {
+        return postEntry(walletId, entryType, category, amount, reference, narration, null);
+    }
+
+    // Reversal linkage is written at insertion time because ledger rows are immutable.
+    public static Ledger_Entry__c postEntry(
+        Id walletId,
+        String entryType,
+        String category,
+        Decimal amount,
+        String reference,
+        String narration,
+        Id reversalOfId
+    ) {
         if (walletId == null) {
             throw new AuraHandledException('A wallet is required.');
         }
@@ -158,6 +171,7 @@ public with sharing class WalletLedgerService {
             Amount__c = amount,
             Reference__c = reference,
             Narration__c = narration,
+            Reversal_Of__c = reversalOfId,
             Balance_After__c = newBalance
         );
 
