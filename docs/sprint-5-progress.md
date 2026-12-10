@@ -89,3 +89,24 @@ In progress — repository inspection and implementation planning.
 
 ## Deployment and Verification
 Salesforce org deployment and mandatory org tests will be run by the project owner. This branch will contain source, metadata, tests and deployment notes; deployment status will only be marked successful after org results are supplied.
+
+
+## Repository Inspection Findings
+
+Initial inspection of the Sprint 4 source confirms:
+
+- The cycle lifecycle already defines Draft → Active → Closed → Paid Out.
+- `SavingsCycleTriggerHandler` currently validates the transition sequence, but Active → Closed and Closed → Paid Out are not yet restricted to dedicated service operations. Sprint 5 will enforce service-controlled transitions.
+- `Payout__c` already contains Principal, Interest, Total, Status and Paid Date, with cycle master-detail and membership lookup relationships.
+- `Payout__c` currently has no deterministic unique payout key or direct ledger-entry relationship. Sprint 5 will add idempotency and ledger traceability fields.
+- `Rotation_Slot__c` provides each rotating member's position and payout date.
+- `Contribution__c` records scheduled due dates, actual paid dates, paid amounts and interest eligibility.
+- `InterestCalculator` and `interest-rules.md` define the existing simple/compound interest behavior. The implementation will reuse these rules rather than introduce a second formula.
+- `WalletLedgerService` already serializes wallet postings, prevents overdrafts, and supports unique-reference idempotency. Payout credits will use this service.
+
+### Design Guardrails
+
+- Non-rotating cycles will calculate each member's principal from their paid contributions and calculate interest using the existing interest rules.
+- Rotating cycles will use the configured rotation slot as the payout recipient and require a clear contribution-period-to-slot mapping before a pot amount can be finalized. The service must reject ambiguous or incomplete schedules rather than guess.
+- Payout generation and ledger settlement will be separate operations: closing creates pending payout obligations; settlement posts the wallet credit and marks the payout paid in one transaction.
+- A stable payout key and stable ledger reference will protect retries from duplicate payout creation or credit.
