@@ -1,14 +1,14 @@
 public with sharing class CycleReportingService {
     public class CycleSummary {
-        @AuraEnabled public Id cycleId;
-        @AuraEnabled public String cycleName;
-        @AuraEnabled public String status;
-        @AuraEnabled public Decimal contributionsPaid;
-        @AuraEnabled public Decimal contributionsOutstanding;
-        @AuraEnabled public Decimal payoutsPending;
-        @AuraEnabled public Decimal payoutsPaid;
-        @AuraEnabled public Integer contributionCount;
-        @AuraEnabled public Integer payoutCount;
+        @AuraEnabled public Id cycleId { get; set; }
+        @AuraEnabled public String cycleName { get; set; }
+        @AuraEnabled public String status { get; set; }
+        @AuraEnabled public Decimal contributionsPaid { get; set; }
+        @AuraEnabled public Decimal contributionsOutstanding { get; set; }
+        @AuraEnabled public Decimal payoutsPending { get; set; }
+        @AuraEnabled public Decimal payoutsPaid { get; set; }
+        @AuraEnabled public Integer contributionCount { get; set; }
+        @AuraEnabled public Integer payoutCount { get; set; }
     }
 
     @AuraEnabled(cacheable=true)
