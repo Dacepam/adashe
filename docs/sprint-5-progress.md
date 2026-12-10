@@ -28,7 +28,7 @@ These results predate the additional source changes listed below. They must not 
 |---|---|---|
 | 1. Payout calculation and financial reconciliation | **Fix committed; org verification pending** | Reversal entries receive `Reversal_Of__c` at insertion, preserving ledger immutability. Payout-to-ledger association now uses the deterministic `PAYOUT:<Payout_Key__c>` reference, avoiding a runtime dependency on `Payout__c.Ledger_Entry__c`, which was present in retrieved metadata but absent from the target org's API schema. Tests verify payout, ledger and wallet balances including reversal. Latest source changes still require deployment and execution in `adashe-dev`. |
 | 2. Cycle closeout lifecycle | **Code review passed; live acceptance pending** | Tests cover expired-cycle closeout, outstanding-contribution rejection, future-cycle rejection and idempotent payout generation. Verify real cycle states and audit logs in the org. |
-| 3. Group-admin/platform-admin access | **Partially tested; negative access tests still required** | Controller methods authorize the owning group admin or platform admin. Existing positive-path tests do not establish cross-group denial, member denial or platform-admin cross-group behavior. Add and execute those tests before acceptance. |
+| 3. Group-admin/platform-admin access | **Negative-path tests added; org execution pending** | Added `CycleOperationsAuthorizationTest` for ordinary-member denial, Group A admin denial against Group B, and platform-admin cross-group summary access. Execute with the full RunLocalTests batch before acceptance. |
 | 4. Payout notifications | **Retry action committed; org verification pending** | Added `CycleOperationsController.retryPayoutNotification`, which applies the same group-admin/platform-admin authorization and delegates to the paid-only, duplicate-suppressing notification service. A controller test covers the group-admin retry path. Verify failed-send recovery, missing email, duplicate suppression and authorization in Salesforce. |
 | 5. Reporting and closeout console | **Code present; UI acceptance pending** | Reporting tests cover contribution and payout totals. Verify empty, Active, Closed and Paid Out states, actual rendered values, error handling and group scoping in the deployed Lightning UI. |
 | 6. Full regression and integration | **Previous baseline passed; rerun pending** | 147 tests passed and org coverage was 85% before the latest source changes. Rerun the full suite after deploying them. Separately test Member A/Member B portal isolation and group-admin isolation; Apex coverage alone is insufficient. |
@@ -94,3 +94,13 @@ To remove this fragile dependency, the implementation now uses the existing stab
 - Settlement and reversal tests locate the ledger entry through its stable reference and continue to assert wallet snapshot/ledger-derived balance reconciliation.
 
 This is a source correction committed to the Sprint 5 branch. It is **not yet deployed or verified in Salesforce**. The optional `Payout__c.Ledger_Entry__c` field metadata is retained for now but is no longer required by settlement, reversal, or these tests.
+
+
+## Authorization test batch added
+
+Added `CycleOperationsAuthorizationTest` and its metadata to the Sprint 5 branch. The class adds three focused boundary tests:
+- Ordinary non-admin user is denied cycle closeout and cycle summary.
+- An administrator of one savings group is denied closeout and summary access for another group's cycle.
+- A user assigned the `Adashe_Platform_Admin` permission set can read another group's cycle summary.
+
+These tests are committed to the branch but have not yet been compiled or executed in `adashe-dev`. They are intended to run in the same full `RunLocalTests` deployment batch as the existing Sprint 5 regression suite.
