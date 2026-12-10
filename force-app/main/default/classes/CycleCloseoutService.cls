@@ -70,6 +70,9 @@ public without sharing class CycleCloseoutService {
 
         List<Payout__c> payouts = new List<Payout__c>();
         String groupType = cycle.Savings_Group__r.Group_Type__c;
+        if (groupType != 'Fixed Savings' && groupType != 'Savings With Interest' && groupType != 'Rotating') {
+            throw new AuraHandledException('The savings group type is not supported for cycle closeout.');
+        }
         if (groupType == 'Rotating') {
             List<Rotation_Slot__c> slots = [
                 SELECT Id, Membership__c, Payout_Date__c, Position__c
@@ -80,6 +83,7 @@ public without sharing class CycleCloseoutService {
             Set<Id> slottedMemberships = new Set<Id>();
             for (Rotation_Slot__c slot : slots) {
                 if (slot.Membership__c == null || slot.Payout_Date__c == null ||
+                    slot.Payout_Date__c < cycle.Start_Date__c || slot.Payout_Date__c > cycle.End_Date__c ||
                     !memberships.containsKey(slot.Membership__c) ||
                     slottedMemberships.contains(slot.Membership__c)) {
                     throw new AuraHandledException('Rotation slots must have a unique active membership and payout date.');
