@@ -7,13 +7,16 @@ private class CycleOperationsAuthorizationTest {
 
     @TestSetup
     static void setupOwnerGroup() {
+        // Use a dedicated non-platform-admin user. The developer org's running user
+        // may have Adashe_Platform_Admin assigned for combined admin testing.
+        User ownerAdmin = makeUser('owneradmin');
         Savings_Group__c groupRecord = new Savings_Group__c(
             Name = 'Authorization Owner Group',
             Group_Type__c = 'Fixed Savings',
             Status__c = 'Active',
             Contribution_Amount__c = 1000,
             Frequency__c = 'Monthly',
-            Admin__c = UserInfo.getUserId()
+            Admin__c = ownerAdmin.Id
         );
         insert groupRecord;
         insert new Savings_Cycle__c(
@@ -114,16 +117,21 @@ private class CycleOperationsAuthorizationTest {
         Id foreignCycleId = foreignContext.cycleId;
         Integer denials = 0;
 
-        // The current test user administers the owner group, not the foreign group.
-        try {
-            CycleOperationsController.closeCycle(foreignCycleId);
-        } catch (Exception e) {
-            denials++;
-        }
-        try {
-            CycleOperationsController.getCycleSummary(foreignCycleId);
-        } catch (Exception e) {
-            denials++;
+        // Run as the dedicated owner-group admin, not the org's developer user,
+        // who may hold Adashe_Platform_Admin and legitimately bypass group checks.
+        User ownerAdmin = [SELECT Id FROM User WHERE Username LIKE 'security-%@adashe.test'
+                           AND LastName = 'Authorization owneradmin' LIMIT 1];
+        System.runAs(ownerAdmin) {
+            try {
+                CycleOperationsController.closeCycle(foreignCycleId);
+            } catch (Exception e) {
+                denials++;
+            }
+            try {
+                CycleOperationsController.getCycleSummary(foreignCycleId);
+            } catch (Exception e) {
+                denials++;
+            }
         }
         System.assertEquals(2, denials,
             'A group admin must not close or report on another group\'s cycle.');
