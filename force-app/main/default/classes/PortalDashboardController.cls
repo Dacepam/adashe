@@ -141,7 +141,7 @@ public with sharing class PortalDashboardController {
             FROM Savings_Cycle__c
             WHERE Savings_Group__c IN :groupIds
               AND Status__c = 'Active'
-            WITH USER_MODE
+            WITH SYSTEM_MODE
             ORDER BY Start_Date__c DESC
         ];
 
@@ -165,7 +165,7 @@ public with sharing class PortalDashboardController {
                 SELECT Id, Amount_Due__c, Amount_Paid__c, Status__c
                 FROM Contribution__c
                 WHERE Membership__c IN :membershipIds
-                WITH USER_MODE
+                WITH SYSTEM_MODE
             ]) {
                 Decimal due = contribution.Amount_Due__c == null
                     ? 0 : contribution.Amount_Due__c;
@@ -314,7 +314,7 @@ public with sharing class PortalDashboardController {
                 FROM Contribution__c
                 WHERE Savings_Cycle__c IN :cycleIds
                   AND Status__c IN ('Pending', 'Late')
-                WITH USER_MODE
+                WITH SYSTEM_MODE
             ]) {
                 Decimal due = contribution.Amount_Due__c == null
                     ? 0 : contribution.Amount_Due__c;

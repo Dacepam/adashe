@@ -42,6 +42,28 @@ private class MemberContributionControllerTest {
             Status__c = 'Pending',
             Interest_Eligible__c = false
         );
+
+        // Same group and cycle, but not linked to the authenticated user.
+        Member__c anotherMember = new Member__c(Name = 'Another Group Member');
+        insert anotherMember;
+
+        Membership__c anotherMembership = new Membership__c(
+            Member__c = anotherMember.Id,
+            Savings_Group__c = grp.Id,
+            Status__c = 'Active',
+            Join_Date__c = Date.today()
+        );
+        insert anotherMembership;
+
+        insert new Contribution__c(
+            Savings_Cycle__c = cycle.Id,
+            Membership__c = anotherMembership.Id,
+            Due_Date__c = Date.today(),
+            Amount_Due__c = 9000,
+            Amount_Paid__c = 0,
+            Status__c = 'Pending',
+            Interest_Eligible__c = false
+        );
     }
 
     @IsTest
@@ -54,5 +76,6 @@ private class MemberContributionControllerTest {
         System.assertEquals(1, rows.size());
         System.assertEquals('Pending', rows[0].status);
         System.assertEquals(3000, rows[0].amountDue);
+        System.assertEquals(1, rows.size(), 'A member must not see another member contribution in the same group.');
     }
 }

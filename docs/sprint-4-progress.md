@@ -89,6 +89,19 @@ These results represent development-org test data, not production data.
 - Implementation commit was pushed successfully.
 - Working tree was confirmed clean after the commit.
 
+
+## Security Remediation Source Changes
+
+The security remediation is committed to the Sprint 4 branch as source code:
+- Dedicated Apex sharing reasons for a member's own Member record and a group administrator's group access.
+- Member record shares are synchronized when Member records are inserted or their linked Salesforce User changes.
+- Group membership shares and group administrator shares are reconciled independently.
+- Direct Contribution object-read access has been removed from the member and portal dashboard permission sets. Member contribution retrieval is filtered to the authenticated user's linked Member through a server-side controller.
+- Dashboard aggregate queries use scoped server-side queries so the UI can retrieve contribution totals without granting members direct Contribution object access.
+- Tests cover Member record access, group administrator group scope, and same-group contribution filtering.
+
+**Deployment status:** These source changes are committed to GitHub. They have not yet been deployed to `adashe-dev`; deployment and Apex tests remain outstanding. No security acceptance criteria are marked as passed yet.
+
 ## Outstanding Acceptance Tests
 
 The following tasks remain before Sprint 4 can be considered fully accepted
@@ -111,8 +124,8 @@ and the portal ready for publication:
 
 **Implementation:** Completed and deployed.
 
-**Documentation:** Pending this progress-file commit.
+**Documentation:** Updated with security remediation source checkpoint.
 
-**Acceptance testing:** Outstanding.
+**Acceptance testing:** Outstanding; Salesforce deployment and portal identity verification are required.
 
 **Portal publication:** Not yet completed.

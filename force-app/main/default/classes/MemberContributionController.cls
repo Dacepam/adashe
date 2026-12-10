@@ -23,6 +23,7 @@ public with sharing class MemberContributionController {
                    Membership__r.Member__r.User__c
             FROM Contribution__c
             WHERE Membership__r.Member__r.User__c = :UserInfo.getUserId()
+            WITH SYSTEM_MODE
             ORDER BY Due_Date__c DESC
         ];
 

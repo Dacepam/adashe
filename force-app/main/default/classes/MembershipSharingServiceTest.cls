@@ -31,13 +31,15 @@ private with sharing class MembershipSharingServiceTest {
     @IsTest
     static void testMemberCanReadOwnGroupButNotAnotherGroup() {
         User memberUser = createTestUser();
+        User groupAdminUser = createTestUser();
 
         Savings_Group__c ownGroup = new Savings_Group__c(
             Name = 'Member Own Group',
             Group_Type__c = 'Fixed Savings',
             Status__c = 'Active',
             Contribution_Amount__c = 5000,
-            Frequency__c = 'Monthly'
+            Frequency__c = 'Monthly',
+            Admin__c = groupAdminUser.Id
         );
 
         Savings_Group__c otherGroup = new Savings_Group__c(
@@ -55,6 +57,8 @@ private with sharing class MembershipSharingServiceTest {
             User__c = memberUser.Id
         );
         insert member;
+        Member__c unlinkedMember = new Member__c(Name = 'Unlinked Member');
+        insert unlinkedMember;
 
         Membership__c membership = new Membership__c(
             Member__c = member.Id,
@@ -124,6 +128,8 @@ private with sharing class MembershipSharingServiceTest {
         insert new List<Contribution__c>{ ownContribution, otherContribution };
 
         System.runAs(memberUser) {
+            System.assertEquals(1, [SELECT COUNT() FROM Member__c WHERE Id = :member.Id]);
+            System.assertEquals(0, [SELECT COUNT() FROM Member__c WHERE Id = :unlinkedMember.Id]);
             System.assertEquals(
                 1,
                 [SELECT COUNT() FROM Savings_Group__c WHERE Id = :ownGroup.Id]
@@ -159,6 +165,11 @@ private with sharing class MembershipSharingServiceTest {
                 0,
                 [SELECT COUNT() FROM Contribution__c WHERE Id = :otherContribution.Id]
             );
+        }
+
+        System.runAs(groupAdminUser) {
+            System.assertEquals(1, [SELECT COUNT() FROM Savings_Group__c WHERE Id = :ownGroup.Id]);
+            System.assertEquals(0, [SELECT COUNT() FROM Savings_Group__c WHERE Id = :otherGroup.Id]);
         }
 
         // Leaving the group must revoke membership-based access.
