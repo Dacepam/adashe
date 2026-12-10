@@ -41,6 +41,18 @@ public with sharing class CycleOperationsController {
         return PayoutSettlementService.settleAll(cycleId);
     }
 
+    @AuraEnabled
+    public static Messaging.SendEmailResult[] retryPayoutNotification(Id payoutId) {
+        if (payoutId == null) throw new AuraHandledException('A payout ID is required.');
+        Payout__c payout = [
+            SELECT Id, Savings_Cycle__r.Savings_Group__c
+            FROM Payout__c WHERE Id = :payoutId LIMIT 1
+        ];
+        assertGroupAdmin(payout.Savings_Cycle__r.Savings_Group__c);
+        // The notification service rejects unpaid payouts and suppresses successful duplicates.
+        return CycleNotificationService.notifyPayoutPaid(payoutId);
+    }
+
     @AuraEnabled(cacheable=true)
     public static CycleReportingService.CycleSummary getCycleSummary(Id cycleId) {
         return CycleReportingService.getCycleSummary(cycleId);
