@@ -12,6 +12,14 @@ export default class CycleCloseoutConsole extends LightningElement {
     isBusy = false;
     wiredSummary;
 
+    get closeDisabled() {
+        return this.isBusy || this.summary?.status !== 'Active';
+    }
+
+    get settleDisabled() {
+        return this.isBusy || this.summary?.status !== 'Closed';
+    }
+
     @wire(getCycleSummary, { cycleId: '$recordId' })
     wiredCycleSummary(result) {
         this.wiredSummary = result;
