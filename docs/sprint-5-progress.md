@@ -1,0 +1,91 @@
+# Sprint 5 — Cycle Closing, Payouts, Notifications & Reporting
+
+## Sprint Status
+In progress — repository inspection and implementation planning.
+
+## Objectives
+1. Implement controlled savings-cycle closing.
+2. Calculate and process member payouts.
+3. Enforce payout idempotency and ledger integrity.
+4. Notify members and administrators about relevant cycle and payout events.
+5. Provide accurate cycle and group financial reporting.
+
+## Existing Architecture to Reuse
+- `Savings_Cycle__c` lifecycle: Draft, Active, Closed, Paid Out.
+- `Payout__c` records linked to a savings cycle and membership.
+- `Rotation_Slot__c` determines rotating-group payout order and dates.
+- `InterestCalculator` calculates simple and compound interest.
+- `WalletLedgerService` posts immutable, reference-idempotent wallet credits/debits.
+- `LedgerReversalService` corrects ledger postings through reversals.
+- `SavingsCycleActivationService` validates activation and generates contribution schedules.
+
+## Planned Workstreams
+
+### 1. Cycle Closing
+- Define closing eligibility for each group type.
+- Validate cycle status, dates, contributions and outstanding obligations.
+- Calculate final cycle financial positions.
+- Prevent invalid, concurrent or duplicate closure.
+- Preserve audit history and explicit lifecycle transitions.
+
+### 2. Payout Management
+- Calculate principal and interest due to each eligible member.
+- Support rotating and non-rotating group payout rules.
+- Create and track `Payout__c` records.
+- Post wallet credits through `WalletLedgerService`, never by directly changing wallet balances.
+- Enforce deterministic idempotency references and prevent duplicate payout processing.
+- Support failure handling and reconciliation without mutating posted ledger entries.
+
+### 3. Notifications
+- Notify members of cycle closing and payout status.
+- Notify administrators of actionable failures or incomplete obligations.
+- Avoid duplicate notifications and keep delivery failures observable.
+- Reuse native Salesforce capabilities where suitable; no paid external API dependency.
+
+### 4. Reporting
+- Cycle financial summaries.
+- Member contribution and payout summaries.
+- Outstanding contribution and obligation reports.
+- Group-level operational reporting.
+- Ensure reports respect member, group-admin and platform-admin access boundaries.
+
+## Technical Constraints
+- The ledger remains the source of truth for wallet balances.
+- No direct wallet balance manipulation.
+- Ledger entries remain immutable; corrections use reversals.
+- Financial operations must be idempotent and safe against concurrent requests.
+- No real-money gateway integration in this sprint.
+- Preserve group and member data isolation.
+- Use the repository's existing Salesforce API version and metadata conventions.
+
+## Acceptance Criteria
+- Cycle closing rejects cycles that are not eligible to close.
+- Closing is safe to retry and cannot create duplicate payout obligations.
+- Payout calculations are deterministic and covered for supported group types.
+- Payout records and ledger credits reconcile exactly.
+- Duplicate processing does not create duplicate ledger entries or wallet credits.
+- Failed payout processing can be safely retried or reconciled.
+- Notifications are generated once per qualifying event and failures are observable.
+- Reports return correct totals and enforce access scope.
+- Apex tests pass and org-wide coverage remains at least 75%.
+- Deployment metadata is complete and documented.
+
+## Dependencies and Open Design Decisions
+- Confirm actual deployed `Payout__c` fields, picklist values and validation rules.
+- Inspect current cycle lifecycle enforcement before adding a close transition.
+- Confirm how principal, interest and rotating pot amounts are defined in existing product rules.
+- Confirm whether payout credits should be wallet-only in this simulated phase.
+- Define notification channels and templates using available Salesforce metadata.
+- Keep Sprint 4's separate-user portal security acceptance tracked as outstanding; do not mark it complete from Apex coverage alone.
+
+## Implementation Sequence
+1. Inspect payout, cycle, rotation, contribution, interest and ledger metadata/services.
+2. Finalize cycle-closing and payout rules against the existing data model.
+3. Implement cycle-closing service and lifecycle enforcement.
+4. Implement payout calculation, persistence and ledger integration.
+5. Implement notification orchestration and templates.
+6. Implement reporting services/controllers and UI where justified.
+7. Add focused tests, update documentation, and prepare deployment handoff.
+
+## Deployment and Verification
+Salesforce org deployment and mandatory org tests will be run by the project owner. This branch will contain source, metadata, tests and deployment notes; deployment status will only be marked successful after org results are supplied.
