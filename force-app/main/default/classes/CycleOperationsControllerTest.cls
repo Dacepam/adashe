@@ -25,7 +25,10 @@ private class CycleOperationsControllerTest {
         );
         insert cycle;
 
-        Member__c member = new Member__c(Name = 'Controller Test Member');
+        Member__c member = new Member__c(
+            Name = 'Controller Test Member',
+            Email__c = 'controller-test@example.com'
+        );
         insert member;
         Membership__c membership = new Membership__c(
             Member__c = member.Id,
