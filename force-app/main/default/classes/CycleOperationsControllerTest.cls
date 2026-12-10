@@ -84,14 +84,14 @@ private class CycleOperationsControllerTest {
         List<Payout__c> payouts = CycleOperationsController.closeCycle(cycleId());
         Payout__c paid = CycleOperationsController.settlePayout(payouts[0].Id);
         Test.startTest();
-        Messaging.SendEmailResult[] results =
+        CycleOperationsController.NotificationRetryResponse result =
             CycleOperationsController.retryPayoutNotification(paid.Id);
         Test.stopTest();
         System.assertEquals(true, [
             SELECT Notification_Sent__c FROM Payout__c WHERE Id = :paid.Id
         ].Notification_Sent__c);
-        System.assertEquals(1, results.size());
-        System.assertEquals(true, results[0].isSuccess());
+        System.assertEquals(true, result.success);
+        System.assertEquals('Payout notification sent successfully.', result.message);
     }
 
     @IsTest
