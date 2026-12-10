@@ -32,7 +32,7 @@ public with sharing class LedgerReversalService {
         ];
 
         if (!existingReversals.isEmpty()) {
-            markLinkedPayoutsReversed(original.Id);
+            markLinkedPayoutReversed(original.Reference__c);
             return existingReversals[0];
         }
 
@@ -51,17 +51,28 @@ public with sharing class LedgerReversalService {
             original.Id
         );
 
-        markLinkedPayoutsReversed(original.Id);
+        markLinkedPayoutReversed(original.Reference__c);
         return reversal;
     }
 
-    // A payout remains historically settled, but its current financial
-    // state must reflect that its linked wallet posting has been reversed.
-    private static void markLinkedPayoutsReversed(Id originalEntryId) {
+    // Payout postings use PAYOUT:<Payout_Key__c> as their unique ledger
+    // reference. Resolve the payout through that stable key instead of
+    // depending on an optional lookup field on Payout__c.
+    private static void markLinkedPayoutReversed(String originalReference) {
+        if (String.isBlank(originalReference) ||
+            !originalReference.startsWith('PAYOUT:')) {
+            return;
+        }
+
+        String payoutKey = originalReference.substring('PAYOUT:'.length());
+        if (String.isBlank(payoutKey)) {
+            return;
+        }
+
         List<Payout__c> linkedPayouts = [
             SELECT Id, Status__c
             FROM Payout__c
-            WHERE Ledger_Entry__c = :originalEntryId
+            WHERE Payout_Key__c = :payoutKey
               AND Status__c = 'Paid'
             FOR UPDATE
         ];
