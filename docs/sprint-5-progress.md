@@ -78,6 +78,17 @@ The first deployment test run had one outdated lifecycle test that attempted dir
 - Org-Wide Apex Code Coverage: **82%**
 - Execution time: 20.225 seconds (test execution); 25.780 seconds total.
 
+### Latest verification after targeted coverage additions
+
+- Deployment ID: `0Affj00000dB0UTCA0`
+- Deployment result: **4/4 components deployed; 133 tests passed, 0 failed**
+- Full test Run ID: `707fj00001SQNnD`
+- Full test result: **147 passed, 0 failed, 0 skipped**
+- Org-Wide Apex Code Coverage: **85%**
+- Test execution time: 22.706 seconds; total run time: 32.123 seconds.
+
+The deployment's 133-test count is the deployment verification result; the subsequent full local-test coverage run is the source of the 147-test and 85% figures.
+
 Selected class coverage from that run:
 
 | Apex class | Coverage |
@@ -101,7 +112,26 @@ Added the following focused test classes after the 130-test / 82% baseline:
 - `CycleNotificationServiceTest`: exercises successful email notification, duplicate suppression, missing-member-email recording, unpaid-payout rejection, and null-ID rejection.
 - `PayoutNotificationJobTest`: exercises successful queueable notification delivery and containment of an exception when the payout record no longer exists.
 
-These tests target the previously uncovered controller and notification classes. They are present in GitHub but **still require deployment and execution in the Salesforce org**. The next coverage report should be captured only after those tests pass.
+These tests target the previously uncovered controller and notification classes. They have now been deployed successfully and verified in the Salesforce org. The deployment included four Apex test classes (three newly created test classes and the expanded settlement test class) and completed with **133 tests passed, 0 failed**.
+
+A subsequent full `RunLocalTests` coverage run verified the expanded suite:
+
+- Test Run ID: `707fj00001SQNnD`
+- Tests: **147 passed, 0 failed, 0 skipped**
+- Pass rate: **100%**
+- Org-Wide Apex Code Coverage: **85%**
+
+Updated class-level coverage from that run:
+
+| Apex class | Previous baseline | Latest |
+|---|---:|---:|
+| PayoutSettlementService | 68% | **89%** |
+| CycleReportingService | 85% | **95%** |
+| PayoutNotificationJob | 45% | **100%** |
+| CycleOperationsController | 0% | **85%** |
+| CycleNotificationService | 34% | **83%** |
+
+The added tests therefore raised org-wide coverage from 82% to 85%, while materially improving each of the targeted Sprint 5 classes.
 
 ## Remaining Coverage Work
 
