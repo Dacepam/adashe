@@ -78,4 +78,59 @@ private class PayoutSettlementServiceTest {
         Test.stopTest();
         System.assertEquals(beforeCount, [SELECT COUNT() FROM Ledger_Entry__c]);
     }
+
+    @IsTest
+    static void rejectsSettlementWhileCycleIsActive() {
+        Membership__c membership = [
+            SELECT Id FROM Membership__c
+            WHERE Savings_Group__r.Name = 'Sprint 5 Settlement Group' LIMIT 1
+        ];
+        Payout__c payout = new Payout__c(
+            Savings_Cycle__c = cycleId(),
+            Membership__c = membership.Id,
+            Principal__c = 1000,
+            Interest__c = 0,
+            Total__c = 1000,
+            Status__c = 'Pending',
+            Payout_Key__c = 'SPRINT5-ACTIVE-CYCLE-REJECT'
+        );
+        insert payout;
+
+        Boolean rejected = false;
+        try {
+            PayoutSettlementService.settle(payout.Id);
+        } catch (AuraHandledException e) {
+            rejected = true;
+        }
+        System.assert(rejected, 'Payout settlement must wait until cycle closeout completes.');
+        System.assertEquals('Pending', [
+            SELECT Status__c FROM Payout__c WHERE Id = :payout.Id
+        ].Status__c);
+    }
+
+    @IsTest
+    static void rejectsNonPositivePayoutTotal() {
+        Payout__c payout = CycleCloseoutService.closeCycle(cycleId())[0];
+        update new Payout__c(Id = payout.Id, Total__c = 0);
+
+        Boolean rejected = false;
+        try {
+            PayoutSettlementService.settle(payout.Id);
+        } catch (AuraHandledException e) {
+            rejected = true;
+        }
+        System.assert(rejected, 'A zero-value payout must not create a wallet credit.');
+        System.assertEquals('Pending', [
+            SELECT Status__c FROM Payout__c WHERE Id = :payout.Id
+        ].Status__c);
+    }
+
+    @IsTest
+    static void settleAllReturnsEmptyWhenCycleHasNoPayouts() {
+        Test.startTest();
+        List<Payout__c> settled = PayoutSettlementService.settleAll(cycleId());
+        Test.stopTest();
+        System.assertEquals(0, settled.size());
+    }
+
 }
