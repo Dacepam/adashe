@@ -113,12 +113,16 @@ private class CycleCloseoutServiceTest {
 
     @IsTest
     static void rejectsCycleBeforeEndDate() {
-        Savings_Cycle__c cycle = [SELECT Id, End_Date__c FROM Savings_Cycle__c WHERE Id = :cycleId()];
-        cycle.End_Date__c = Date.today().addDays(1);
-        update cycle;
+        Savings_Group__c groupRecord = [SELECT Id FROM Savings_Group__c WHERE Name = 'Sprint 5 Closeout Group' LIMIT 1];
+        Savings_Cycle__c futureCycle = new Savings_Cycle__c(
+            Name = 'Sprint 5 Future Cycle', Savings_Group__c = groupRecord.Id,
+            Start_Date__c = Date.today().addDays(-5), End_Date__c = Date.today().addDays(1),
+            Status__c = 'Active'
+        );
+        insert futureCycle;
         Boolean rejected = false;
         try {
-            CycleCloseoutService.closeCycle(cycle.Id);
+            CycleCloseoutService.closeCycle(futureCycle.Id);
         } catch (AuraHandledException e) {
             rejected = true;
         }
