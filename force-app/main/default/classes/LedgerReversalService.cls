@@ -32,6 +32,7 @@ public with sharing class LedgerReversalService {
         ];
 
         if (!existingReversals.isEmpty()) {
+            markLinkedPayoutsReversed(original.Id);
             return existingReversals[0];
         }
 
@@ -39,7 +40,7 @@ public with sharing class LedgerReversalService {
             ? 'Debit'
             : 'Credit';
 
-        return WalletLedgerService.postEntry(
+        Ledger_Entry__c reversal = WalletLedgerService.postEntry(
             original.Wallet__c,
             reversalType,
             'Reversal',
@@ -49,5 +50,28 @@ public with sharing class LedgerReversalService {
                 '. Reason: ' + reason,
             original.Id
         );
+
+        markLinkedPayoutsReversed(original.Id);
+        return reversal;
+    }
+
+    // A payout remains historically settled, but its current financial
+    // state must reflect that its linked wallet posting has been reversed.
+    private static void markLinkedPayoutsReversed(Id originalEntryId) {
+        List<Payout__c> linkedPayouts = [
+            SELECT Id, Status__c
+            FROM Payout__c
+            WHERE Ledger_Entry__c = :originalEntryId
+              AND Status__c = 'Paid'
+            FOR UPDATE
+        ];
+
+        for (Payout__c payout : linkedPayouts) {
+            payout.Status__c = 'Reversed';
+        }
+
+        if (!linkedPayouts.isEmpty()) {
+            update linkedPayouts;
+        }
     }
 }
