@@ -14,7 +14,7 @@ These results predate the additional source changes listed below. They must not 
 ## Implemented scope
 
 - `CycleCloseoutService`: validates cycle eligibility and outstanding contribution obligations, generates payout obligations, and closes the cycle.
-- `PayoutSettlementService`: posts payout credits through `WalletLedgerService`, links ledger entries, uses stable payout references, and advances the cycle to Paid Out after all payouts settle.
+- `PayoutSettlementService`: posts payout credits through `WalletLedgerService`, associates each payout with its ledger credit through the stable `PAYOUT:<Payout_Key__c>` reference, and advances the cycle to Paid Out after all payouts settle.
 - `InterestCalculator`: reused for applicable savings-with-interest payout calculations.
 - Rotating payout schedules require unambiguous slot/contribution date alignment.
 - `CycleNotificationService` and `PayoutNotificationJob`: send native Salesforce email, suppress already-sent notifications, and record delivery errors.
@@ -26,7 +26,7 @@ These results predate the additional source changes listed below. They must not 
 
 | Workstream | Current assessment | Evidence / remaining requirement |
 |---|---|---|
-| 1. Payout calculation and financial reconciliation | **Fix committed; org verification pending** | Reversal entries now receive `Reversal_Of__c` at insertion, preserving ledger immutability. A test assertion checks the original-entry relationship. Deploy and run tests; reconcile payout, ledger and wallet balances including reversal. |
+| 1. Payout calculation and financial reconciliation | **Fix committed; org verification pending** | Reversal entries receive `Reversal_Of__c` at insertion, preserving ledger immutability. Payout-to-ledger association now uses the deterministic `PAYOUT:<Payout_Key__c>` reference, avoiding a runtime dependency on `Payout__c.Ledger_Entry__c`, which was present in retrieved metadata but absent from the target org's API schema. Tests verify payout, ledger and wallet balances including reversal. Latest source changes still require deployment and execution in `adashe-dev. |
 | 2. Cycle closeout lifecycle | **Code review passed; live acceptance pending** | Tests cover expired-cycle closeout, outstanding-contribution rejection, future-cycle rejection and idempotent payout generation. Verify real cycle states and audit logs in the org. |
 | 3. Group-admin/platform-admin access | **Partially tested; negative access tests still required** | Controller methods authorize the owning group admin or platform admin. Existing positive-path tests do not establish cross-group denial, member denial or platform-admin cross-group behavior. Add and execute those tests before acceptance. |
 | 4. Payout notifications | **Retry action committed; org verification pending** | Added `CycleOperationsController.retryPayoutNotification`, which applies the same group-admin/platform-admin authorization and delegates to the paid-only, duplicate-suppressing notification service. A controller test covers the group-admin retry path. Verify failed-send recovery, missing email, duplicate suppression and authorization in Salesforce. |
@@ -80,3 +80,17 @@ The new retry endpoint does not settle the payout again. It checks authorization
 ## Definition of done
 
 Sprint 5 can be marked complete only when all six workstreams have evidence-backed PASS results, the latest source is deployed, the full regression suite passes, and the remaining authorization and portal-isolation acceptance checks are successful.
+
+
+## Payout reversal schema correction
+
+The target org repeatedly returned `No such column 'Ledger_Entry__c' on entity 'Payout__c'` from both SOQL and Apex tests, even though Metadata API retrieval returned an unmanaged lookup field definition. Repeated deployment attempts reported the field as unchanged and did not make it available through the org API schema.
+
+To remove this fragile dependency, the implementation now uses the existing stable association:
+- Settlement posts the payout credit with ledger reference `PAYOUT:<Payout_Key__c>`.
+- Reversal resolves the related payout by extracting that key from the original ledger entry's `Reference__c`.
+- Reversal updates a matching Paid payout to Reversed; non-payout ledger entries are unaffected.
+- The deterministic reversal reference and `Reversal_Of__c` linkage remain unchanged.
+- Settlement and reversal tests locate the ledger entry through its stable reference and continue to assert wallet snapshot/ledger-derived balance reconciliation.
+
+This is a source correction committed to the Sprint 5 branch. It is **not yet deployed or verified in Salesforce**. The optional `Payout__c.Ledger_Entry__c` field metadata is retained for now but is no longer required by settlement, reversal, or these tests.
