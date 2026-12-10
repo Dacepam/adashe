@@ -36,6 +36,11 @@ public without sharing class PayoutSettlementService {
             payout.Paid_Date__c = Date.today();
             payout.Ledger_Entry__c = entry.Id;
             update payout;
+            try {
+                CycleNotificationService.notifyPayoutPaid(payout.Id);
+            } catch (Exception notificationError) {
+                // Financial settlement must not roll back because email delivery is unavailable.
+            }
             if ([SELECT COUNT() FROM Payout__c
                  WHERE Savings_Cycle__c = :payout.Savings_Cycle__c AND Status__c != 'Paid'] == 0) {
                 Savings_Cycle__c cycle = [
