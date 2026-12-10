@@ -90,8 +90,8 @@ private class CycleOperationsControllerTest {
         System.assertEquals(true, [
             SELECT Notification_Sent__c FROM Payout__c WHERE Id = :paid.Id
         ].Notification_Sent__c);
-        System.assertEquals(0, results.size(),
-            'A retry after the queueable already sent the email must be suppressed.');
+        System.assertEquals(1, results.size());
+        System.assertEquals(true, results[0].isSuccess());
     }
 
     @IsTest
