@@ -55,10 +55,11 @@ private class PayoutSettlementServiceTest {
         System.assertEquals('Paid', settled.Status__c);
         System.assertEquals(Date.today(), settled.Paid_Date__c);
 
+        String payoutLedgerReference = 'PAYOUT:' + settled.Payout_Key__c;
         Ledger_Entry__c entry = [
             SELECT Amount__c, Entry_Type__c, Category__c, Reference__c
             FROM Ledger_Entry__c
-            WHERE Reference__c = :('PAYOUT:' + settled.Payout_Key__c)
+            WHERE Reference__c = :payoutLedgerReference
             LIMIT 1
         ];
         System.assertEquals(settled.Total__c, entry.Amount__c);
@@ -147,10 +148,11 @@ private class PayoutSettlementServiceTest {
                    Membership__r.Member__c
             FROM Payout__c WHERE Id = :payout.Id
         ];
+        String payoutLedgerReference = 'PAYOUT:' + payout.Payout_Key__c;
         Ledger_Entry__c payoutEntry = [
             SELECT Id
             FROM Ledger_Entry__c
-            WHERE Reference__c = :('PAYOUT:' + payout.Payout_Key__c)
+            WHERE Reference__c = :payoutLedgerReference
             LIMIT 1
         ];
         Wallet__c wallet = [
