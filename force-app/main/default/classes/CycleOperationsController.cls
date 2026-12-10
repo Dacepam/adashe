@@ -1,4 +1,9 @@
 public with sharing class CycleOperationsController {
+    public class NotificationRetryResponse {
+        @AuraEnabled public Boolean success { get; set; }
+        @AuraEnabled public String message { get; set; }
+    }
+
     private static void assertGroupAdmin(Id groupId) {
         if (groupId == null) throw new AuraHandledException('A savings group is required.');
         if (FeatureManagement.checkPermission('Adashe_Platform_Admin')) return;
@@ -42,15 +47,28 @@ public with sharing class CycleOperationsController {
     }
 
     @AuraEnabled
-    public static Messaging.SendEmailResult[] retryPayoutNotification(Id payoutId) {
+    public static NotificationRetryResponse retryPayoutNotification(Id payoutId) {
         if (payoutId == null) throw new AuraHandledException('A payout ID is required.');
         Payout__c payout = [
             SELECT Id, Savings_Cycle__r.Savings_Group__c
             FROM Payout__c WHERE Id = :payoutId LIMIT 1
         ];
         assertGroupAdmin(payout.Savings_Cycle__r.Savings_Group__c);
-        // The notification service rejects unpaid payouts and suppresses successful duplicates.
-        return CycleNotificationService.notifyPayoutPaid(payoutId);
+
+        // The service rejects unpaid payouts and suppresses successful duplicates.
+        CycleNotificationService.notifyPayoutPaid(payoutId);
+        Payout__c notificationState = [
+            SELECT Notification_Sent__c, Notification_Error__c
+            FROM Payout__c WHERE Id = :payoutId LIMIT 1
+        ];
+        NotificationRetryResponse response = new NotificationRetryResponse();
+        response.success = notificationState.Notification_Sent__c;
+        response.message = response.success
+            ? 'Payout notification sent successfully.'
+            : (String.isBlank(notificationState.Notification_Error__c)
+                ? 'Payout notification was not sent.'
+                : notificationState.Notification_Error__c);
+        return response;
     }
 
     @AuraEnabled(cacheable=true)
