@@ -163,7 +163,7 @@
     <searchLayouts></searchLayouts>
     <sharingModel>Private</sharingModel>
     <sharingReasons>
-        <fullName>Portal_Member_Access</fullName>
+        <fullName>Portal_Member_Access__c</fullName>
         <label>Portal Member Access</label>
     </sharingReasons>
     <visibility>Public</visibility>
