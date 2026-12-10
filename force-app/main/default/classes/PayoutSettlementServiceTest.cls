@@ -140,9 +140,15 @@ private class PayoutSettlementServiceTest {
         payout = PayoutSettlementService.settle(payout.Id);
 
         payout = [
-            SELECT Id, Status__c, Total__c, Ledger_Entry__c,
+            SELECT Id, Status__c, Total__c, Payout_Key__c,
                    Membership__r.Member__c
             FROM Payout__c WHERE Id = :payout.Id
+        ];
+        Ledger_Entry__c payoutEntry = [
+            SELECT Id
+            FROM Ledger_Entry__c
+            WHERE Reference__c = :('PAYOUT:' + payout.Payout_Key__c)
+            LIMIT 1
         ];
         Wallet__c wallet = [
             SELECT Id, Balance__c
@@ -161,7 +167,7 @@ private class PayoutSettlementServiceTest {
 
         Test.startTest();
         Ledger_Entry__c reversal = LedgerReversalService.reverseEntry(
-            payout.Ledger_Entry__c, 'Payout correction'
+            payoutEntry.Id, 'Payout correction'
         );
         Test.stopTest();
 
@@ -180,7 +186,7 @@ private class PayoutSettlementServiceTest {
         System.assertEquals('Debit', reversal.Entry_Type__c);
         System.assertEquals('Reversal', reversal.Category__c);
         System.assertEquals(payout.Total__c, reversal.Amount__c);
-        System.assertEquals(payout.Ledger_Entry__c, reversal.Reversal_Of__c);
+        System.assertEquals(payoutEntry.Id, reversal.Reversal_Of__c);
         System.assertEquals(0, wallet.Balance__c);
         System.assertEquals(
             0,
