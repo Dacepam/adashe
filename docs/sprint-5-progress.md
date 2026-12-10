@@ -33,6 +33,13 @@ These results predate the additional source changes listed below. They must not 
 | 5. Reporting and closeout console | **Code present; UI acceptance pending** | Reporting tests cover contribution and payout totals. Verify empty, Active, Closed and Paid Out states, actual rendered values, error handling and group scoping in the deployed Lightning UI. |
 | 6. Full regression and integration | **Previous baseline passed; rerun pending** | 147 tests passed and org coverage was 85% before the latest source changes. Rerun the full suite after deploying them. Separately test Member A/Member B portal isolation and group-admin isolation; Apex coverage alone is insufficient. |
 
+
+## Latest deployment attempt and correction
+
+The deployment attempt `0Affj00000dB5vaCAC` failed before Apex tests started. Salesforce rejected the retry controller method because an `@AuraEnabled` method cannot return `List<Messaging.SendEmailResult>`. The test class was reported invalid only because its dependent controller did not compile.
+
+The controller now returns an AuraEnabled-compatible `NotificationRetryResponse` DTO containing a success flag and user-facing message. The controller test now asserts that DTO instead of trying to inspect the internal email-result type. This is a source-level correction only; the corrected classes still require deployment and test execution in `adashe-dev`.
+
 ## Latest source changes on this branch
 
 The following changes have been committed to the Sprint 5 branch but have **not yet been confirmed deployed or executed in Salesforce**:
