@@ -163,11 +163,11 @@
     <searchLayouts />
     <sharingModel>Private</sharingModel>
     <sharingReasons>
-        <fullName>Group_Membership_Access</fullName>
+        <fullName>Group_Membership_Access__c</fullName>
         <label>Group Membership Access</label>
     </sharingReasons>
     <sharingReasons>
-        <fullName>Group_Admin_Access</fullName>
+        <fullName>Group_Admin_Access__c</fullName>
         <label>Group Admin Access</label>
     </sharingReasons>
     <visibility>Public</visibility>
