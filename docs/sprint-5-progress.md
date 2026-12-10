@@ -40,6 +40,11 @@ The deployment attempt `0Affj00000dB5vaCAC` failed before Apex tests started. Sa
 
 The controller now returns an AuraEnabled-compatible `NotificationRetryResponse` DTO containing a success flag and user-facing message. The controller test now asserts that DTO instead of trying to inspect the internal email-result type. This is a source-level correction only; the corrected classes still require deployment and test execution in `adashe-dev`.
 
+
+### Follow-up deployment result and test-fixture correction
+
+Deployment `0Affj00000dBB8ACAW` compiled and deployed all 53 components, then ran 134 tests: 133 passed and `CycleOperationsControllerTest.groupAdminCanRetryPaidPayoutNotification` failed. The test member had no `Email__c`, so the notification service correctly followed its missing-email path instead of the success path expected by that test. The controller test fixture now supplies `controller-test@example.com`. The separate `CycleNotificationServiceTest.missingEmailIsRecordedWithoutSending` test continues to cover the missing-email behavior. This fixture correction still requires a fresh Salesforce deployment/test run.
+
 ## Latest source changes on this branch
 
 The following changes have been committed to the Sprint 5 branch but have **not yet been confirmed deployed or executed in Salesforce**:
