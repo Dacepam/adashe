@@ -20,8 +20,8 @@
                         <p class="slds-text-body_small">Paid out: <lightning-formatted-number value={summary.payoutsPaid} format-style="currency"></lightning-formatted-number></p>
                     </div>
                     <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-2 slds-text-align_right">
-                        <lightning-button label="Close cycle" variant="brand" onclick={handleClose} disabled={isBusy}></lightning-button>
-                        <lightning-button class="slds-m-left_x-small" label="Settle pending payouts" variant="success" onclick={handleSettleAll} disabled={isBusy}></lightning-button>
+                        <lightning-button label="Close cycle" variant="brand" onclick={handleClose} disabled={closeDisabled}></lightning-button>
+                        <lightning-button class="slds-m-left_x-small" label="Settle pending payouts" variant="success" onclick={handleSettleAll} disabled={settleDisabled}></lightning-button>
                     </div>
                 </div>
             </template>
