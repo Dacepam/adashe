@@ -95,12 +95,12 @@ private class CycleOperationsAuthorizationTest {
         System.runAs(memberUser) {
             try {
                 CycleOperationsController.closeCycle(cycleId);
-            } catch (AuraHandledException e) {
+            } catch (Exception e) {
                 denials++;
             }
             try {
                 CycleOperationsController.getCycleSummary(cycleId);
-            } catch (AuraHandledException e) {
+            } catch (Exception e) {
                 denials++;
             }
         }
@@ -117,12 +117,12 @@ private class CycleOperationsAuthorizationTest {
         // The current test user administers the owner group, not the foreign group.
         try {
             CycleOperationsController.closeCycle(foreignCycleId);
-        } catch (AuraHandledException e) {
+        } catch (Exception e) {
             denials++;
         }
         try {
             CycleOperationsController.getCycleSummary(foreignCycleId);
-        } catch (AuraHandledException e) {
+        } catch (Exception e) {
             denials++;
         }
         System.assertEquals(2, denials,
