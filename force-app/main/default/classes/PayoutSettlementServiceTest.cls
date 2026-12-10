@@ -50,14 +50,17 @@ private class PayoutSettlementServiceTest {
         Payout__c settled = PayoutSettlementService.settle(payout.Id);
         Test.stopTest();
 
-        settled = [SELECT Status__c, Paid_Date__c, Ledger_Entry__c, Total__c
+        settled = [SELECT Status__c, Paid_Date__c, Payout_Key__c, Total__c
                    FROM Payout__c WHERE Id = :payout.Id];
         System.assertEquals('Paid', settled.Status__c);
         System.assertEquals(Date.today(), settled.Paid_Date__c);
-        System.assertNotEquals(null, settled.Ledger_Entry__c);
 
-        Ledger_Entry__c entry = [SELECT Amount__c, Entry_Type__c, Category__c, Reference__c
-                                 FROM Ledger_Entry__c WHERE Id = :settled.Ledger_Entry__c];
+        Ledger_Entry__c entry = [
+            SELECT Amount__c, Entry_Type__c, Category__c, Reference__c
+            FROM Ledger_Entry__c
+            WHERE Reference__c = :('PAYOUT:' + settled.Payout_Key__c)
+            LIMIT 1
+        ];
         System.assertEquals(settled.Total__c, entry.Amount__c);
         System.assertEquals('Credit', entry.Entry_Type__c);
         System.assertEquals('Payout', entry.Category__c);
