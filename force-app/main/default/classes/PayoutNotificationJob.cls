@@ -6,8 +6,15 @@ public without sharing class PayoutNotificationJob implements Queueable {
     public void execute(QueueableContext context) {
         try {
             CycleNotificationService.notifyPayoutPaid(payoutId);
-        } catch (Exception ignored) {
-            // Notification failures remain retryable and never reverse a settled payout.
+        } catch (Exception error) {
+            try {
+                update new Payout__c(
+                    Id = payoutId,
+                    Notification_Error__c = error.getMessage()
+                );
+            } catch (Exception ignored) {
+                // Notification logging must not affect a settled payout.
+            }
         }
     }
 }
