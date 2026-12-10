@@ -167,7 +167,7 @@
         <label>Group Membership Access</label>
     </sharingReasons>
     <sharingReasons>
-        <fullName>Group_Admin_Access__c</fullName>
+        <fullName>Group_Admin_Access</fullName>
         <label>Group Admin Access</label>
     </sharingReasons>
     <visibility>Public</visibility>
