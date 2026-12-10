@@ -80,6 +80,21 @@ private class CycleOperationsControllerTest {
     }
 
     @IsTest
+    static void groupAdminCanRetryPaidPayoutNotification() {
+        List<Payout__c> payouts = CycleOperationsController.closeCycle(cycleId());
+        Payout__c paid = CycleOperationsController.settlePayout(payouts[0].Id);
+        Test.startTest();
+        Messaging.SendEmailResult[] results =
+            CycleOperationsController.retryPayoutNotification(paid.Id);
+        Test.stopTest();
+        System.assertEquals(true, [
+            SELECT Notification_Sent__c FROM Payout__c WHERE Id = :paid.Id
+        ].Notification_Sent__c);
+        System.assertEquals(0, results.size(),
+            'A retry after the queueable already sent the email must be suppressed.');
+    }
+
+    @IsTest
     static void rejectsMissingIdentifiers() {
         Integer rejected = 0;
         try { CycleOperationsController.closeCycle(null); }
