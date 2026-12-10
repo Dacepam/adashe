@@ -29,7 +29,7 @@ private class CycleOperationsAuthorizationTest {
         Profile profileRecord = [SELECT Id FROM Profile WHERE UserType = 'Standard' LIMIT 1];
         String uniquePart = String.valueOf(DateTime.now().getTime()) + suffix;
         User actor = new User(
-            Alias = 'sec' + suffix.left(5),
+            Alias = ('sec' + suffix.left(5)).left(8),
             Email = 'security-' + uniquePart + '@adashe.test',
             EmailEncodingKey = 'UTF-8',
             LastName = 'Authorization ' + suffix,
