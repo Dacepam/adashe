@@ -166,3 +166,17 @@ The implementation deliberately does not claim that the new tests have passed. D
 - Email delivery depends on Salesforce org email deliverability and valid member email addresses. Missing/failed delivery is recorded and can be retried; it does not reverse a wallet credit.
 - Sprint 4 separate-user portal data-isolation acceptance remains a separate outstanding item.
 - No real-money gateway, external payment webhook or bank transfer is part of Sprint 5.
+
+
+## Deployment Fix — Lifecycle Test and Sharing Metadata
+
+The first org deployment compiled all 215 components. The mandatory test run reported 118/119 passing. The sole failure was `SavingsCycleAutomationTest.validLifecycleTransitionsAreAllowedAndLogged`, which still attempted direct Active → Closed and Closed → Paid Out updates after Sprint 5 introduced service-only lifecycle guards.
+
+The test now sets the same narrowly scoped handler guard flags used by `CycleCloseoutService` and `PayoutSettlementService`, resets them in `finally` blocks, and continues to assert both lifecycle audit entries. This updates the test to the new lifecycle contract; it does not weaken the production trigger enforcement.
+
+Also added the three portal sharing-reason metadata files reported as missing from the local source during deployment:
+- `Member__c.Portal_Member_Access`
+- `Savings_Group__c.Group_Admin_Access`
+- `Savings_Group__c.Group_Membership_Access`
+
+**Next verification:** rerun the full `RunLocalTests` deployment. This change has not yet been tested in the org; successful deployment remains unconfirmed until the next Salesforce result is reviewed.
