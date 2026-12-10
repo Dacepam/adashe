@@ -96,7 +96,8 @@ private class CycleCloseoutServiceTest {
 
     @IsTest
     static void rejectsOutstandingContribution() {
-        Membership__c membership = memberships()[0];
+        List<Membership__c> testMemberships = memberships();
+        Membership__c membership = testMemberships[0];
         insert new Contribution__c(
             Savings_Cycle__c = cycleId(), Membership__c = membership.Id,
             Due_Date__c = Date.today().addDays(-2), Amount_Due__c = 1000,
