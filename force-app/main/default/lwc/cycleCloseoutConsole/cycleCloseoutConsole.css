@@ -1,0 +1,15 @@
+.metric {
+    background: var(--lwc-colorBackgroundAlt, #f3f3f3);
+    border-radius: 0.25rem;
+    padding: 0.75rem;
+    min-height: 4.25rem;
+}
+.metric-label {
+    display: block;
+    color: var(--lwc-colorTextLabel, #444);
+    font-size: 0.75rem;
+    margin-bottom: 0.35rem;
+}
+.metric strong {
+    font-size: 1rem;
+}
