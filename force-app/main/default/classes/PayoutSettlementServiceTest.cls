@@ -69,7 +69,8 @@ private class PayoutSettlementServiceTest {
 
     @IsTest
     static void repeatedSettlementDoesNotDuplicateLedgerEntry() {
-        Payout__c payout = CycleCloseoutService.closeCycle(cycleId())[0];
+        List<Payout__c> generated = CycleCloseoutService.closeCycle(cycleId());
+        Payout__c payout = generated[0];
         PayoutSettlementService.settle(payout.Id);
         Integer beforeCount = [SELECT COUNT() FROM Ledger_Entry__c];
         Test.startTest();
