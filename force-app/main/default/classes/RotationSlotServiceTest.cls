@@ -1,5 +1,6 @@
 @IsTest
 private class RotationSlotServiceTest {
+
     @TestSetup
     static void setupData() {
         Savings_Group__c grp = new Savings_Group__c(
@@ -44,21 +45,23 @@ private class RotationSlotServiceTest {
 
     private static Id getCycleId() {
         return [
-            SELECT Id FROM Savings_Cycle__c
-            WHERE Name = 'Rotation Test Cycle' LIMIT 1
+            SELECT Id
+            FROM Savings_Cycle__c
+            WHERE Name = 'Rotation Test Cycle'
+            LIMIT 1
         ].Id;
     }
 
     private static List<Membership__c> getMemberships() {
         return [
-            SELECT Id FROM Membership__c
+            SELECT Id
+            FROM Membership__c
             WHERE Savings_Group__r.Name = 'Rotation Test Group'
             ORDER BY CreatedDate ASC
         ];
     }
 
-    @IsTest
-    static void assignsOneUniqueSlotPerActiveMembership() {
+    private static List<RotationSlotService.AssignmentInput> validAssignments() {
         List<Membership__c> memberships = getMemberships();
 
         List<RotationSlotService.AssignmentInput> inputs =
@@ -67,20 +70,118 @@ private class RotationSlotServiceTest {
         for (Integer i = 0; i < memberships.size(); i++) {
             RotationSlotService.AssignmentInput input =
                 new RotationSlotService.AssignmentInput();
+
             input.membershipId = memberships[i].Id;
             input.position = i + 1;
             input.payoutDate = Date.today().addMonths(i + 1);
             inputs.add(input);
         }
 
+        return inputs;
+    }
+
+    @IsTest
+    static void assignsOneUniqueSlotPerActiveMembership() {
         Test.startTest();
-        RotationSlotService.assignSlots(getCycleId(), inputs);
+        RotationSlotService.assignSlots(
+            getCycleId(),
+            validAssignments()
+        );
         Test.stopTest();
 
         System.assertEquals(
             2,
-            [SELECT count() FROM Rotation_Slot__c
+            [SELECT COUNT()
+             FROM Rotation_Slot__c
              WHERE Savings_Cycle__c = :getCycleId()]
+        );
+    }
+
+    @IsTest
+    static void returnsActiveMemberships() {
+        Test.startTest();
+        List<RotationSlotService.MembershipOption> options =
+            RotationSlotService.getActiveMemberships(getCycleId());
+        Test.stopTest();
+
+        System.assertEquals(2, options.size());
+        System.assertNotEquals(null, options[0].membershipId);
+        System.assertNotEquals(null, options[0].memberName);
+        System.assertEquals(null, options[0].position);
+        System.assertEquals(null, options[0].payoutDate);
+    }
+
+    @IsTest
+    static void returnsExistingSlotAssignments() {
+        RotationSlotService.assignSlots(
+            getCycleId(),
+            validAssignments()
+        );
+
+        Test.startTest();
+        List<RotationSlotService.MembershipOption> options =
+            RotationSlotService.getActiveMemberships(getCycleId());
+        Test.stopTest();
+
+        System.assertEquals(2, options.size());
+
+        for (RotationSlotService.MembershipOption option : options) {
+            System.assertNotEquals(null, option.position);
+            System.assertNotEquals(null, option.payoutDate);
+        }
+    }
+
+    @IsTest
+    static void updatesExistingSlotsInsteadOfCreatingDuplicates() {
+        Id cycleId = getCycleId();
+
+        RotationSlotService.assignSlots(
+            cycleId,
+            validAssignments()
+        );
+
+        List<Membership__c> memberships = getMemberships();
+
+        RotationSlotService.AssignmentInput first =
+            new RotationSlotService.AssignmentInput();
+        first.membershipId = memberships[0].Id;
+        first.position = 2;
+        first.payoutDate = Date.today().addMonths(5);
+
+        RotationSlotService.AssignmentInput second =
+            new RotationSlotService.AssignmentInput();
+        second.membershipId = memberships[1].Id;
+        second.position = 1;
+        second.payoutDate = Date.today().addMonths(6);
+
+        Test.startTest();
+        RotationSlotService.assignSlots(
+            cycleId,
+            new List<RotationSlotService.AssignmentInput>{
+                first, second
+            }
+        );
+        Test.stopTest();
+
+        System.assertEquals(
+            2,
+            [SELECT COUNT()
+             FROM Rotation_Slot__c
+             WHERE Savings_Cycle__c = :cycleId]
+        );
+
+        Rotation_Slot__c updatedSlot = [
+            SELECT Position__c, Payout_Date__c
+            FROM Rotation_Slot__c
+            WHERE Savings_Cycle__c = :cycleId
+            AND Membership__c = :memberships[0].Id
+            LIMIT 1
+        ];
+
+        System.assertEquals(2, updatedSlot.Position__c);
+        System.assertEquals(
+            Date.today().addMonths(5),
+            updatedSlot.Payout_Date__c
         );
     }
 
@@ -99,10 +200,13 @@ private class RotationSlotServiceTest {
         second.position = 1;
 
         Boolean thrown = false;
+
         try {
             RotationSlotService.assignSlots(
                 getCycleId(),
-                new List<RotationSlotService.AssignmentInput>{ first, second }
+                new List<RotationSlotService.AssignmentInput>{
+                    first, second
+                }
             );
         } catch (AuraHandledException e) {
             thrown = true;
@@ -121,6 +225,7 @@ private class RotationSlotServiceTest {
         input.position = 1;
 
         Boolean thrown = false;
+
         try {
             RotationSlotService.assignSlots(
                 getCycleId(),
@@ -131,5 +236,129 @@ private class RotationSlotServiceTest {
         }
 
         System.assert(thrown, 'Incomplete rotation order should be rejected.');
+    }
+
+    @IsTest
+    static void rejectsNullCycleId() {
+        Boolean thrown = false;
+
+        try {
+            RotationSlotService.getActiveMemberships(null);
+        } catch (AuraHandledException e) {
+            thrown = true;
+        }
+
+        System.assert(thrown);
+    }
+
+    @IsTest
+    static void rejectsNullAndEmptyAssignments() {
+        Integer rejected = 0;
+
+        try {
+            RotationSlotService.assignSlots(getCycleId(), null);
+        } catch (AuraHandledException e) {
+            rejected++;
+        }
+
+        try {
+            RotationSlotService.assignSlots(
+                getCycleId(),
+                new List<RotationSlotService.AssignmentInput>()
+            );
+        } catch (AuraHandledException e) {
+            rejected++;
+        }
+
+        System.assertEquals(2, rejected);
+    }
+
+    @IsTest
+    static void rejectsNullAssignmentAndMissingMembership() {
+        Integer rejected = 0;
+
+        try {
+            RotationSlotService.assignSlots(
+                getCycleId(),
+                new List<RotationSlotService.AssignmentInput>{ null }
+            );
+        } catch (AuraHandledException e) {
+            rejected++;
+        }
+
+        RotationSlotService.AssignmentInput missingMembership =
+            new RotationSlotService.AssignmentInput();
+        missingMembership.position = 1;
+
+        try {
+            RotationSlotService.assignSlots(
+                getCycleId(),
+                new List<RotationSlotService.AssignmentInput>{
+                    missingMembership
+                }
+            );
+        } catch (AuraHandledException e) {
+            rejected++;
+        }
+
+        System.assertEquals(2, rejected);
+    }
+
+    @IsTest
+    static void rejectsMissingZeroAndNegativePositions() {
+        Membership__c membership = getMemberships()[0];
+        Integer rejected = 0;
+
+        RotationSlotService.AssignmentInput missingPosition =
+            new RotationSlotService.AssignmentInput();
+        missingPosition.membershipId = membership.Id;
+
+        RotationSlotService.AssignmentInput zeroPosition =
+            new RotationSlotService.AssignmentInput();
+        zeroPosition.membershipId = membership.Id;
+        zeroPosition.position = 0;
+
+        RotationSlotService.AssignmentInput negativePosition =
+            new RotationSlotService.AssignmentInput();
+        negativePosition.membershipId = membership.Id;
+        negativePosition.position = -1;
+
+        for (RotationSlotService.AssignmentInput input :
+            new List<RotationSlotService.AssignmentInput>{
+                missingPosition, zeroPosition, negativePosition
+            }) {
+            try {
+                RotationSlotService.assignSlots(
+                    getCycleId(),
+                    new List<RotationSlotService.AssignmentInput>{ input }
+                );
+            } catch (AuraHandledException e) {
+                rejected++;
+            }
+        }
+
+        System.assertEquals(3, rejected);
+    }
+
+    @IsTest
+    static void rejectsMembershipOutsideActiveGroup() {
+        RotationSlotService.AssignmentInput input =
+            new RotationSlotService.AssignmentInput();
+
+        input.membershipId = UserInfo.getUserId();
+        input.position = 1;
+
+        Boolean thrown = false;
+
+        try {
+            RotationSlotService.assignSlots(
+                getCycleId(),
+                new List<RotationSlotService.AssignmentInput>{ input }
+            );
+        } catch (AuraHandledException e) {
+            thrown = true;
+        }
+
+        System.assert(thrown);
     }
 }

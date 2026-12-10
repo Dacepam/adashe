@@ -1,5 +1,6 @@
 @IsTest
 private class ContributionPaymentServiceTest {
+
     @TestSetup
     static void setupData() {
         Savings_Group__c grp = new Savings_Group__c(
@@ -48,24 +49,28 @@ private class ContributionPaymentServiceTest {
         );
     }
 
+    private static Contribution__c getContribution() {
+        return [
+            SELECT Id, Status__c, Amount_Due__c, Amount_Paid__c,
+                   Paid_Date__c, Interest_Eligible__c
+            FROM Contribution__c
+            LIMIT 1
+        ];
+    }
+
     @IsTest
     static void recordsPaymentAndCalculatesInterestEligibility() {
-        Contribution__c contribution = [
-            SELECT Id FROM Contribution__c LIMIT 1
-        ];
+        Contribution__c contribution = getContribution();
 
         Test.startTest();
         ContributionPaymentService.recordPayment(
-            contribution.Id, 5000, Date.today()
+            contribution.Id,
+            5000,
+            Date.today()
         );
         Test.stopTest();
 
-        contribution = [
-            SELECT Status__c, Amount_Paid__c, Paid_Date__c,
-                   Interest_Eligible__c
-            FROM Contribution__c
-            WHERE Id = :contribution.Id
-        ];
+        contribution = getContribution();
 
         System.assertEquals('Paid', contribution.Status__c);
         System.assertEquals(5000, contribution.Amount_Paid__c);
@@ -74,15 +79,36 @@ private class ContributionPaymentServiceTest {
     }
 
     @IsTest
+    static void recordsInterestEligiblePayment() {
+        Contribution__c contribution = getContribution();
+        Date eligibleDate = Date.today().addDays(-10);
+
+        Test.startTest();
+        ContributionPaymentService.recordPayment(
+            contribution.Id,
+            5000,
+            eligibleDate
+        );
+        Test.stopTest();
+
+        contribution = getContribution();
+
+        System.assertEquals('Paid', contribution.Status__c);
+        System.assertEquals(true, contribution.Interest_Eligible__c);
+        System.assertEquals(eligibleDate, contribution.Paid_Date__c);
+    }
+
+    @IsTest
     static void rejectsPartialPayment() {
-        Contribution__c contribution = [
-            SELECT Id FROM Contribution__c LIMIT 1
-        ];
+        Contribution__c contribution = getContribution();
 
         Boolean thrown = false;
+
         try {
             ContributionPaymentService.recordPayment(
-                contribution.Id, 1000, Date.today()
+                contribution.Id,
+                1000,
+                Date.today()
             );
         } catch (AuraHandledException e) {
             thrown = true;
@@ -93,22 +119,219 @@ private class ContributionPaymentServiceTest {
 
     @IsTest
     static void allowsWaiverStatus() {
-        Contribution__c contribution = [
-            SELECT Id FROM Contribution__c LIMIT 1
-        ];
+        Contribution__c contribution = getContribution();
 
         ContributionPaymentService.updateStatus(
-            contribution.Id, 'Waived'
+            contribution.Id,
+            'Waived'
         );
 
-        contribution = [
-            SELECT Status__c, Amount_Paid__c, Interest_Eligible__c
-            FROM Contribution__c
-            WHERE Id = :contribution.Id
-        ];
+        contribution = getContribution();
 
         System.assertEquals('Waived', contribution.Status__c);
         System.assertEquals(0, contribution.Amount_Paid__c);
+        System.assertEquals(null, contribution.Paid_Date__c);
         System.assertEquals(false, contribution.Interest_Eligible__c);
+    }
+
+    @IsTest
+    static void allowsLateStatus() {
+        Contribution__c contribution = getContribution();
+
+        Test.startTest();
+        ContributionPaymentService.updateStatus(
+            contribution.Id,
+            'Late'
+        );
+        Test.stopTest();
+
+        contribution = getContribution();
+
+        System.assertEquals('Late', contribution.Status__c);
+    }
+
+    @IsTest
+    static void rejectsNullContributionId() {
+        Integer rejected = 0;
+
+        try {
+            ContributionPaymentService.recordPayment(
+                null,
+                5000,
+                Date.today()
+            );
+        } catch (AuraHandledException e) {
+            rejected++;
+        }
+
+        try {
+            ContributionPaymentService.updateStatus(
+                null,
+                'Late'
+            );
+        } catch (AuraHandledException e) {
+            rejected++;
+        }
+
+        System.assertEquals(2, rejected);
+    }
+
+    @IsTest
+    static void rejectsInvalidPaymentAmounts() {
+        Contribution__c contribution = getContribution();
+        Integer rejected = 0;
+
+        try {
+            ContributionPaymentService.recordPayment(
+                contribution.Id,
+                null,
+                Date.today()
+            );
+        } catch (AuraHandledException e) {
+            rejected++;
+        }
+
+        try {
+            ContributionPaymentService.recordPayment(
+                contribution.Id,
+                0,
+                Date.today()
+            );
+        } catch (AuraHandledException e) {
+            rejected++;
+        }
+
+        try {
+            ContributionPaymentService.recordPayment(
+                contribution.Id,
+                -100,
+                Date.today()
+            );
+        } catch (AuraHandledException e) {
+            rejected++;
+        }
+
+        System.assertEquals(3, rejected);
+    }
+
+    @IsTest
+    static void rejectsInvalidPaymentDates() {
+        Contribution__c contribution = getContribution();
+        Integer rejected = 0;
+
+        try {
+            ContributionPaymentService.recordPayment(
+                contribution.Id,
+                5000,
+                null
+            );
+        } catch (AuraHandledException e) {
+            rejected++;
+        }
+
+        try {
+            ContributionPaymentService.recordPayment(
+                contribution.Id,
+                5000,
+                Date.today().addDays(1)
+            );
+        } catch (AuraHandledException e) {
+            rejected++;
+        }
+
+        System.assertEquals(2, rejected);
+    }
+
+    @IsTest
+    static void rejectsPaymentForWaivedContribution() {
+        Contribution__c contribution = getContribution();
+
+        ContributionPaymentService.updateStatus(
+            contribution.Id,
+            'Waived'
+        );
+
+        Boolean thrown = false;
+
+        try {
+            ContributionPaymentService.recordPayment(
+                contribution.Id,
+                5000,
+                Date.today()
+            );
+        } catch (AuraHandledException e) {
+            thrown = true;
+        }
+
+        System.assert(thrown);
+    }
+
+    @IsTest
+    static void rejectsPaymentForAlreadyPaidContribution() {
+        Contribution__c contribution = getContribution();
+
+        ContributionPaymentService.recordPayment(
+            contribution.Id,
+            5000,
+            Date.today()
+        );
+
+        Boolean thrown = false;
+
+        try {
+            ContributionPaymentService.recordPayment(
+                contribution.Id,
+                5000,
+                Date.today()
+            );
+        } catch (AuraHandledException e) {
+            thrown = true;
+        }
+
+        System.assert(thrown);
+    }
+
+    @IsTest
+    static void rejectsUnsupportedStatus() {
+        Contribution__c contribution = getContribution();
+        Integer rejected = 0;
+
+        for (String statusValue :
+            new List<String>{ null, 'Pending', 'Paid', 'Cancelled' }) {
+            try {
+                ContributionPaymentService.updateStatus(
+                    contribution.Id,
+                    statusValue
+                );
+            } catch (AuraHandledException e) {
+                rejected++;
+            }
+        }
+
+        System.assertEquals(4, rejected);
+    }
+
+    @IsTest
+    static void rejectsChangingPaidContributionStatus() {
+        Contribution__c contribution = getContribution();
+
+        ContributionPaymentService.recordPayment(
+            contribution.Id,
+            5000,
+            Date.today()
+        );
+
+        Boolean thrown = false;
+
+        try {
+            ContributionPaymentService.updateStatus(
+                contribution.Id,
+                'Waived'
+            );
+        } catch (AuraHandledException e) {
+            thrown = true;
+        }
+
+        System.assert(thrown);
     }
 }
