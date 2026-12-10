@@ -104,7 +104,8 @@ public without sharing class CycleCloseoutService {
                         cycle.Interest_Period_End__c == null) {
                         throw new AuraHandledException('Interest terms are required to calculate cycle payouts.');
                     }
-                    Integer months = Math.max(1, cycle.Start_Date__c.monthsBetween(cycle.Interest_Period_End__c));
+                    Integer months = cycle.Start_Date__c.monthsBetween(cycle.Interest_Period_End__c);
+                    if (months < 1) months = 1;
                     InterestCalculator.Result result = InterestCalculator.calculate(
                         depositsByMembership.get(membershipId), cycle.Interest_Period_End__c,
                         cycle.Interest_Rate__c, cycle.Interest_Type__c, months);
