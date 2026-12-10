@@ -1,7 +1,7 @@
 # Sprint 5 — Cycle Closing, Payouts, Notifications & Reporting
 
 ## Sprint Status
-In progress — repository inspection and implementation planning.
+Implementation committed to the Sprint 5 branch; pending Salesforce org deployment and mandatory test execution.
 
 ## Objectives
 1. Implement controlled savings-cycle closing.
@@ -110,3 +110,59 @@ Initial inspection of the Sprint 4 source confirms:
 - Rotating cycles will use the configured rotation slot as the payout recipient and require a clear contribution-period-to-slot mapping before a pot amount can be finalized. The service must reject ambiguous or incomplete schedules rather than guess.
 - Payout generation and ledger settlement will be separate operations: closing creates pending payout obligations; settlement posts the wallet credit and marks the payout paid in one transaction.
 - A stable payout key and stable ledger reference will protect retries from duplicate payout creation or credit.
+
+
+## Implementation Committed
+
+### Cycle Closeout
+- Added `CycleCloseoutService.closeCycle(Id)`.
+- Closeout requires an Active cycle whose end date has passed.
+- Every contribution must be Paid or Waived; paid contributions must have a positive paid amount and payment date.
+- A cycle with no contribution obligations, invalid membership links, or incomplete obligations is rejected.
+- The cycle is locked during closeout; payout obligations are inserted and the lifecycle transition to Closed is performed in the same transaction.
+- The lifecycle trigger now requires the closeout service for Active → Closed and payout settlement for Closed → Paid Out.
+
+### Payout Calculation and Settlement
+- Non-rotating fixed-savings payouts use the member's paid contributions as principal.
+- Savings With Interest payouts reuse `InterestCalculator`, including the existing Simple/Compound and interest-cutoff behavior.
+- Rotating payouts use the configured slot recipient and the contribution pool for the exact matching `Due_Date__c = Payout_Date__c`. The service rejects a slot with no matching paid pool and rejects incomplete or duplicate membership assignments; it does not invent a period mapping.
+- Added unique external ID `Payout_Key__c` and lookup `Ledger_Entry__c` to Payout.
+- `PayoutSettlementService` credits the member wallet only through `WalletLedgerService.postEntry`, links the resulting ledger entry, and marks the payout Paid in one transaction.
+- The cycle moves to Paid Out only after every payout is Paid. Stable payout and ledger references protect retries from duplicate credits.
+
+### Notifications
+- Payout email notification is queued after successful settlement.
+- `Notification_Sent__c` prevents duplicate sends; `Notification_Error__c` records missing addresses and delivery/queue exceptions.
+- Group administrators and platform administrators can request a notification retry through `CycleOperationsController.retryPayoutNotification`.
+- Notification delivery uses Salesforce native email; no paid external service or real-money gateway is involved.
+
+### Reporting and UI
+- Added `CycleReportingService.getCycleSummary` for contribution, outstanding-obligation and payout totals.
+- Added `CycleOperationsController` to authorize closeout and settlement for the owning group administrator or a platform administrator.
+- Added the `cycleCloseoutConsole` Lightning Web Component for Savings Cycle record pages. It displays the financial summary and provides close-cycle and settle-payout actions.
+- Added Apex class access for the controller and reporting service to the existing Adashe platform-admin and wallet-user permission sets. Authorization remains enforced server-side.
+
+### Added Automated Tests (Not Yet Run in the Salesforce Org)
+- `CycleCloseoutServiceTest`: successful closeout, idempotent closeout, outstanding contribution rejection and future end-date rejection.
+- `PayoutSettlementServiceTest`: wallet ledger credit, payout completion, cycle Paid Out transition, duplicate-settlement protection and notification error visibility.
+- `CycleReportingServiceTest`: group-admin financial summary and null-cycle validation.
+- `CyclePayoutCalculationTest`: rotating contribution-pool mapping and Savings With Interest calculation.
+
+## Deployment Handoff
+
+**Current deployment status: Not deployed.** Source changes are committed to this branch, but Salesforce compilation, org-level tests, permission verification and UI validation have not been run from the Adashe org.
+
+After pulling this branch locally:
+1. Deploy the Sprint 5 metadata to `adashe-dev` with `RunLocalTests`.
+2. Resolve any org-specific compilation or validation errors before treating the sprint as accepted.
+3. Run the four new Sprint 5 test classes plus the mandatory local test suite.
+4. Verify a fixed-savings closeout, an interest-bearing closeout, a rotating closeout with due dates aligned to payout dates, duplicate settlement, and the notification retry path.
+5. Add the `Cycle Closeout Console` to a Savings Cycle Lightning record page and verify group-admin/platform-admin access.
+
+The implementation deliberately does not claim that the new tests have passed. Deployment and acceptance remain pending until the Salesforce CLI results are reviewed.
+
+## Remaining Acceptance / Operational Risks
+- Rotating cycles require contribution due dates to align exactly with configured rotation payout dates. Existing cycle schedules must be checked before using closeout.
+- Email delivery depends on Salesforce org email deliverability and valid member email addresses. Missing/failed delivery is recorded and can be retried; it does not reverse a wallet credit.
+- Sprint 4 separate-user portal data-isolation acceptance remains a separate outstanding item.
+- No real-money gateway, external payment webhook or bank transfer is part of Sprint 5.
