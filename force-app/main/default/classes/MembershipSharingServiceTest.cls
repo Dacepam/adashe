@@ -10,7 +10,8 @@ private with sharing class MembershipSharingServiceTest {
         ];
 
         String uniqueName = 'group.member.' + UserInfo.getOrganizationId()
-            + '.' + System.now().getTime() + '@adashe.test';
+            + '.' + System.now().getTime() + '.' + Crypto.getRandomInteger()
+            + '@adashe.test';
 
         User testUser = new User(
             Alias = 'grpuser',
