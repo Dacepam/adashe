@@ -133,4 +133,60 @@ private class PayoutSettlementServiceTest {
         System.assertEquals(0, settled.size());
     }
 
+
+    @IsTest
+    static void payoutReversalReconcilesPayoutLedgerAndWallet() {
+        Payout__c payout = CycleCloseoutService.closeCycle(cycleId())[0];
+        payout = PayoutSettlementService.settle(payout.Id);
+
+        payout = [
+            SELECT Id, Status__c, Total__c, Ledger_Entry__c,
+                   Membership__r.Member__c
+            FROM Payout__c WHERE Id = :payout.Id
+        ];
+        Wallet__c wallet = [
+            SELECT Id, Balance__c
+            FROM Wallet__c
+            WHERE Member__c = :payout.Membership__r.Member__c
+            LIMIT 1
+        ];
+
+        System.assertEquals('Paid', payout.Status__c);
+        System.assertEquals(payout.Total__c, wallet.Balance__c);
+        System.assertEquals(
+            payout.Total__c,
+            WalletLedgerService.calculateBalance(wallet.Id),
+            'Wallet snapshot and ledger-derived balance must reconcile after payout.'
+        );
+
+        Test.startTest();
+        Ledger_Entry__c reversal = LedgerReversalService.reverseEntry(
+            payout.Ledger_Entry__c, 'Payout correction'
+        );
+        Test.stopTest();
+
+        Payout__c reversedPayout = [
+            SELECT Status__c FROM Payout__c WHERE Id = :payout.Id
+        ];
+        reversal = [
+            SELECT Entry_Type__c, Category__c, Amount__c, Reversal_Of__c
+            FROM Ledger_Entry__c WHERE Id = :reversal.Id
+        ];
+        wallet = [
+            SELECT Balance__c FROM Wallet__c WHERE Id = :wallet.Id
+        ];
+
+        System.assertEquals('Reversed', reversedPayout.Status__c);
+        System.assertEquals('Debit', reversal.Entry_Type__c);
+        System.assertEquals('Reversal', reversal.Category__c);
+        System.assertEquals(payout.Total__c, reversal.Amount__c);
+        System.assertEquals(payout.Ledger_Entry__c, reversal.Reversal_Of__c);
+        System.assertEquals(0, wallet.Balance__c);
+        System.assertEquals(
+            0,
+            WalletLedgerService.calculateBalance(wallet.Id),
+            'Wallet snapshot and ledger-derived balance must reconcile after reversal.'
+        );
+    }
+
 }
