@@ -34,7 +34,6 @@ public without sharing class PayoutSettlementService {
             );
             payout.Status__c = 'Paid';
             payout.Paid_Date__c = Date.today();
-            payout.Ledger_Entry__c = entry.Id;
             update payout;
             if ([SELECT COUNT() FROM Payout__c
                  WHERE Savings_Cycle__c = :payout.Savings_Cycle__c AND Status__c != 'Paid'] == 0) {
