@@ -200,11 +200,24 @@ static void changeLogsCannotBeUpdatedOrDeleted() {
 static void validLifecycleTransitionsAreAllowedAndLogged() {
     Savings_Cycle__c cycle = makeCycle('Active');
 
-    cycle.Status__c = 'Closed';
-    update cycle;
+    // The trigger now requires service-controlled lifecycle transitions.
+    // Set the same guards used by CycleCloseoutService and PayoutSettlementService
+    // so this test verifies that authorized transitions still create audit logs.
+    SavingsCycleTriggerHandler.closeInProgress = true;
+    try {
+        cycle.Status__c = 'Closed';
+        update cycle;
+    } finally {
+        SavingsCycleTriggerHandler.closeInProgress = false;
+    }
 
-    cycle.Status__c = 'Paid Out';
-    update cycle;
+    SavingsCycleTriggerHandler.payoutCompletionInProgress = true;
+    try {
+        cycle.Status__c = 'Paid Out';
+        update cycle;
+    } finally {
+        SavingsCycleTriggerHandler.payoutCompletionInProgress = false;
+    }
 
     Savings_Cycle__c finalCycle = [
         SELECT Status__c
