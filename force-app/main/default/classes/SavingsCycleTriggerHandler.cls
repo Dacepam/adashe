@@ -1,6 +1,8 @@
 public without sharing class SavingsCycleTriggerHandler {
 
     public static Boolean activationInProgress = false;
+    public static Boolean closeInProgress = false;
+    public static Boolean payoutCompletionInProgress = false;
 
     private static Boolean termsChanged(
         Savings_Cycle__c oldCycle,
@@ -29,6 +31,20 @@ public without sharing class SavingsCycleTriggerHandler {
                 if (!validTransition) {
                     cycle.Status__c.addError(
                         'Invalid cycle status transition. Cycles must move Draft → Active → Closed → Paid Out.'
+                    );
+                }
+
+                if (oldCycle.Status__c == 'Active' && cycle.Status__c == 'Closed'
+                    && !closeInProgress) {
+                    cycle.Status__c.addError(
+                        'Use the cycle closeout service to close an Active cycle.'
+                    );
+                }
+
+                if (oldCycle.Status__c == 'Closed' && cycle.Status__c == 'Paid Out'
+                    && !payoutCompletionInProgress) {
+                    cycle.Status__c.addError(
+                        'A cycle can be marked Paid Out only after all payouts are settled.'
                     );
                 }
 
