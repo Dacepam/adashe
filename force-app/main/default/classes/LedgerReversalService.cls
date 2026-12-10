@@ -46,7 +46,8 @@ public with sharing class LedgerReversalService {
             original.Amount__c,
             reversalReference,
             'Reversal of ' + original.Reference__c +
-                '. Reason: ' + reason
+                '. Reason: ' + reason,
+            original.Id
         );
     }
 }
