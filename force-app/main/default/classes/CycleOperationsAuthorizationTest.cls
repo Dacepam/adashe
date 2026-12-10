@@ -46,6 +46,7 @@ private class CycleOperationsAuthorizationTest {
     private static ForeignGroupContext makeForeignGroup(String suffix, Boolean platformAdmin) {
         ForeignGroupContext context = new ForeignGroupContext();
         context.actor = makeUser(suffix);
+        User actualGroupAdmin = platformAdmin ? makeUser(suffix + 'owner') : context.actor;
 
         if (platformAdmin) {
             PermissionSet platformPermission = [
@@ -64,7 +65,7 @@ private class CycleOperationsAuthorizationTest {
                 Status__c = 'Active',
                 Contribution_Amount__c = 1000,
                 Frequency__c = 'Monthly',
-                Admin__c = context.actor.Id
+                Admin__c = actualGroupAdmin.Id
             );
             insert foreignGroup;
             Savings_Cycle__c foreignCycle = new Savings_Cycle__c(
