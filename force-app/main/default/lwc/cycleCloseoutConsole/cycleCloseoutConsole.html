@@ -1,0 +1,30 @@
+<template>
+    <lightning-card title="Cycle Closeout &amp; Payouts" icon-name="standard:calibration">
+        <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+            <template if:true={isBusy}>
+                <lightning-spinner alternative-text="Processing cycle operation"></lightning-spinner>
+            </template>
+            <template if:true={errorMessage}>
+                <div class="slds-text-color_error slds-m-bottom_small" role="alert">{errorMessage}</div>
+            </template>
+            <template if:true={summary}>
+                <div class="slds-grid slds-wrap slds-gutters slds-m-bottom_medium">
+                    <div class="slds-col slds-size_1-of-2 slds-large-size_1-of-4"><div class="metric"><span class="metric-label">Cycle status</span><strong>{summary.status}</strong></div></div>
+                    <div class="slds-col slds-size_1-of-2 slds-large-size_1-of-4"><div class="metric"><span class="metric-label">Contributions paid</span><strong><lightning-formatted-number value={summary.contributionsPaid} format-style="currency"></lightning-formatted-number></strong></div></div>
+                    <div class="slds-col slds-size_1-of-2 slds-large-size_1-of-4"><div class="metric"><span class="metric-label">Outstanding</span><strong><lightning-formatted-number value={summary.contributionsOutstanding} format-style="currency"></lightning-formatted-number></strong></div></div>
+                    <div class="slds-col slds-size_1-of-2 slds-large-size_1-of-4"><div class="metric"><span class="metric-label">Payouts pending</span><strong><lightning-formatted-number value={summary.payoutsPending} format-style="currency"></lightning-formatted-number></strong></div></div>
+                </div>
+                <div class="slds-grid slds-wrap slds-gutters">
+                    <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-2">
+                        <p class="slds-text-body_small slds-m-bottom_small">{summary.contributionCount} contribution records · {summary.payoutCount} payout records</p>
+                        <p class="slds-text-body_small">Paid out: <lightning-formatted-number value={summary.payoutsPaid} format-style="currency"></lightning-formatted-number></p>
+                    </div>
+                    <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-2 slds-text-align_right">
+                        <lightning-button label="Close cycle" variant="brand" onclick={handleClose} disabled={isBusy}></lightning-button>
+                        <lightning-button class="slds-m-left_x-small" label="Settle pending payouts" variant="success" onclick={handleSettleAll} disabled={isBusy}></lightning-button>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </lightning-card>
+</template>
