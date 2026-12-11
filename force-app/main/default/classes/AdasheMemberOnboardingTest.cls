@@ -56,11 +56,26 @@ private class AdasheMemberOnboardingTest {
         );
         insert member;
 
-        try {
-            AdasheMemberInvitationService.inviteMember(member.Id);
-            System.assert(false, 'A non-platform-admin must not issue invitations.');
-        } catch (AuraHandledException expected) {
-            System.assert(expected.getMessage().contains('platform administrator'));
+        Profile standardProfile = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
+        User ordinaryUser = new User(
+            ProfileId = standardProfile.Id,
+            Username = 'onboarding-test-' + Test.getRunId() + '@example.test',
+            Email = 'ordinary@example.test',
+            LastName = 'Ordinary',
+            Alias = 'ordinary',
+            TimeZoneSidKey = 'Africa/Lagos',
+            LocaleSidKey = 'en_US',
+            EmailEncodingKey = 'UTF-8',
+            LanguageLocaleKey = 'en_US'
+        );
+        insert ordinaryUser;
+        System.runAs(ordinaryUser) {
+            try {
+                AdasheMemberInvitationService.inviteMember(member.Id);
+                System.assert(false, 'A non-platform-admin must not issue invitations.');
+            } catch (AuraHandledException expected) {
+                System.assert(expected.getMessage().contains('platform administrator'));
+            }
         }
     }
 }
