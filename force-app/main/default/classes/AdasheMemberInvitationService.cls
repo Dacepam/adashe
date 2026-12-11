@@ -53,9 +53,15 @@ public without sharing class AdasheMemberInvitationService {
         );
         insert invitation;
 
-        String registrationUrl = Network.getSelfRegUrl(Network.getNetworkId());
+        Portal_Onboarding_Settings__mdt settings =
+            Portal_Onboarding_Settings__mdt.getInstance('Default');
+        if (settings == null || String.isBlank(settings.Portal_Network_Id__c) ||
+            !Pattern.matches('[0-9A-Za-z]{15}([0-9A-Za-z]{3})?', settings.Portal_Network_Id__c)) {
+            throw new AuraHandledException('Portal onboarding Network ID is not configured. Please contact the Adashe administrator.');
+        }
+        String registrationUrl = Network.getSelfRegUrl(settings.Portal_Network_Id__c);
         if (String.isBlank(registrationUrl)) {
-            throw new AuraHandledException('The Experience Cloud self-registration URL is not available for this site.');
+            throw new AuraHandledException('The Experience Cloud self-registration URL is not available for the configured site.');
         }
         String separator = registrationUrl.contains('?') ? '&' : '?';
         Messaging.SingleEmailMessage message = new Messaging.SingleEmailMessage();
