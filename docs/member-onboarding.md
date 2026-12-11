@@ -10,7 +10,7 @@ Registration is invitation-only:
 3. A cryptographically random token is sent once; only its SHA-256 hash is stored.
 4. The invitation expires after seven days. A new invitation revokes older pending invitations for that member.
 5. The registrant supplies the invitation code, exact invited email, name and password.
-6. The server locks and validates the invitation and member, provisions the Experience Cloud user using the site's least-privilege external profile, links `Member__c.User__c`, and marks the invitation redeemed in one transaction.
+6. The server locks and validates the invitation and member, provisions the Experience Cloud user using the explicitly configured least-privilege external profile, links `Member__c.User__c`, and marks the invitation redeemed in one transaction.
 7. Reuse, expiry, revoked invitations, email mismatch and already-linked members are rejected.
 
 No member is created from public registration. No account is linked by matching a name alone.
@@ -38,18 +38,19 @@ These settings are org-specific and must not be hard-coded into source control.
 - Edit the `Default` record.
 - Set `Portal Account ID` to the 18-character ID of the designated Account.
 - Set `Portal Network ID` to the 18-character Network ID of the published Adashe Experience Cloud site (Setup → Digital Experiences → All Sites; open the site details or use the site's Network record ID).
+- Set `Portal Profile ID` to the 18-character ID of the least-privilege external-user Profile selected for this site. Confirm that the profile's license is supported by the site and that the profile is enabled as a site member.
 - Save.
 
-The Apex controller deliberately refuses registration if this value is absent or malformed. The record is delivered with empty values because Account and Network IDs differ between Salesforce orgs. Invitation links are generated using the configured Network ID because invitations are issued by internal administrators, where `Network.getNetworkId()` is null.
+The controller refuses registration if any of these IDs is absent or malformed. These values are deliberately blank in source because they differ by org. Invitation links use the configured Network ID because invitations are issued by internal administrators, where `Network.getNetworkId()` is null.
 
 ### 3. Configure Experience Cloud external-user provisioning
 
 - Confirm the Adashe site is active and supports the selected external-user license.
-- Configure the site's self-registration profile to the intended least-privilege external-user profile.
-- Confirm the profile is a member of the Adashe site.
+- Confirm the selected external-user Profile is a member of the Adashe site and is the profile intended for self-registration.
 - Confirm external-user licenses are available.
 - Confirm the designated Account owner has a role.
 - Confirm the org's email deliverability and Experience Cloud welcome/login settings.
+- Confirm the Adashe site type supports `Site.createExternalUser`. Salesforce documents this method for sites associated with a Customer Portal; if the current LWR site's configuration does not meet that requirement, the provisioning implementation must be adapted before production.
 
 Salesforce creates/uses the Contact associated with the configured Account as part of external-user provisioning. The code does not ask members to manage Contacts.
 
@@ -75,7 +76,7 @@ Guest registration must not attempt to insert `PermissionSetAssignment`: Salesfo
 - Do not grant View All, Modify All, or platform-admin permissions to the member profile.
 - Confirm the profile's license supports the required custom objects and Apex access.
 
-The profile is applied during Salesforce external-user provisioning. The onboarding controller deliberately does not try to assign permission sets from the public Guest User context.
+The selected external-user profile is assigned during provisioning. The onboarding controller deliberately does not try to assign permission sets from the public Guest User context.
 
 ## Acceptance tests
 
@@ -93,4 +94,4 @@ The profile is applied during Salesforce external-user provisioning. The onboard
 
 ## Important implementation boundary
 
-Apex unit tests can cover token generation, hashing, authorization and rejection paths. Successful external-user provisioning depends on the target org's active Experience Cloud site, license, self-registration profile, Account owner role, Guest User Apex access and configured Account ID. That end-to-end path must be verified in the org after deployment.
+Apex unit tests cover token handling, authorization and rejection paths. Successful external-user provisioning depends on the target org's active Experience Cloud site, supported site type, license, self-registration profile, Account owner role, Guest User Apex access and configured Account/Profile IDs. That end-to-end path must be verified in the org after deployment.
