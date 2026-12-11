@@ -2,6 +2,7 @@ public without sharing class AdasheMemberOnboardingController {
     @TestVisible private static String testPortalAccountId;
     @TestVisible private static String testPortalProfileId;
     @TestVisible private static Id testProvisionedUserId;
+    @TestVisible private static String lastRegistrationError;
     public class RegistrationResult {
         @AuraEnabled public Boolean success { get; set; }
         @AuraEnabled public String message { get; set; }
@@ -25,6 +26,7 @@ public without sharing class AdasheMemberOnboardingController {
         String password,
         String confirmPassword
     ) {
+        lastRegistrationError = null;
         Savepoint sp = Database.setSavepoint();
         try {
             if (String.isBlank(firstName) || String.isBlank(lastName) ||
@@ -123,6 +125,9 @@ public without sharing class AdasheMemberOnboardingController {
             return result;
         } catch (Exception ex) {
             Database.rollback(sp);
+            if (Test.isRunningTest()) {
+                lastRegistrationError = ex.getTypeName() + ': ' + ex.getMessage();
+            }
             if (ex instanceof AuraHandledException) {
                 throw (AuraHandledException) ex;
             }
