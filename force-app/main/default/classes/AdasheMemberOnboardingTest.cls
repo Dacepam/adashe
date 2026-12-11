@@ -134,6 +134,7 @@ private class AdasheMemberOnboardingTest {
         insert invitation;
 
         AdasheMemberOnboardingController.testPortalAccountId = '001000000000000AAA';
+        AdasheMemberOnboardingController.testPortalProfileId = (String) standardProfile.Id;
         AdasheMemberOnboardingController.testProvisionedUserId = portalUser.Id;
         Test.startTest();
         AdasheMemberOnboardingController.RegistrationResult result =
