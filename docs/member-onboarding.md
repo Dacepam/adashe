@@ -1,0 +1,83 @@
+# Adashe member onboarding
+
+## Design
+
+Adashe's authoritative business identity remains `Member__c`. An Experience Cloud login is a Salesforce `User`; Salesforce also requires an external user to be connected to a `Contact` and an `Account`. The Account/Contact pair is platform identity infrastructure and does not replace the Adashe member model.
+
+Registration is invitation-only:
+1. An Adashe platform administrator issues an invitation for an existing `Member__c`.
+2. The invitation is sent to the email stored on that member.
+3. A cryptographically random token is sent once; only its SHA-256 hash is stored.
+4. The invitation expires after seven days. A new invitation revokes older pending invitations for that member.
+5. The registrant supplies the invitation code, exact invited email, name and password.
+6. The server locks and validates the invitation and member, provisions the Experience Cloud user, assigns `Adashe_Wallet_User`, links `Member__c.User__c`, and marks the invitation redeemed in one transaction.
+7. Reuse, expiry, revoked invitations, email mismatch and already-linked members are rejected.
+
+No member is created from public registration. No account is linked by matching a name alone.
+
+## Salesforce setup required after deployment
+
+These settings are org-specific and must not be hard-coded into source control.
+
+### 1. Create the technical portal account
+
+- Create or designate one Salesforce Business Account for Adashe portal contacts (for example, `Adashe Portal Users`).
+- Ensure the Account owner has a Salesforce role. Salesforce requires a role on the owner of an Account used for external users.
+- Do not treat this Account as a savings group or member business record.
+
+### 2. Configure the onboarding metadata
+
+- Open Setup → Custom Metadata Types → Portal Onboarding Setting → Manage.
+- Edit the `Default` record.
+- Set `Portal Account ID` to the 18-character ID of the designated Account.
+- Save.
+
+The Apex controller deliberately refuses registration if this value is absent or malformed.
+
+### 3. Configure Experience Cloud external-user provisioning
+
+- Confirm the Adashe site is active and supports the selected external-user license.
+- Configure the site's self-registration profile to the intended least-privilege external-user profile.
+- Confirm the profile is a member of the Adashe site.
+- Confirm external-user licenses are available.
+- Confirm the designated Account owner has a role.
+- Confirm the org's email deliverability and Experience Cloud welcome/login settings.
+
+Salesforce creates/uses the Contact associated with the configured Account as part of external-user provisioning. The code does not ask members to manage Contacts.
+
+### 4. Grant Guest User Apex access
+
+On the Adashe site's Guest User Profile, grant Apex class access to:
+- `AdasheMemberOnboardingController`
+
+Do not grant Guest User access to:
+- `AdasheMemberInvitationService`
+- `WalletController`
+- `ContributionPaymentController`
+- `CycleOperationsController`
+
+The invitation service is internal-only and checks the `Adashe_Platform_Admin` custom permission. The public controller exposes only invitation validation and registration.
+
+### 5. Confirm permission assignment
+
+- Confirm `Adashe_Wallet_User` is compatible with the selected Experience Cloud user license.
+- Confirm it grants only member-facing access and does not grant View All or Modify All.
+- The registration transaction assigns this permission set after the external user is created.
+
+## Acceptance tests
+
+1. A platform administrator can issue an invitation for a Member with an email and no linked User.
+2. Issuing a new invitation revokes earlier pending invitations for that Member.
+3. The invitation email is delivered and contains a single-use registration link.
+4. A valid invitation and matching email create one Experience Cloud user.
+5. The resulting User is linked to exactly the invited `Member__c` through `Member__c.User__c`.
+6. The invitation becomes Redeemed and cannot be reused.
+7. Expired, revoked, unknown and already-redeemed tokens are rejected.
+8. An email mismatch is rejected.
+9. A member already linked to a User cannot receive a second portal login.
+10. A public visitor cannot issue or revoke invitations.
+11. A registered member sees only their own Adashe records in the portal.
+
+## Important implementation boundary
+
+Apex unit tests can cover token generation, hashing, authorization and rejection paths. Successful external-user provisioning depends on the target org's active Experience Cloud site, license, self-registration profile, Account owner role, Guest User Apex access and configured Account ID. That end-to-end path must be verified in the org after deployment.
