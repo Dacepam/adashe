@@ -10,6 +10,8 @@ Member onboarding implementation is in progress on `sprint/6-member-onboarding`.
 - Single-use invitation tokens stored only as SHA-256 hashes.
 - Seven-day expiry and revocation of older pending invitations.
 - Platform-admin-only invitation issuance and revocation.
+- Member-record invitation admin LWC for issuing registration invitations.
+- Registration LWC validates the invitation token and locks the email field to the invited address.
 - Invitation-only registration LWC replacing the public self-registration form.
 - Registration validation for token, expiry, status, exact email match, password confirmation and existing member linkage.
 - External-user provisioning through Salesforce Site APIs.
