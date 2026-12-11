@@ -101,25 +101,8 @@ public without sharing class AdasheMemberOnboardingController {
                 throw new AuraHandledException('Salesforce could not create the portal login. Contact the Adashe administrator.');
             }
 
-            PermissionSet walletAccess = [
-                SELECT Id
-                FROM PermissionSet
-                WHERE Name = 'Adashe_Wallet_User'
-                LIMIT 1
-            ];
-            List<PermissionSetAssignment> existingAccess = [
-                SELECT Id
-                FROM PermissionSetAssignment
-                WHERE AssigneeId = :userId AND PermissionSetId = :walletAccess.Id
-                LIMIT 1
-            ];
-            if (existingAccess.isEmpty()) {
-                insert new PermissionSetAssignment(
-                    AssigneeId = userId,
-                    PermissionSetId = walletAccess.Id
-                );
-            }
-
+            // Guest-context registration must not assign PermissionSetAssignment.
+            // The site's configured external-user profile supplies member access.
             member.User__c = userId;
             update member;
 
