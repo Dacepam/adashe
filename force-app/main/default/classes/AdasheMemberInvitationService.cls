@@ -117,8 +117,7 @@ public without sharing class AdasheMemberInvitationService {
         return value.replace('+', '-').replace('/', '_').replace('=', '');
     }
 
-    @TestVisible
-    static String hashToken(String token) {
+    public static String hashToken(String token) {
         return EncodingUtil.convertToHex(
             Crypto.generateDigest('SHA-256', Blob.valueOf(token == null ? '' : token))
         );
