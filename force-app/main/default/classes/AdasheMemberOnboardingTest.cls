@@ -1,0 +1,224 @@
+@IsTest
+private class AdasheMemberOnboardingTest {
+    @IsTest
+    static void tokenIsRandomUrlSafeAndHashed() {
+        String first = AdasheMemberInvitationService.generateToken();
+        String second = AdasheMemberInvitationService.generateToken();
+        System.assertNotEquals(first, second);
+        System.assert(first.length() >= 40);
+        System.assert(!first.contains('+'));
+        System.assert(!first.contains('/'));
+        System.assert(!first.contains('='));
+        String digest = AdasheMemberInvitationService.hashToken(first);
+        System.assertEquals(64, digest.length());
+        System.assertNotEquals(first, digest);
+        System.assertEquals(digest, AdasheMemberInvitationService.hashToken(first));
+    }
+
+    @IsTest
+    static void registrationRejectsMissingInvitation() {
+        Boolean blankRejected = false;
+        try {
+            AdasheMemberOnboardingController.validateInvitation(null);
+        } catch (AuraHandledException expected) {
+            blankRejected = true;
+        }
+        System.assertEquals(true, blankRejected, 'A blank invitation must be rejected.');
+
+        Boolean unknownRejected = false;
+        try {
+            AdasheMemberOnboardingController.registerMember(
+                'not-a-real-token', 'Test', 'Member',
+                'member@example.test', 'LongPassword!123', 'LongPassword!123'
+            );
+        } catch (AuraHandledException expected) {
+            unknownRejected = true;
+        }
+        System.assertEquals(true, unknownRejected, 'An unknown token must be rejected.');
+    }
+
+    @IsTest
+    static void registrationRejectsPasswordMismatchBeforeProvisioning() {
+        Boolean mismatchRejected = false;
+        try {
+            AdasheMemberOnboardingController.registerMember(
+                'any-token', 'Test', 'Member',
+                'member@example.test', 'LongPassword!123', 'DifferentPassword!123'
+            );
+        } catch (AuraHandledException expected) {
+            mismatchRejected = true;
+        }
+        System.assertEquals(true, mismatchRejected, 'Mismatched passwords must be rejected.');
+    }
+
+    @IsTest
+    static void validInvitationReturnsOnlyItsRegisteredEmail() {
+        Member__c member = new Member__c(
+            Name = 'Valid Invitation Member',
+            Email__c = 'valid.invite@example.test'
+        );
+        insert member;
+        String token = AdasheMemberInvitationService.generateToken();
+        insert new Member_Invitation__c(
+            Member__c = member.Id,
+            Email__c = 'valid.invite@example.test',
+            Token_Hash__c = AdasheMemberInvitationService.hashToken(token),
+            Expires_At__c = System.now().addDays(1),
+            Status__c = 'Pending'
+        );
+        System.assertEquals(
+            'valid.invite@example.test',
+            AdasheMemberOnboardingController.validateInvitation(token)
+        );
+    }
+
+    @IsTest
+    static void expiredAndRedeemedInvitationsAreRejected() {
+        Member__c member = new Member__c(
+            Name = 'Expired Invitation Member',
+            Email__c = 'expired.invite@example.test'
+        );
+        insert member;
+        String token = AdasheMemberInvitationService.generateToken();
+        Member_Invitation__c invitation = new Member_Invitation__c(
+            Member__c = member.Id,
+            Email__c = 'expired.invite@example.test',
+            Token_Hash__c = AdasheMemberInvitationService.hashToken(token),
+            Expires_At__c = System.now().addDays(-1),
+            Status__c = 'Pending'
+        );
+        insert invitation;
+        try {
+            AdasheMemberOnboardingController.validateInvitation(token);
+            System.assert(false, 'Expired invitations must be rejected.');
+        } catch (AuraHandledException expected) {
+            System.assert(true);
+        }
+        invitation.Expires_At__c = System.now().addDays(1);
+        invitation.Status__c = 'Redeemed';
+        update invitation;
+        try {
+            AdasheMemberOnboardingController.validateInvitation(token);
+            System.assert(false, 'Redeemed invitations must be rejected.');
+        } catch (AuraHandledException expected) {
+            System.assert(true);
+        }
+    }
+
+    @IsTest
+    static void validInvitationLinksUserAndRedeemsToken() {
+        Profile standardProfile = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
+        User portalUser = new User(
+            ProfileId = standardProfile.Id,
+            Username = 'portal-test-' + String.valueOf(DateTime.now().getTime()) + '-' + String.valueOf(Crypto.getRandomInteger()).replace('-', '') + '@example.test',
+            Email = 'portal.test@example.test',
+            LastName = 'Portal',
+            Alias = 'portal',
+            TimeZoneSidKey = 'Africa/Lagos',
+            LocaleSidKey = 'en_US',
+            EmailEncodingKey = 'UTF-8',
+            LanguageLocaleKey = 'en_US'
+        );
+        insert portalUser;
+
+        Member__c member = new Member__c(
+            Name = 'Onboarding Success Member',
+            Email__c = 'success@example.test'
+        );
+        insert member;
+        String token = AdasheMemberInvitationService.generateToken();
+        Member_Invitation__c invitation = new Member_Invitation__c(
+            Member__c = member.Id,
+            Email__c = 'success@example.test',
+            Token_Hash__c = AdasheMemberInvitationService.hashToken(token),
+            Expires_At__c = System.now().addDays(1),
+            Status__c = 'Pending'
+        );
+        insert invitation;
+
+        AdasheMemberOnboardingController.testPortalAccountId = '001000000000000AAA';
+        AdasheMemberOnboardingController.testPortalProfileId = (String) standardProfile.Id;
+        AdasheMemberOnboardingController.testProvisionedUserId = portalUser.Id;
+        Test.startTest();
+        AdasheMemberOnboardingController.RegistrationResult result;
+        try {
+            result = AdasheMemberOnboardingController.registerMember(
+                token, 'Portal', 'Member', 'SUCCESS@example.test',
+                'LongPassword!123', 'LongPassword!123'
+            );
+        } catch (Exception ex) {
+            System.assert(false,
+                'Registration failed. Test-only diagnostic: ' +
+                AdasheMemberOnboardingController.lastRegistrationError);
+        }
+        Test.stopTest();
+
+        Member__c updatedMember = [SELECT User__c FROM Member__c WHERE Id = :member.Id];
+        Member_Invitation__c updatedInvitation = [
+            SELECT Status__c, Redeemed_User__c, Redeemed_At__c
+            FROM Member_Invitation__c WHERE Id = :invitation.Id
+        ];
+        System.assertEquals(true, result.success);
+        System.assertEquals(portalUser.Id, updatedMember.User__c);
+        System.assertEquals('Redeemed', updatedInvitation.Status__c);
+        System.assertEquals(portalUser.Id, updatedInvitation.Redeemed_User__c);
+        System.assertNotEquals(null, updatedInvitation.Redeemed_At__c);
+    }
+
+    @IsTest
+    static void invitationCannotBeRedeemedForDifferentEmail() {
+        Member__c member = new Member__c(
+            Name = 'Email Binding Member',
+            Email__c = 'correct@example.test'
+        );
+        insert member;
+        String token = AdasheMemberInvitationService.generateToken();
+        insert new Member_Invitation__c(
+            Member__c = member.Id,
+            Email__c = 'correct@example.test',
+            Token_Hash__c = AdasheMemberInvitationService.hashToken(token),
+            Expires_At__c = System.now().addDays(1),
+            Status__c = 'Pending'
+        );
+        try {
+            AdasheMemberOnboardingController.registerMember(
+                token, 'Wrong', 'Person', 'wrong@example.test',
+                'LongPassword!123', 'LongPassword!123'
+            );
+            System.assert(false, 'The email must match the invitation.');
+        } catch (AuraHandledException expected) {
+            System.assert(true);
+        }
+    }
+
+    @IsTest
+    static void invitationIssuanceRequiresPlatformPermission() {
+        Member__c member = new Member__c(
+            Name = 'Invitation Test Member',
+            Email__c = 'invite@example.test'
+        );
+        insert member;
+
+        Profile standardProfile = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
+        User ordinaryUser = new User(
+            ProfileId = standardProfile.Id,
+            Username = 'onboarding-test-' + String.valueOf(DateTime.now().getTime()) + '-' + String.valueOf(Crypto.getRandomInteger()).replace('-', '') + '@example.test',
+            Email = 'ordinary@example.test',
+            LastName = 'Ordinary',
+            Alias = 'ordinary',
+            TimeZoneSidKey = 'Africa/Lagos',
+            LocaleSidKey = 'en_US',
+            EmailEncodingKey = 'UTF-8',
+            LanguageLocaleKey = 'en_US'
+        );
+        insert ordinaryUser;
+        System.runAs(ordinaryUser) {
+            try {
+                AdasheMemberInvitationService.inviteMember(member.Id);
+                System.assert(false, 'A non-platform-admin must not issue invitations.');
+            } catch (AuraHandledException expected) {
+                System.assert(true, 'Non-platform-admin invitation was rejected.');
+            }
+        }
+    }
+}
