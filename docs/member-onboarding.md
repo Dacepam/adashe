@@ -10,7 +10,7 @@ Registration is invitation-only:
 3. A cryptographically random token is sent once; only its SHA-256 hash is stored.
 4. The invitation expires after seven days. A new invitation revokes older pending invitations for that member.
 5. The registrant supplies the invitation code, exact invited email, name and password.
-6. The server locks and validates the invitation and member, provisions the Experience Cloud user, assigns `Adashe_Wallet_User`, links `Member__c.User__c`, and marks the invitation redeemed in one transaction.
+6. The server locks and validates the invitation and member, provisions the Experience Cloud user using the site's least-privilege external profile, links `Member__c.User__c`, and marks the invitation redeemed in one transaction.
 7. Reuse, expiry, revoked invitations, email mismatch and already-linked members are rejected.
 
 No member is created from public registration. No account is linked by matching a name alone.
@@ -66,11 +66,16 @@ Do not grant Guest User access to:
 
 The invitation service is internal-only and checks the `Adashe_Platform_Admin` custom permission. The public controller exposes only invitation validation and registration.
 
-### 5. Confirm permission assignment
+### 5. Configure the external-user profile's member access
 
-- Confirm `Adashe_Wallet_User` is compatible with the selected Experience Cloud user license.
-- Confirm it grants only member-facing access and does not grant View All or Modify All.
-- The registration transaction assigns this permission set after the external user is created.
+Guest registration must not attempt to insert `PermissionSetAssignment`: Salesforce restricts access to that setup object to users with administrative permissions. Instead:
+
+- Configure the site's selected external-user profile with the minimum member-facing object, field and Apex class access required by the portal.
+- Use `Adashe_Wallet_User` as the access checklist: compare its Wallet, Ledger Entry and Member object/field permissions and Apex class access.
+- Do not grant View All, Modify All, or platform-admin permissions to the member profile.
+- Confirm the profile's license supports the required custom objects and Apex access.
+
+The profile is applied during Salesforce external-user provisioning. The onboarding controller deliberately does not try to assign permission sets from the public Guest User context.
 
 ## Acceptance tests
 
