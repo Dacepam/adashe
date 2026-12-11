@@ -117,7 +117,10 @@ public without sharing class AdasheMemberOnboardingController {
             invitation.Status__c = 'Redeemed';
             invitation.Redeemed_At__c = System.now();
             invitation.Redeemed_User__c = userId;
-            update invitation;
+            // The guest user is not granted direct CRUD/FLS on the private invitation
+            // object. This server-side transaction has already validated the token,
+            // member, email and single-use state, so persist redemption in system mode.
+            Database.update(invitation, AccessLevel.SYSTEM_MODE);
 
             RegistrationResult result = new RegistrationResult();
             result.success = true;
