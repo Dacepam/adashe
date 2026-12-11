@@ -1,4 +1,6 @@
 public without sharing class AdasheMemberOnboardingController {
+    @TestVisible private static String testPortalAccountId;
+    @TestVisible private static Id testProvisionedUserId;
     public class RegistrationResult {
         @AuraEnabled public Boolean success { get; set; }
         @AuraEnabled public String message { get; set; }
@@ -69,8 +71,12 @@ public without sharing class AdasheMemberOnboardingController {
 
             Portal_Onboarding_Settings__mdt settings =
                 Portal_Onboarding_Settings__mdt.getInstance('Default');
-            if (settings == null || String.isBlank(settings.Portal_Account_Id__c) ||
-                !Pattern.matches('001[0-9A-Za-z]{12}([0-9A-Za-z]{3})?', settings.Portal_Account_Id__c)) {
+            String portalAccountId = settings == null ? null : settings.Portal_Account_Id__c;
+            if (Test.isRunningTest() && !String.isBlank(testPortalAccountId)) {
+                portalAccountId = testPortalAccountId;
+            }
+            if (String.isBlank(portalAccountId) ||
+                !Pattern.matches('001[0-9A-Za-z]{12}([0-9A-Za-z]{3})?', portalAccountId)) {
                 throw new AuraHandledException('Portal onboarding has not been configured. Please contact the Adashe administrator.');
             }
 
@@ -85,9 +91,12 @@ public without sharing class AdasheMemberOnboardingController {
             portalUser.LocaleSidKey = 'en_US';
             portalUser.TimeZoneSidKey = 'Africa/Lagos';
 
-            Id userId = Site.createExternalUser(
-                portalUser, settings.Portal_Account_Id__c, password
-            );
+            Id userId;
+            if (Test.isRunningTest() && testProvisionedUserId != null) {
+                userId = testProvisionedUserId;
+            } else {
+                userId = Site.createExternalUser(portalUser, portalAccountId, password);
+            }
             if (userId == null) {
                 throw new AuraHandledException('Salesforce could not create the portal login. Contact the Adashe administrator.');
             }
@@ -98,10 +107,18 @@ public without sharing class AdasheMemberOnboardingController {
                 WHERE Name = 'Adashe_Wallet_User'
                 LIMIT 1
             ];
-            insert new PermissionSetAssignment(
-                AssigneeId = userId,
-                PermissionSetId = walletAccess.Id
-            );
+            List<PermissionSetAssignment> existingAccess = [
+                SELECT Id
+                FROM PermissionSetAssignment
+                WHERE AssigneeId = :userId AND PermissionSetId = :walletAccess.Id
+                LIMIT 1
+            ];
+            if (existingAccess.isEmpty()) {
+                insert new PermissionSetAssignment(
+                    AssigneeId = userId,
+                    PermissionSetId = walletAccess.Id
+                );
+            }
 
             member.User__c = userId;
             update member;
