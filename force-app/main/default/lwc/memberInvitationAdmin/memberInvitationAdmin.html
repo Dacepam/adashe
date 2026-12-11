@@ -1,0 +1,18 @@
+<template>
+    <lightning-card title="Member Portal Access" icon-name="standard:portal">
+        <div class="slds-p-around_medium">
+            <p class="slds-m-bottom_small">Send a secure, seven-day registration invitation to the email address on this Adashe member record.</p>
+            <lightning-button variant="brand" label="Send portal invitation"
+                onclick={handleInvite} disabled={isLoading}></lightning-button>
+            <template if:true={isLoading}>
+                <lightning-spinner alternative-text="Sending invitation" size="small"></lightning-spinner>
+            </template>
+            <template if:true={message}>
+                <p class="slds-m-top_medium" role="status">{message}</p>
+            </template>
+            <template if:true={errorMessage}>
+                <p class="slds-m-top_medium slds-text-color_error" role="alert">{errorMessage}</p>
+            </template>
+        </div>
+    </lightning-card>
+</template>
