@@ -15,6 +15,13 @@ Registration is invitation-only:
 
 No member is created from public registration. No account is linked by matching a name alone.
 
+## Administrator workflow
+
+- Open an existing Adashe Member record.
+- Add the `Adashe Member Invitation Admin` component to the Member Lightning Record Page and activate the page for the intended internal admin audience.
+- A platform administrator with the `Adashe_Platform_Admin` custom permission uses **Send portal invitation**. The server sends the email and stores only the token hash.
+- The member opens the emailed link. The registration page validates the token and locks the email field to the email bound to that invitation.
+
 ## Salesforce setup required after deployment
 
 These settings are org-specific and must not be hard-coded into source control.
@@ -32,7 +39,7 @@ These settings are org-specific and must not be hard-coded into source control.
 - Set `Portal Account ID` to the 18-character ID of the designated Account.
 - Save.
 
-The Apex controller deliberately refuses registration if this value is absent or malformed.
+The Apex controller deliberately refuses registration if this value is absent or malformed. The record is delivered with an empty value because Account IDs differ between Salesforce orgs.
 
 ### 3. Configure Experience Cloud external-user provisioning
 
