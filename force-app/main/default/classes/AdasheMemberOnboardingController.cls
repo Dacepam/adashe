@@ -41,6 +41,7 @@ public without sharing class AdasheMemberOnboardingController {
                 throw new AuraHandledException('The email address does not match this invitation.');
             }
 
+            // Use the same lock order as invitation issuance: Member first, Invitation second.
             Member__c member = [
                 SELECT Id, Email__c, User__c
                 FROM Member__c
@@ -48,6 +49,16 @@ public without sharing class AdasheMemberOnboardingController {
                 LIMIT 1
                 FOR UPDATE
             ];
+            invitation = [
+                SELECT Id, Member__c, Email__c, Token_Hash__c, Expires_At__c, Status__c
+                FROM Member_Invitation__c
+                WHERE Id = :invitation.Id
+                LIMIT 1
+                FOR UPDATE
+            ];
+            if (invitation.Status__c != 'Pending' || invitation.Expires_At__c <= System.now()) {
+                throw new AuraHandledException('This invitation is invalid, expired or has already been used.');
+            }
             if (member.User__c != null) {
                 throw new AuraHandledException('This Adashe member already has a portal login.');
             }
@@ -123,7 +134,6 @@ public without sharing class AdasheMemberOnboardingController {
             FROM Member_Invitation__c
             WHERE Token_Hash__c = :hashValue
             LIMIT 1
-            FOR UPDATE
         ];
         if (matches.isEmpty()) {
             throw new AuraHandledException('This invitation is invalid or has expired.');
