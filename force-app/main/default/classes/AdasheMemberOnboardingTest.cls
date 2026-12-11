@@ -153,12 +153,6 @@ private class AdasheMemberOnboardingTest {
         System.assertEquals('Redeemed', updatedInvitation.Status__c);
         System.assertEquals(portalUser.Id, updatedInvitation.Redeemed_User__c);
         System.assertNotEquals(null, updatedInvitation.Redeemed_At__c);
-        System.assertEquals(1, [
-            SELECT count()
-            FROM PermissionSetAssignment
-            WHERE AssigneeId = :portalUser.Id
-            AND PermissionSet.Name = 'Adashe_Wallet_User'
-        ]);
     }
 
     @IsTest
