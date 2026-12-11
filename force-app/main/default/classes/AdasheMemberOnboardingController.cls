@@ -1,5 +1,6 @@
 public without sharing class AdasheMemberOnboardingController {
     @TestVisible private static String testPortalAccountId;
+    @TestVisible private static String testPortalProfileId;
     @TestVisible private static Id testProvisionedUserId;
     public class RegistrationResult {
         @AuraEnabled public Boolean success { get; set; }
@@ -72,15 +73,20 @@ public without sharing class AdasheMemberOnboardingController {
             Portal_Onboarding_Settings__mdt settings =
                 Portal_Onboarding_Settings__mdt.getInstance('Default');
             String portalAccountId = settings == null ? null : settings.Portal_Account_Id__c;
-            if (Test.isRunningTest() && !String.isBlank(testPortalAccountId)) {
-                portalAccountId = testPortalAccountId;
+            String portalProfileId = settings == null ? null : settings.Portal_Profile_Id__c;
+            if (Test.isRunningTest()) {
+                if (!String.isBlank(testPortalAccountId)) portalAccountId = testPortalAccountId;
+                if (!String.isBlank(testPortalProfileId)) portalProfileId = testPortalProfileId;
             }
             if (String.isBlank(portalAccountId) ||
-                !Pattern.matches('001[0-9A-Za-z]{12}([0-9A-Za-z]{3})?', portalAccountId)) {
-                throw new AuraHandledException('Portal onboarding has not been configured. Please contact the Adashe administrator.');
+                !Pattern.matches('001[0-9A-Za-z]{12}([0-9A-Za-z]{3})?', portalAccountId) ||
+                String.isBlank(portalProfileId) ||
+                !Pattern.matches('00e[0-9A-Za-z]{12}([0-9A-Za-z]{3})?', portalProfileId)) {
+                throw new AuraHandledException('Portal onboarding is missing a valid Account or external-user Profile ID. Please contact the Adashe administrator.');
             }
 
             User portalUser = new User();
+            portalUser.ProfileId = (Id) portalProfileId;
             portalUser.Username = normalizedEmail;
             portalUser.Email = normalizedEmail;
             portalUser.FirstName = firstName.trim();
