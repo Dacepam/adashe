@@ -37,9 +37,10 @@ These settings are org-specific and must not be hard-coded into source control.
 - Open Setup → Custom Metadata Types → Portal Onboarding Setting → Manage.
 - Edit the `Default` record.
 - Set `Portal Account ID` to the 18-character ID of the designated Account.
+- Set `Portal Network ID` to the 18-character Network ID of the published Adashe Experience Cloud site (Setup → Digital Experiences → All Sites; open the site details or use the site's Network record ID).
 - Save.
 
-The Apex controller deliberately refuses registration if this value is absent or malformed. The record is delivered with an empty value because Account IDs differ between Salesforce orgs.
+The Apex controller deliberately refuses registration if this value is absent or malformed. The record is delivered with empty values because Account and Network IDs differ between Salesforce orgs. Invitation links are generated using the configured Network ID because invitations are issued by internal administrators, where `Network.getNetworkId()` is null.
 
 ### 3. Configure Experience Cloud external-user provisioning
 
