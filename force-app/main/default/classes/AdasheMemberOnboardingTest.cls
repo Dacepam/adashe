@@ -107,7 +107,7 @@ private class AdasheMemberOnboardingTest {
         Profile standardProfile = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
         User portalUser = new User(
             ProfileId = standardProfile.Id,
-            Username = 'portal-test-' + Test.getRunId() + '@example.test',
+            Username = 'portal-test-' + String.valueOf(DateTime.now().getTime()) + '-' + String.valueOf(Crypto.getRandomInteger()).replace('-', '') + '@example.test',
             Email = 'portal.test@example.test',
             LastName = 'Portal',
             Alias = 'portal',
@@ -193,7 +193,7 @@ private class AdasheMemberOnboardingTest {
         Profile standardProfile = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
         User ordinaryUser = new User(
             ProfileId = standardProfile.Id,
-            Username = 'onboarding-test-' + Test.getRunId() + '@example.test',
+            Username = 'onboarding-test-' + String.valueOf(DateTime.now().getTime()) + '-' + String.valueOf(Crypto.getRandomInteger()).replace('-', '') + '@example.test',
             Email = 'ordinary@example.test',
             LastName = 'Ordinary',
             Alias = 'ordinary',
