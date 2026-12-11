@@ -103,6 +103,91 @@ private class AdasheMemberOnboardingTest {
     }
 
     @IsTest
+    static void validInvitationLinksUserAndRedeemsToken() {
+        Profile standardProfile = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
+        User portalUser = new User(
+            ProfileId = standardProfile.Id,
+            Username = 'portal-test-' + Test.getRunId() + '@example.test',
+            Email = 'portal.test@example.test',
+            LastName = 'Portal',
+            Alias = 'portal',
+            TimeZoneSidKey = 'Africa/Lagos',
+            LocaleSidKey = 'en_US',
+            EmailEncodingKey = 'UTF-8',
+            LanguageLocaleKey = 'en_US'
+        );
+        insert portalUser;
+
+        Member__c member = new Member__c(
+            Name = 'Onboarding Success Member',
+            Email__c = 'success@example.test'
+        );
+        insert member;
+        String token = AdasheMemberInvitationService.generateToken();
+        Member_Invitation__c invitation = new Member_Invitation__c(
+            Member__c = member.Id,
+            Email__c = 'success@example.test',
+            Token_Hash__c = AdasheMemberInvitationService.hashToken(token),
+            Expires_At__c = System.now().addDays(1),
+            Status__c = 'Pending'
+        );
+        insert invitation;
+
+        AdasheMemberOnboardingController.testPortalAccountId = '001000000000000AAA';
+        AdasheMemberOnboardingController.testProvisionedUserId = portalUser.Id;
+        Test.startTest();
+        AdasheMemberOnboardingController.RegistrationResult result =
+            AdasheMemberOnboardingController.registerMember(
+                token, 'Portal', 'Member', 'SUCCESS@example.test',
+                'LongPassword!123', 'LongPassword!123'
+            );
+        Test.stopTest();
+
+        Member__c updatedMember = [SELECT User__c FROM Member__c WHERE Id = :member.Id];
+        Member_Invitation__c updatedInvitation = [
+            SELECT Status__c, Redeemed_User__c, Redeemed_At__c
+            FROM Member_Invitation__c WHERE Id = :invitation.Id
+        ];
+        System.assertEquals(true, result.success);
+        System.assertEquals(portalUser.Id, updatedMember.User__c);
+        System.assertEquals('Redeemed', updatedInvitation.Status__c);
+        System.assertEquals(portalUser.Id, updatedInvitation.Redeemed_User__c);
+        System.assertNotEquals(null, updatedInvitation.Redeemed_At__c);
+        System.assertEquals(1, [
+            SELECT count()
+            FROM PermissionSetAssignment
+            WHERE AssigneeId = :portalUser.Id
+            AND PermissionSet.Name = 'Adashe_Wallet_User'
+        ]);
+    }
+
+    @IsTest
+    static void invitationCannotBeRedeemedForDifferentEmail() {
+        Member__c member = new Member__c(
+            Name = 'Email Binding Member',
+            Email__c = 'correct@example.test'
+        );
+        insert member;
+        String token = AdasheMemberInvitationService.generateToken();
+        insert new Member_Invitation__c(
+            Member__c = member.Id,
+            Email__c = 'correct@example.test',
+            Token_Hash__c = AdasheMemberInvitationService.hashToken(token),
+            Expires_At__c = System.now().addDays(1),
+            Status__c = 'Pending'
+        );
+        try {
+            AdasheMemberOnboardingController.registerMember(
+                token, 'Wrong', 'Person', 'wrong@example.test',
+                'LongPassword!123', 'LongPassword!123'
+            );
+            System.assert(false, 'The email must match the invitation.');
+        } catch (AuraHandledException expected) {
+            System.assert(true);
+        }
+    }
+
+    @IsTest
     static void invitationIssuanceRequiresPlatformPermission() {
         Member__c member = new Member__c(
             Name = 'Invitation Test Member',
