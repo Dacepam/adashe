@@ -15,7 +15,7 @@ Member onboarding implementation is in progress on `sprint/6-member-onboarding`.
 - Invitation-only registration LWC replacing the public self-registration form.
 - Registration validation for token, expiry, status, exact email match, password confirmation and existing member linkage.
 - External-user provisioning through Salesforce Site APIs.
-- Assignment of `Adashe_Wallet_User` and linkage to `Member__c.User__c`.
+- Linkage to `Member__c.User__c`; the site applies its configured least-privilege external-user profile. `Adashe_Wallet_User` is used as the profile-access checklist, not assigned from Guest User context.
 - Unit tests for token handling and rejection paths.
 - Setup and acceptance guidance in `docs/member-onboarding.md`.
 
@@ -25,7 +25,7 @@ Member onboarding implementation is in progress on `sprint/6-member-onboarding`.
 - Target-org custom metadata Account ID.
 - External-user license and site self-registration profile.
 - Guest User Profile Apex class access.
-- Permission-set compatibility with the selected external-user license.
+- External-profile permissions and license compatibility with the portal's required objects and Apex classes.
 - End-to-end email invitation and successful portal registration.
 - Cross-member and cross-group portal isolation using separate external users.
 
