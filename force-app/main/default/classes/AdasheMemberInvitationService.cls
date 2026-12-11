@@ -59,7 +59,7 @@ public without sharing class AdasheMemberInvitationService {
             !Pattern.matches('[0-9A-Za-z]{15}([0-9A-Za-z]{3})?', settings.Portal_Network_Id__c)) {
             throw new AuraHandledException('Portal onboarding Network ID is not configured. Please contact the Adashe administrator.');
         }
-        String registrationUrl = Network.getSelfRegUrl(settings.Portal_Network_Id__c);
+        String registrationUrl = Network.getSelfRegUrl((Id) settings.Portal_Network_Id__c);
         if (String.isBlank(registrationUrl)) {
             throw new AuraHandledException('The Experience Cloud self-registration URL is not available for the configured site.');
         }
