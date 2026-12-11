@@ -1,5 +1,6 @@
 import { LightningElement } from 'lwc';
 import registerMember from '@salesforce/apex/AdasheMemberOnboardingController.registerMember';
+import validateInvitation from '@salesforce/apex/AdasheMemberOnboardingController.validateInvitation';
 
 export default class MemberRegistration extends LightningElement {
     token = '';
@@ -16,9 +17,26 @@ export default class MemberRegistration extends LightningElement {
     connectedCallback() {
         const params = new URLSearchParams(window.location.search);
         this.token = params.get('code') || '';
+        if (this.token) this.checkInvitation();
     }
 
-    handleTokenChange(event) { this.token = event.target.value.trim(); }
+    handleTokenChange(event) {
+        this.token = event.target.value.trim();
+        this.email = '';
+        this.errorMessage = '';
+        if (this.token) this.checkInvitation();
+    }
+
+    async checkInvitation() {
+        this.isLoading = true;
+        try {
+            this.email = await validateInvitation({ token: this.token });
+        } catch (error) {
+            this.errorMessage = error?.body?.message || 'This invitation is invalid or has expired.';
+        } finally {
+            this.isLoading = false;
+        }
+    }
     handleFirstNameChange(event) { this.firstName = event.target.value; }
     handleLastNameChange(event) { this.lastName = event.target.value; }
     handleEmailChange(event) { this.email = event.target.value; }
