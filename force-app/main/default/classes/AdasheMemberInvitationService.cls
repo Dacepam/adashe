@@ -1,4 +1,4 @@
-public with sharing class AdasheMemberInvitationService {
+public without sharing class AdasheMemberInvitationService {
     private static final Integer INVITATION_VALIDITY_DAYS = 7;
 
     public class InvitationResult {
