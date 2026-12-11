@@ -6,4 +6,12 @@
         <field>Portal_Account_Id__c</field>
         <value xsi:nil="true"/>
     </values>
+    <values>
+        <field>Portal_Network_Id__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Portal_Profile_Id__c</field>
+        <value xsi:nil="true"/>
+    </values>
 </CustomMetadata>
