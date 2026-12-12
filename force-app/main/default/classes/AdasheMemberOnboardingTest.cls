@@ -23,18 +23,18 @@ private class AdasheMemberOnboardingTest {
         } catch (AuraHandledException expected) {
             blankRejected = true;
         }
-        System.assertEquals(true, blankRejected, 'A blank invitation must be rejected.');
+        System.assertEquals(true, blankRejected);
 
         Boolean unknownRejected = false;
         try {
             AdasheMemberOnboardingController.registerMember(
-                'not-a-real-token', 'Test', 'Member',
-                'member@example.test', 'LongPassword!123', 'LongPassword!123'
+                'not-a-real-token', 'Test', 'Member', 'member@example.test',
+                'LongPassword!123', 'LongPassword!123'
             );
         } catch (AuraHandledException expected) {
             unknownRejected = true;
         }
-        System.assertEquals(true, unknownRejected, 'An unknown token must be rejected.');
+        System.assertEquals(true, unknownRejected);
     }
 
     @IsTest
@@ -42,13 +42,13 @@ private class AdasheMemberOnboardingTest {
         Boolean mismatchRejected = false;
         try {
             AdasheMemberOnboardingController.registerMember(
-                'any-token', 'Test', 'Member',
-                'member@example.test', 'LongPassword!123', 'DifferentPassword!123'
+                'any-token', 'Test', 'Member', 'member@example.test',
+                'LongPassword!123', 'DifferentPassword!123'
             );
         } catch (AuraHandledException expected) {
             mismatchRejected = true;
         }
-        System.assertEquals(true, mismatchRejected, 'Mismatched passwords must be rejected.');
+        System.assertEquals(true, mismatchRejected);
     }
 
     @IsTest
@@ -106,11 +106,15 @@ private class AdasheMemberOnboardingTest {
     }
 
     @IsTest
-    static void validInvitationLinksUserAndRedeemsToken() {
+    static void validInvitationCreatesAndLinksContactAndRedeemsToken() {
+        Account portalAccount = new Account(Name = 'Adashe Portal Test Account');
+        insert portalAccount;
+
         Profile standardProfile = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
-        User portalUser = new User(
+        User testUser = new User(
             ProfileId = standardProfile.Id,
-            Username = 'portal-test-' + String.valueOf(DateTime.now().getTime()) + '-' + String.valueOf(Crypto.getRandomInteger()).replace('-', '') + '@example.test',
+            Username = 'portal-test-' + String.valueOf(DateTime.now().getTime()) + '-' +
+                String.valueOf(Crypto.getRandomInteger()).replace('-', '') + '@example.test',
             Email = 'portal.test@example.test',
             LastName = 'Portal',
             Alias = 'portal',
@@ -119,7 +123,7 @@ private class AdasheMemberOnboardingTest {
             EmailEncodingKey = 'UTF-8',
             LanguageLocaleKey = 'en_US'
         );
-        insert portalUser;
+        insert testUser;
 
         Member__c member = new Member__c(
             Name = 'Onboarding Success Member',
@@ -136,32 +140,38 @@ private class AdasheMemberOnboardingTest {
         );
         insert invitation;
 
-        AdasheMemberOnboardingController.testPortalAccountId = '001000000000000AAA';
+        AdasheMemberOnboardingController.testPortalAccountId = (String) portalAccount.Id;
         AdasheMemberOnboardingController.testPortalProfileId = (String) standardProfile.Id;
-        AdasheMemberOnboardingController.testProvisionedUserId = portalUser.Id;
+        AdasheMemberOnboardingController.testProvisionedUserId = testUser.Id;
         Test.startTest();
-        AdasheMemberOnboardingController.RegistrationResult result;
-        try {
-            result = AdasheMemberOnboardingController.registerMember(
+        AdasheMemberOnboardingController.RegistrationResult result =
+            AdasheMemberOnboardingController.registerMember(
                 token, 'Portal', 'Member', 'SUCCESS@example.test',
                 'LongPassword!123', 'LongPassword!123'
             );
-        } catch (Exception ex) {
-            System.assert(false,
-                'Registration failed. Test-only diagnostic: ' +
-                AdasheMemberOnboardingController.lastRegistrationError);
-        }
         Test.stopTest();
 
-        Member__c updatedMember = [SELECT User__c FROM Member__c WHERE Id = :member.Id];
+        Member__c updatedMember = [
+            SELECT User__c, Contact__c
+            FROM Member__c WHERE Id = :member.Id
+        ];
+        Contact linkedContact = [
+            SELECT Id, AccountId, Email, FirstName, LastName
+            FROM Contact WHERE Id = :updatedMember.Contact__c
+        ];
         Member_Invitation__c updatedInvitation = [
             SELECT Status__c, Redeemed_User__c, Redeemed_At__c
             FROM Member_Invitation__c WHERE Id = :invitation.Id
         ];
         System.assertEquals(true, result.success);
-        System.assertEquals(portalUser.Id, updatedMember.User__c);
+        System.assertEquals(testUser.Id, updatedMember.User__c);
+        System.assertNotEquals(null, updatedMember.Contact__c);
+        System.assertEquals(portalAccount.Id, linkedContact.AccountId);
+        System.assertEquals('success@example.test', linkedContact.Email);
+        System.assertEquals('Portal', linkedContact.FirstName);
+        System.assertEquals('Member', linkedContact.LastName);
         System.assertEquals('Redeemed', updatedInvitation.Status__c);
-        System.assertEquals(portalUser.Id, updatedInvitation.Redeemed_User__c);
+        System.assertEquals(testUser.Id, updatedInvitation.Redeemed_User__c);
         System.assertNotEquals(null, updatedInvitation.Redeemed_At__c);
     }
 
@@ -202,7 +212,8 @@ private class AdasheMemberOnboardingTest {
         Profile standardProfile = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
         User ordinaryUser = new User(
             ProfileId = standardProfile.Id,
-            Username = 'onboarding-test-' + String.valueOf(DateTime.now().getTime()) + '-' + String.valueOf(Crypto.getRandomInteger()).replace('-', '') + '@example.test',
+            Username = 'onboarding-test-' + String.valueOf(DateTime.now().getTime()) + '-' +
+                String.valueOf(Crypto.getRandomInteger()).replace('-', '') + '@example.test',
             Email = 'ordinary@example.test',
             LastName = 'Ordinary',
             Alias = 'ordinary',

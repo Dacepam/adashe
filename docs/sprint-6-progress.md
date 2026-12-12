@@ -1,44 +1,49 @@
-# Sprint 6 — Member Onboarding, Payments and Production Readiness
+# Sprint 6 — Member Onboarding, Payments and Final QA
 
 ## Current status
 
-Member onboarding implementation is in progress on `sprint/6-member-onboarding`. Source changes are committed to the branch and remain in draft PR #62 pending Salesforce deployment and live acceptance.
+Implementation is in progress on `sprint/6-member-onboarding` and tracked by draft PR #62. This source update corrects the Experience Cloud provisioning path and makes the Account/Contact/Member identity relationship explicit. Salesforce deployment and live external-user acceptance remain pending.
 
-### Implemented in source
+## Implemented in source
 
-- Private `Member_Invitation__c` object with member, email, token hash, expiry, status and redemption audit fields.
-- Single-use invitation tokens stored only as SHA-256 hashes.
-- Seven-day expiry and revocation of older pending invitations.
+- Invitation-only onboarding for existing `Member__c` records.
+- SHA-256 token storage, seven-day expiry and revocation of earlier pending invitations.
 - Platform-admin-only invitation issuance and revocation.
-- Member-record invitation admin LWC for issuing registration invitations.
-- Invitation-only registration LWC replacing public self-registration.
-- Registration LWC validates the invitation token and makes the invited email read-only.
-- Registration validation for token, expiry, status, exact email match, password confirmation and existing member linkage.
-- External-user provisioning through Salesforce Site APIs with explicit Account ID and external-user Profile ID configuration.
-- Linkage to `Member__c.User__c`; no Guest-context PermissionSetAssignment is attempted.
-- Unit tests for token handling, rejection paths and member linkage using a provisioning test seam.
-- Setup and acceptance guidance in `docs/member-onboarding.md`.
+- Member invitation and registration LWCs.
+- Explicit `Member__c.Contact__c` lookup to standard Contact.
+- One shared technical portal Account; one Contact per member under that Account.
+- External User created with the exact ContactId; Member links to both Contact and User.
+- Validation of invitation token, expiry, status, exact email, duplicate active Contact user and existing Member login.
+- Explicit system-mode DML for narrowly scoped Guest registration; no Guest permission-set assignment.
+- Unit tests for token, rejection, contact-linkage and invitation-redemption paths.
 
-### Org configuration still required
+## Provisioning design correction
 
-- Configure `Portal_Onboarding_Settings__mdt.Default` with the target org's 18-character portal Account ID, Experience Cloud Network ID and external-user Profile ID.
-- Confirm the site's type supports `Site.createExternalUser`; Salesforce documents this API for sites associated with a Customer Portal. If the current site's configuration does not qualify, adapt the provisioning mechanism before live registration.
-- Confirm the selected external-user license is available and the Profile is enabled as a member of the Adashe site.
-- Confirm the portal Account owner has a Salesforce role.
-- Grant Guest User Profile Apex access to `AdasheMemberOnboardingController` only.
-- Configure least-privilege member object, field and Apex access on the external-user Profile.
-- Configure the Member record Lightning page with the invitation admin component and confirm email deliverability.
+The old implementation called `Site.createExternalUser()`. Salesforce documents this method as valid only for sites associated with a Customer Portal. Adashe is an LWR Experience Cloud site, so that call has been removed. The revised controller explicitly creates/reuses the Contact, creates the external User with `User.ContactId`, sets the password, and updates `Member__c.Contact__c` and `Member__c.User__c` in the same transaction. It no longer relies on email-based automatic Contact matching.
 
-### Not yet verified
+## Target-org configuration still required
 
-- Salesforce deployment and Apex test results for this branch.
-- Target-org onboarding metadata values and site provisioning compatibility.
-- Guest User Profile Apex access and external-user Profile permissions.
-- End-to-end invitation email delivery and successful portal registration.
-- Cross-member and cross-group portal isolation using separate external users.
+- Create/designate the shared technical portal Account and ensure its owner has a Salesforce role.
+- Populate `Portal_Onboarding_Settings__mdt.Default` with Account ID, Network ID and least-privilege external Profile ID.
+- Confirm profile license/site membership and minimum member object/field/Apex access.
+- Grant Guest User Apex access to `AdasheMemberOnboardingController` only.
+- Confirm email deliverability and activate the Member invitation component on the Member record page.
 
-### Completion criteria
+## Verification status
 
-Sprint 6 onboarding is complete only after the code deploys, Apex tests pass, an invitation can be redeemed in the active Adashe site, the created User is linked to the correct Member, the invitation is marked redeemed and cannot be reused, and member/admin data isolation passes using separate logins.
+- Repository source and metadata changes are committed in this branch.
+- Salesforce CLI deployment and Apex test execution have not been run from the GitHub connection.
+- Test coverage percentage is not claimed until org tests run.
+- Real external registration, Contact/User association, login, and cross-member/cross-group isolation remain target-org acceptance tests.
 
-Payment gateway integration, webhook idempotency, final regression and production-readiness review remain subsequent Sprint 6 work.
+## Remaining Sprint 6 work
+
+1. Deploy the source and run all local tests in `adashe-dev`.
+2. Correct any compile/test failures and commit the corrections to this branch.
+3. Configure the portal Account, Network and external Profile.
+4. Complete real invitation → registration → login acceptance using separate external members.
+5. Complete member/admin isolation and remaining portal acceptance.
+6. Finish simulated-payment acceptance, full regression and final documentation.
+7. Defer real payment gateway integration and commercial production launch; they are outside the portfolio MVP scope.
+
+Sprint 6 is not complete until deployment, tests, live onboarding and isolation acceptance pass.
