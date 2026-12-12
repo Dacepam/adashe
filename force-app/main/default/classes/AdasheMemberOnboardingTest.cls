@@ -152,8 +152,7 @@ private class AdasheMemberOnboardingTest {
         Test.stopTest();
 
         Member__c updatedMember = [
-            SELECT User__c, Contact__c
-            FROM Member__c WHERE Id = :member.Id
+            SELECT User__c, Contact__c FROM Member__c WHERE Id = :member.Id
         ];
         Contact linkedContact = [
             SELECT Id, AccountId, Email, FirstName, LastName
@@ -173,6 +172,17 @@ private class AdasheMemberOnboardingTest {
         System.assertEquals('Redeemed', updatedInvitation.Status__c);
         System.assertEquals(testUser.Id, updatedInvitation.Redeemed_User__c);
         System.assertNotEquals(null, updatedInvitation.Redeemed_At__c);
+
+        Boolean reuseRejected = false;
+        try {
+            AdasheMemberOnboardingController.registerMember(
+                token, 'Portal', 'Member', 'success@example.test',
+                'LongPassword!123', 'LongPassword!123'
+            );
+        } catch (AuraHandledException expected) {
+            reuseRejected = true;
+        }
+        System.assertEquals(true, reuseRejected, 'A redeemed invitation must not be reusable.');
     }
 
     @IsTest

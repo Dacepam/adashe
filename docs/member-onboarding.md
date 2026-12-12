@@ -19,7 +19,7 @@
 6. It validates the configured Account/Profile IDs and confirms the Account owner has a Salesforce role.
 7. It creates or reuses exactly one Contact under the configured Account, requiring the Contact email to match the invitation.
 8. It creates the external User with that ContactId, sets the password, links both `Member__c.Contact__c` and `Member__c.User__c`, and redeems the invitation in the same transaction.
-9. Reused, expired, revoked, unknown, mismatched and already-redeemed invitations are rejected. A Contact already associated with an active User cannot be reused.
+9. Reused, expired, revoked, unknown, mismatched and already-redeemed invitations are rejected. A Contact already associated with any Salesforce User cannot be reused.
 
 The registration path does not call `Site.createExternalUser()`. Salesforce documents that API as valid only for a site associated with a Customer Portal. Adashe uses an LWR Experience Cloud site. The current implementation uses explicit Contact association and system-mode DML scoped to the single Member and validated single-use invitation; it does not rely on Salesforce guessing a Contact from an email address.
 
