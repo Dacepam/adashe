@@ -30,10 +30,6 @@
         <name>CustomField</name>
     </types>
     <types>
-        <members>Adashe1</members>
-        <name>DigitalExperienceBundle</name>
-    </types>
-    <types>
         <members>memberInvitationAdmin</members>
         <members>memberRegistration</members>
         <name>LightningComponentBundle</name>
