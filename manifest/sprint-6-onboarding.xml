@@ -42,5 +42,9 @@
         <members>Adashe_Platform_Admin</members>
         <name>PermissionSet</name>
     </types>
+    <types>
+        <members>Member__c.Portal_Member_Access__c</members>
+        <name>SharingReason</name>
+    </types>
     <version>68.0</version>
 </Package>
