@@ -145,9 +145,10 @@ private class AdasheMemberOnboardingTest {
         AdasheMemberOnboardingController.testProvisionedUserId = testUser.Id;
         Test.startTest();
         AdasheMemberOnboardingController.RegistrationResult result =
-            AdasheMemberOnboardingController.registerMember(
+            registerAndAssertSuccess(
                 token, 'Portal', 'Member', 'SUCCESS@example.test',
-                'LongPassword!123', 'LongPassword!123'
+                'LongPassword!123', 'LongPassword!123',
+                'validInvitationCreatesAndLinksContactAndRedeemsToken'
             );
         Test.stopTest();
 
@@ -231,9 +232,10 @@ private class AdasheMemberOnboardingTest {
         AdasheMemberOnboardingController.testPortalProfileId = (String) standardProfile.Id;
         AdasheMemberOnboardingController.testProvisionedUserId = testUser.Id;
         AdasheMemberOnboardingController.RegistrationResult result =
-            AdasheMemberOnboardingController.registerMember(
+            registerAndAssertSuccess(
                 token, 'Updated', 'Contact', 'reuse@example.test',
-                'LongPassword!123', 'LongPassword!123'
+                'LongPassword!123', 'LongPassword!123',
+                'registrationReusesMatchingPortalContact'
             );
 
         Member__c updatedMember = [
@@ -306,6 +308,30 @@ private class AdasheMemberOnboardingTest {
             } catch (AuraHandledException expected) {
                 System.assert(true, 'Non-platform-admin invitation was rejected.');
             }
+        }
+    }
+
+    /**
+     * Keeps the production-facing AuraHandledException generic while surfacing
+     * the controller's captured root exception in Apex test output.
+     */
+    private static AdasheMemberOnboardingController.RegistrationResult registerAndAssertSuccess(
+        String token, String firstName, String lastName, String email,
+        String password, String confirmPassword, String testName
+    ) {
+        try {
+            return AdasheMemberOnboardingController.registerMember(
+                token, firstName, lastName, email, password, confirmPassword
+            );
+        } catch (Exception ex) {
+            String diagnostic = AdasheMemberOnboardingController.lastRegistrationError;
+            if (String.isBlank(diagnostic)) {
+                diagnostic = ex.getTypeName() + ': ' + ex.getMessage();
+            }
+            System.assert(false,
+                testName + ' failed inside registerMember. Root cause: ' + diagnostic
+            );
+            return null;
         }
     }
 }
