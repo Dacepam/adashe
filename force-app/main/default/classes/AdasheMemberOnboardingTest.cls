@@ -186,6 +186,72 @@ private class AdasheMemberOnboardingTest {
     }
 
     @IsTest
+    static void registrationReusesMatchingPortalContact() {
+        Account portalAccount = new Account(Name = 'Adashe Portal Reuse Test Account');
+        insert portalAccount;
+        Contact existingContact = new Contact(
+            AccountId = portalAccount.Id,
+            FirstName = 'Existing',
+            LastName = 'Contact',
+            Email = 'reuse@example.test'
+        );
+        insert existingContact;
+
+        Profile standardProfile = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
+        User testUser = new User(
+            ProfileId = standardProfile.Id,
+            Username = 'portal-reuse-' + String.valueOf(DateTime.now().getTime()) + '-' +
+                String.valueOf(Crypto.getRandomInteger()).replace('-', '') + '@example.test',
+            Email = 'portal.reuse@example.test',
+            LastName = 'Portal',
+            Alias = 'reuse',
+            TimeZoneSidKey = 'Africa/Lagos',
+            LocaleSidKey = 'en_US',
+            EmailEncodingKey = 'UTF-8',
+            LanguageLocaleKey = 'en_US'
+        );
+        insert testUser;
+
+        Member__c member = new Member__c(
+            Name = 'Contact Reuse Member',
+            Email__c = 'reuse@example.test'
+        );
+        insert member;
+        String token = AdasheMemberInvitationService.generateToken();
+        Member_Invitation__c invitation = new Member_Invitation__c(
+            Member__c = member.Id,
+            Email__c = 'reuse@example.test',
+            Token_Hash__c = AdasheMemberInvitationService.hashToken(token),
+            Expires_At__c = System.now().addDays(1),
+            Status__c = 'Pending'
+        );
+        insert invitation;
+
+        AdasheMemberOnboardingController.testPortalAccountId = (String) portalAccount.Id;
+        AdasheMemberOnboardingController.testPortalProfileId = (String) standardProfile.Id;
+        AdasheMemberOnboardingController.testProvisionedUserId = testUser.Id;
+        AdasheMemberOnboardingController.RegistrationResult result =
+            AdasheMemberOnboardingController.registerMember(
+                token, 'Updated', 'Contact', 'reuse@example.test',
+                'LongPassword!123', 'LongPassword!123'
+            );
+
+        Member__c updatedMember = [
+            SELECT Contact__c, User__c FROM Member__c WHERE Id = :member.Id
+        ];
+        Contact reusedContact = [
+            SELECT Id, FirstName, LastName, AccountId
+            FROM Contact WHERE Id = :existingContact.Id
+        ];
+        System.assertEquals(true, result.success);
+        System.assertEquals(existingContact.Id, updatedMember.Contact__c);
+        System.assertEquals(testUser.Id, updatedMember.User__c);
+        System.assertEquals(portalAccount.Id, reusedContact.AccountId);
+        System.assertEquals('Updated', reusedContact.FirstName);
+        System.assertEquals('Contact', reusedContact.LastName);
+    }
+
+    @IsTest
     static void invitationCannotBeRedeemedForDifferentEmail() {
         Member__c member = new Member__c(
             Name = 'Email Binding Member',
