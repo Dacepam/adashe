@@ -1,0 +1,72 @@
+<template>
+    <div class="site-shell">
+        <header class="site-header" data-f6-region="header">
+            <a class="brand" href="/s/" aria-label="Adashe home">
+                <span class="brand-mark" aria-hidden="true">A</span>
+                <span class="brand-copy">
+                    <span class="brand-name">ADASHE</span>
+                    <span class="brand-tagline">Together, we grow.</span>
+                </span>
+            </a>
+
+            <nav class="primary-nav" aria-label="Member navigation">
+                <a href="/s/" class="nav-link">Home</a>
+                <template lwc:if={isAuthenticated}>
+                    <a href="/s/my-savings" class="nav-link">My Savings</a>
+                    <a href="/s/contributions" class="nav-link">Contributions</a>
+                    <a href="/s/wallet" class="nav-link">Wallet</a>
+                </template>
+            </nav>
+
+            <template lwc:if={hasAdminAccess}>
+                <nav class="admin-nav" aria-label="Administrator navigation">
+                    <span class="nav-divider" aria-hidden="true"></span>
+                    <a href="/s/administration" class="nav-link admin-link">Administration</a>
+                    <a href="/s/admin-wallets" class="nav-link admin-link">Wallet oversight</a>
+                </nav>
+            </template>
+
+            <div class="account-area">
+                <template lwc:if={isGuest}>
+                    <a class="sign-in-link" href="/s/login">Sign in</a>
+                    <a class="join-button" href="/s/register">Join Adashe</a>
+                </template>
+                <template lwc:else>
+                    <button class="profile-button" type="button"
+                        aria-haspopup="true" aria-expanded={profileMenuExpanded}
+                        onclick={toggleProfileMenu}>
+                        <span class="profile-avatar" aria-hidden="true">P</span>
+                        <span>Profile</span>
+                        <span class="chevron" aria-hidden="true">⌄</span>
+                    </button>
+                    <template lwc:if={showProfileMenu}>
+                        <div class="profile-menu" role="menu">
+                            <a href="/secur/logout.jsp" role="menuitem" onclick={closeProfileMenu}>Sign out</a>
+                        </div>
+                    </template>
+                </template>
+            </div>
+        </header>
+
+        <div class="header-region">
+            <slot name="header"></slot>
+        </div>
+
+        <main class="page-content" data-f6-region="main">
+            <slot></slot>
+        </main>
+
+        <div class="footer-region">
+            <slot name="footer"></slot>
+        </div>
+
+        <footer class="site-footer" data-f6-region="footer">
+            <div class="footer-brand">
+                <span class="footer-mark">A</span>
+                <span>ADASHE</span>
+            </div>
+            <p>Building stronger communities through shared savings.</p>
+            <span class="footer-note">© Adashe. All rights reserved.</span>
+        </footer>
+    </div>
+</template>
