@@ -10,19 +10,13 @@
             </a>
 
             <nav class="primary-nav" aria-label="Member navigation">
-                <a href="/s/" class="nav-link">Home</a>
-                <template lwc:if={isAuthenticated}>
-                    <a href="/s/my-savings" class="nav-link">My Savings</a>
-                    <a href="/s/contributions" class="nav-link">Contributions</a>
-                    <a href="/s/wallet" class="nav-link">Wallet</a>
-                </template>
+                <slot name="memberNav"></slot>
             </nav>
 
             <template lwc:if={hasAdminAccess}>
                 <nav class="admin-nav" aria-label="Administrator navigation">
                     <span class="nav-divider" aria-hidden="true"></span>
-                    <a href="/s/administration" class="nav-link admin-link">Administration</a>
-                    <a href="/s/admin-wallets" class="nav-link admin-link">Wallet oversight</a>
+                    <slot name="adminNav"></slot>
                 </nav>
             </template>
 
@@ -47,10 +41,6 @@
                 </template>
             </div>
         </header>
-
-        <div class="header-region">
-            <slot name="header"></slot>
-        </div>
 
         <main class="page-content" data-f6-region="main">
             <slot></slot>
