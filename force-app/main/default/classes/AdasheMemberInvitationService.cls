@@ -57,16 +57,21 @@ public without sharing class AdasheMemberInvitationService {
 
         Portal_Onboarding_Settings__mdt settings =
             Portal_Onboarding_Settings__mdt.getInstance('Default');
-        if (settings == null || String.isBlank(settings.Portal_Network_Id__c) ||
-            !Pattern.matches('[0-9A-Za-z]{15}([0-9A-Za-z]{3})?', settings.Portal_Network_Id__c)) {
-            throw new AuraHandledException('Portal onboarding Network ID is not configured. Please contact the Adashe administrator.');
-        }
-        String registrationUrl = Network.getSelfRegUrl((Id) settings.Portal_Network_Id__c);
-        if (String.isBlank(registrationUrl)) {
-            throw new AuraHandledException('The Experience Cloud self-registration URL is not available for the configured site.');
+        if (settings == null || String.isBlank(settings.Portal_Base_URL__c)) {
+            throw new AuraHandledException('The published Adashe portal URL is not configured. Please contact the Adashe administrator.');
         }
 
-        String separator = registrationUrl.contains('?') ? '&' : '?';
+        String portalBaseUrl = settings.Portal_Base_URL__c.trim();
+        while (portalBaseUrl.endsWith('/')) {
+            portalBaseUrl = portalBaseUrl.substring(0, portalBaseUrl.length() - 1);
+        }
+        if (!portalBaseUrl.toLowerCase().startsWith('https://') ||
+            portalBaseUrl.contains('?') || portalBaseUrl.contains('#')) {
+            throw new AuraHandledException('The published Adashe portal URL must be a valid HTTPS site base URL.');
+        }
+
+        String registrationUrl = portalBaseUrl + '/SelfRegister';
+        String separator = '?';
         String messageBody =
             'Hello ' + member.Name + ',\n\n' +
             'You have been invited to activate your Adashe member portal access. ' +
