@@ -7,6 +7,10 @@
         <value xsi:nil="true"/>
     </values>
     <values>
+        <field>Portal_Base_URL__c</field>
+        <value>https://orgfarm-cec7435f36-dev-ed.develop.my.site.com/adashe</value>
+    </values>
+    <values>
         <field>Portal_Network_Id__c</field>
         <value xsi:nil="true"/>
     </values>
