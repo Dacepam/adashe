@@ -76,8 +76,7 @@ private class GmailApiEmailServiceTest {
             Email__c = 'queue.member@example.test',
             Token_Hash__c = AdasheMemberInvitationService.hashToken('test-token'),
             Expires_At__c = System.now().addDays(7),
-            Status__c = 'Pending',
-            Email_Delivery_Status__c = 'Queued'
+            Status__c = 'Pending'
         );
         insert invitation;
 
@@ -143,8 +142,7 @@ private class GmailApiEmailServiceTest {
             Email__c = 'revoked@example.test',
             Token_Hash__c = AdasheMemberInvitationService.hashToken('revoked-token'),
             Expires_At__c = System.now().addDays(7),
-            Status__c = 'Revoked',
-            Email_Delivery_Status__c = 'Queued'
+            Status__c = 'Revoked'
         );
         insert invitation;
 
@@ -159,7 +157,7 @@ private class GmailApiEmailServiceTest {
             SELECT Email_Delivery_Status__c, Gmail_Message_Id__c
             FROM Member_Invitation__c WHERE Id = :invitation.Id
         ];
-        System.assertEquals('Queued', unchanged.Email_Delivery_Status__c);
+        System.assertEquals(null, unchanged.Email_Delivery_Status__c);
         System.assertEquals(null, unchanged.Gmail_Message_Id__c);
     }
 }
