@@ -5,6 +5,7 @@ public without sharing class AdasheMemberInvitationService {
         @AuraEnabled public Id invitationId { get; set; }
         @AuraEnabled public String email { get; set; }
         @AuraEnabled public Datetime expiresAt { get; set; }
+        @AuraEnabled public String emailDeliveryStatus { get; set; }
     }
 
     @AuraEnabled
@@ -49,7 +50,8 @@ public without sharing class AdasheMemberInvitationService {
             Email__c = member.Email__c.trim().toLowerCase(),
             Token_Hash__c = hashToken(token),
             Expires_At__c = expiresAt,
-            Status__c = 'Pending'
+            Status__c = 'Pending',
+            Email_Delivery_Status__c = 'Queued'
         );
         insert invitation;
 
@@ -63,29 +65,27 @@ public without sharing class AdasheMemberInvitationService {
         if (String.isBlank(registrationUrl)) {
             throw new AuraHandledException('The Experience Cloud self-registration URL is not available for the configured site.');
         }
+
         String separator = registrationUrl.contains('?') ? '&' : '?';
-        Messaging.SingleEmailMessage message = new Messaging.SingleEmailMessage();
-        message.setToAddresses(new String[] { member.Email__c });
-        message.setSubject('Your Adashe member portal invitation');
-        message.setPlainTextBody(
+        String messageBody =
             'Hello ' + member.Name + ',\n\n' +
             'You have been invited to activate your Adashe member portal access. ' +
             'Use this secure, single-use link before ' + expiresAt.format() + ':\n\n' +
             registrationUrl + separator + 'code=' + EncodingUtil.urlEncode(token, 'UTF-8') +
-            '\n\nIf you did not expect this invitation, please contact your group administrator.'
-        );
-        Messaging.SendEmailResult[] results = Messaging.sendEmail(
-            new Messaging.SingleEmailMessage[] { message }, false
-        );
-        if (results.isEmpty() || !results[0].isSuccess()) {
-            String detail = results.isEmpty() ? 'No email result was returned.' : results[0].getErrors()[0].getMessage();
-            throw new AuraHandledException('The invitation could not be emailed: ' + detail);
-        }
+            '\n\nIf you did not expect this invitation, please contact your group administrator.';
+
+        System.enqueueJob(new GmailApiEmailQueueable(
+            invitation.Id,
+            invitation.Email__c,
+            'Your Adashe member portal invitation',
+            messageBody
+        ));
 
         InvitationResult result = new InvitationResult();
         result.invitationId = invitation.Id;
         result.email = invitation.Email__c;
         result.expiresAt = expiresAt;
+        result.emailDeliveryStatus = 'Queued';
         return result;
     }
 
