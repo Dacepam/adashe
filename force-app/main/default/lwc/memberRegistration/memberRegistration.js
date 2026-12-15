@@ -13,41 +13,75 @@ export default class MemberRegistration extends LightningElement {
     isComplete = false;
     errorMessage = '';
     successMessage = '';
+    validationRequest = 0;
 
     connectedCallback() {
         const params = new URLSearchParams(window.location.search);
         this.token = params.get('code') || '';
-        if (this.token) this.checkInvitation();
+        if (this.token) {
+            this.checkInvitation();
+        }
     }
 
     handleTokenChange(event) {
         this.token = event.target.value.trim();
         this.email = '';
         this.errorMessage = '';
-        if (this.token) this.checkInvitation();
+        if (this.token) {
+            this.checkInvitation();
+        }
     }
 
     async checkInvitation() {
+        const requestId = ++this.validationRequest;
         this.isLoading = true;
+        this.email = '';
+        this.errorMessage = '';
         try {
-            this.email = await validateInvitation({ token: this.token });
+            const invitedEmail = await validateInvitation({ token: this.token });
+            // Ignore an older response if the invitation code changed while it was loading.
+            if (requestId === this.validationRequest) {
+                this.email = invitedEmail || '';
+                if (!this.email) {
+                    this.errorMessage = 'The invitation is valid but has no email address. Please ask an administrator to issue a new invitation.';
+                }
+            }
         } catch (error) {
-            this.errorMessage = error?.body?.message || 'This invitation is invalid or has expired.';
+            if (requestId === this.validationRequest) {
+                this.email = '';
+                this.errorMessage = error?.body?.message || 'This invitation is invalid or has expired.';
+            }
         } finally {
-            this.isLoading = false;
+            if (requestId === this.validationRequest) {
+                this.isLoading = false;
+            }
         }
     }
+
     handleFirstNameChange(event) { this.firstName = event.target.value; }
     handleLastNameChange(event) { this.lastName = event.target.value; }
-    handleEmailChange(event) { this.email = event.target.value; }
     handlePasswordChange(event) { this.password = event.target.value; }
     handleConfirmPasswordChange(event) { this.confirmPassword = event.target.value; }
 
     async handleRegister() {
         this.errorMessage = '';
         this.successMessage = '';
+
+        // Never submit an empty email. Resolve it from the invitation token first.
+        if (!this.email) {
+            if (!this.token) {
+                this.errorMessage = 'Enter the invitation code from your email.';
+                return;
+            }
+            await this.checkInvitation();
+            if (!this.email) {
+                return;
+            }
+        }
+
         const inputs = [...this.template.querySelectorAll('lightning-input')];
         if (!inputs.every(input => input.reportValidity())) return;
+
         this.isLoading = true;
         try {
             const result = await registerMember({
