@@ -302,6 +302,63 @@ private class WalletLedgerServiceTest {
         );
     }
     @IsTest
+    static void rollsBackWalletDebitWhenContributionUpdateFails() {
+        Wallet__c wallet = getTestWallet();
+
+        WalletLedgerService.credit(
+            wallet.Id, 5000, 'Top-up',
+            'TEST-ATOMIC-CONTRIBUTION-FUNDING', 'Wallet funding'
+        );
+
+        Contribution__c contribution = [
+            SELECT Id, Status__c, Amount_Paid__c
+            FROM Contribution__c
+            LIMIT 1
+        ];
+
+        WalletContributionPaymentService.failContributionUpdateForTest = true;
+        Boolean failedAsExpected = false;
+
+        try {
+            WalletContributionPaymentService.payContribution(
+                contribution.Id, Date.today()
+            );
+        } catch (AuraHandledException expected) {
+            failedAsExpected = true;
+        } finally {
+            WalletContributionPaymentService.failContributionUpdateForTest = false;
+        }
+
+        System.assertEquals(
+            true,
+            failedAsExpected,
+            'The simulated post-debit failure should be surfaced.'
+        );
+
+        System.assertEquals(
+            5000,
+            WalletLedgerService.calculateBalance(wallet.Id),
+            'The wallet balance must be restored when contribution processing fails.'
+        );
+
+        System.assertEquals(
+            1,
+            [SELECT COUNT() FROM Ledger_Entry__c WHERE Wallet__c = :wallet.Id],
+            'Only the original funding entry should remain; the debit must be rolled back.'
+        );
+
+        contribution = [
+            SELECT Status__c, Amount_Paid__c, Paid_Date__c
+            FROM Contribution__c
+            WHERE Id = :contribution.Id
+        ];
+
+        System.assertEquals('Pending', contribution.Status__c);
+        System.assertEquals(0, contribution.Amount_Paid__c);
+        System.assertEquals(null, contribution.Paid_Date__c);
+    }
+
+    @IsTest
     static void testsWalletServiceEdgeCases() {
         Wallet__c wallet = getTestWallet();
 

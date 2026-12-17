@@ -3,6 +3,8 @@ public without sharing class AdasheMemberInvitationService {
 
     @TestVisible
     private static Boolean suppressEmailQueueableForTest = false;
+    @TestVisible
+    private static String testPortalBaseUrl;
 
 
     public class InvitationResult {
@@ -14,9 +16,20 @@ public without sharing class AdasheMemberInvitationService {
 
     @AuraEnabled
     public static InvitationResult inviteMember(Id memberId) {
-        if (!canManageInvitations()) {
+        if (!isPlatformAdmin()) {
             throw new AuraHandledException('You are not authorized to issue member invitations.');
         }
+        return issueInvitation(memberId);
+    }
+
+    // Server-side entry point for the group onboarding workflow.
+    // It is deliberately not AuraEnabled and independently enforces scope.
+    public static InvitationResult inviteMemberForGroup(Id memberId, Id groupId) {
+        requireGroupInvitationAccess(groupId, memberId);
+        return issueInvitation(memberId);
+    }
+
+    private static InvitationResult issueInvitation(Id memberId) {
         if (memberId == null) {
             throw new AuraHandledException('Select a member before issuing an invitation.');
         }
@@ -63,11 +76,13 @@ public without sharing class AdasheMemberInvitationService {
 
         Portal_Onboarding_Settings__mdt settings =
             Portal_Onboarding_Settings__mdt.getInstance('Default');
-        if (settings == null || String.isBlank(settings.Portal_Base_URL__c)) {
+        String portalBaseUrl = Test.isRunningTest() && !String.isBlank(testPortalBaseUrl)
+            ? testPortalBaseUrl : settings == null ? null : settings.Portal_Base_URL__c;
+        if (String.isBlank(portalBaseUrl)) {
             throw new AuraHandledException('The published Adashe portal URL is not configured. Please contact the Adashe administrator.');
         }
 
-        String portalBaseUrl = settings.Portal_Base_URL__c.trim();
+        portalBaseUrl = portalBaseUrl.trim();
         while (portalBaseUrl.endsWith('/')) {
             portalBaseUrl = portalBaseUrl.substring(0, portalBaseUrl.length() - 1);
         }
@@ -131,7 +146,7 @@ public without sharing class AdasheMemberInvitationService {
 
     @AuraEnabled
     public static void revokeInvitation(Id invitationId) {
-        if (!canManageInvitations()) {
+        if (!isPlatformAdmin()) {
             throw new AuraHandledException('You are not authorized to revoke member invitations.');
         }
         if (invitationId == null) {
@@ -151,9 +166,50 @@ public without sharing class AdasheMemberInvitationService {
         update invitation;
     }
 
-    private static Boolean canManageInvitations() {
-        return FeatureManagement.checkPermission('Adashe_Member_Onboarding') ||
-            FeatureManagement.checkPermission('Adashe_Platform_Admin');
+    private static Boolean isPlatformAdmin() {
+        return FeatureManagement.checkPermission('Adashe_Platform_Admin');
+    }
+
+    private static void requireGroupInvitationAccess(Id groupId, Id memberId) {
+        if (groupId == null || memberId == null) {
+            throw new AuraHandledException('A group and member are required for a group invitation.');
+        }
+
+        List<Savings_Group__c> groups = [
+            SELECT Id, OwnerId
+            FROM Savings_Group__c
+            WHERE Id = :groupId
+            WITH SYSTEM_MODE
+            LIMIT 1
+        ];
+
+        if (groups.isEmpty()) {
+            throw new AuraHandledException('The selected group is unavailable.');
+        }
+
+        Boolean authorized = isPlatformAdmin() ||
+            groups[0].OwnerId == UserInfo.getUserId();
+
+        if (!authorized) {
+            throw new AuraHandledException(
+                'You are not authorized to issue invitations for this group.'
+            );
+        }
+
+        List<Membership__c> memberships = [
+            SELECT Id
+            FROM Membership__c
+            WHERE Savings_Group__c = :groupId
+              AND Member__c = :memberId
+            WITH SYSTEM_MODE
+            LIMIT 1
+        ];
+
+        if (memberships.isEmpty()) {
+            throw new AuraHandledException(
+                'The member must belong to the selected group before an invitation can be issued.'
+            );
+        }
     }
 
     @TestVisible

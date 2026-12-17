@@ -93,15 +93,6 @@ private class WalletControllerTest {
             LIMIT 1
         ];
 
-        WalletLedgerService.postEntry(
-            wallet.Id,
-            'Credit',
-            'Top-up',
-            300,
-            'WALLET-CONTROLLER-COVERAGE-002',
-            'Admin wallet controller test credit'
-        );
-
         User platformAdmin = makeUser('platformadmin');
         PermissionSet adminPermission = [
             SELECT Id FROM PermissionSet WHERE Name = 'Adashe_Platform_Admin' LIMIT 1
@@ -109,6 +100,18 @@ private class WalletControllerTest {
         insert new PermissionSetAssignment(
             AssigneeId = platformAdmin.Id, PermissionSetId = adminPermission.Id
         );
+
+        // Keep setup-object DML above the business-record work in this test transaction.
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            WalletLedgerService.postEntry(
+                wallet.Id,
+                'Credit',
+                'Top-up',
+                300,
+                'WALLET-CONTROLLER-COVERAGE-002',
+                'Admin wallet controller test credit'
+            );
+        }
 
         Test.startTest();
         List<Wallet__c> wallets;
@@ -150,10 +153,13 @@ private class WalletControllerTest {
             new PermissionSetAssignment(AssigneeId = chairman.Id, PermissionSetId = dashboardAccess.Id)
         };
         Member__c privateMember = new Member__c(Name = 'Private Wallet Owner');
-        insert privateMember;
-        Wallet__c wallet = [SELECT Id FROM Wallet__c WHERE Member__c = :privateMember.Id LIMIT 1];
-        WalletLedgerService.postEntry(wallet.Id, 'Credit', 'Top-up', 50,
-            'CHAIRMAN-DENIAL-001', 'Chairman denial test');
+        Wallet__c wallet;
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            insert privateMember;
+            wallet = [SELECT Id FROM Wallet__c WHERE Member__c = :privateMember.Id LIMIT 1];
+            WalletLedgerService.postEntry(wallet.Id, 'Credit', 'Top-up', 50,
+                'CHAIRMAN-DENIAL-001', 'Chairman denial test');
+        }
 
         System.runAs(chairman) {
             System.assertEquals(null, WalletController.getMyWallet());

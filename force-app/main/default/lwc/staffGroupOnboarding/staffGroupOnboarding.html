@@ -1,0 +1,26 @@
+<template>
+    <lightning-card title="Staff Group Onboarding" icon-name="standard:groups">
+        <div class="slds-p-around_medium">
+            <template if:false={groupId}>
+                <lightning-input label="Group name" value={groupName} onchange={handleField} data-field="groupName" required></lightning-input>
+                <lightning-textarea label="Description" value={description} onchange={handleField} data-field="description"></lightning-textarea>
+                <lightning-combobox label="Group type" value={groupType} options={groupTypeOptions} onchange={handleField} data-field="groupType" required></lightning-combobox>
+                <lightning-input type="number" label="Contribution amount" min="0.01" step="0.01" value={contributionAmount} onchange={handleField} data-field="contributionAmount" required></lightning-input>
+                <lightning-combobox label="Contribution frequency" value={frequency} options={frequencyOptions} onchange={handleField} data-field="frequency" required></lightning-combobox>
+                <lightning-record-picker label="Group chairman" object-api-name="User" onchange={handleChairman} required></lightning-record-picker>
+                <lightning-button class="slds-m-top_medium" variant="brand" label="Create group" onclick={createGroup} disabled={isLoading}></lightning-button>
+            </template>
+            <template if:true={groupId}>
+                <p class="slds-m-bottom_small">Group created. Upload a CSV with First Name, Last Name and Email columns; Phone is optional. Up to 40 rows per import.</p>
+                <lightning-input type="file" label="Member CSV" accept=".csv,text/csv" onchange={handleFile}></lightning-input>
+                <template if:true={previewRows.length}>
+                    <lightning-datatable key-field="rowNumber" data={previewRows} columns={columns} hide-checkbox-column></lightning-datatable>
+                    <lightning-button class="slds-m-top_medium" variant="brand" label="Create memberships and queue invitations" onclick={importMembers} disabled={hasInvalidRows}></lightning-button>
+                </template>
+            </template>
+            <template if:true={isLoading}><lightning-spinner alternative-text="Processing onboarding"></lightning-spinner></template>
+            <template if:true={message}><p class="slds-m-top_medium" role="status">{message}</p></template>
+            <template if:true={errorMessage}><p class="slds-m-top_medium slds-text-color_error" role="alert">{errorMessage}</p></template>
+        </div>
+    </lightning-card>
+</template>

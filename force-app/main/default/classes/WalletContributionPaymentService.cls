@@ -1,5 +1,8 @@
 public with sharing class WalletContributionPaymentService {
 
+    @TestVisible
+    private static Boolean failContributionUpdateForTest = false;
+
     public static Ledger_Entry__c payContribution(
         Id contributionId,
         Date paymentDate
@@ -70,25 +73,42 @@ public with sharing class WalletContributionPaymentService {
 
         String reference = 'CONTRIB-' + String.valueOf(contribution.Id);
 
-        Ledger_Entry__c entry = WalletLedgerService.debit(
-            wallet.Id,
-            contribution.Amount_Due__c,
-            'Contribution',
-            reference,
-            'Wallet payment for contribution ' + contribution.Name
-        );
+        // The ledger debit and contribution status update must succeed or fail
+        // together. The savepoint also covers WalletLedgerService's wallet
+        // balance snapshot update.
+        Savepoint sp = Database.setSavepoint();
 
-        Date interestEnd =
-            contribution.Savings_Cycle__r.Interest_Period_End__c;
+        try {
+            Ledger_Entry__c entry = WalletLedgerService.debit(
+                wallet.Id,
+                contribution.Amount_Due__c,
+                'Contribution',
+                reference,
+                'Wallet payment for contribution ' + contribution.Name
+            );
 
-        contribution.Amount_Paid__c = contribution.Amount_Due__c;
-        contribution.Paid_Date__c = paymentDate;
-        contribution.Status__c = 'Paid';
-        contribution.Interest_Eligible__c =
-            interestEnd != null && paymentDate <= interestEnd;
+            // Deterministic failure injection for the rollback regression test.
+            if (Test.isRunningTest() && failContributionUpdateForTest) {
+                throw new AuraHandledException(
+                    'Simulated contribution update failure.'
+                );
+            }
 
-        Database.update(contribution, AccessLevel.SYSTEM_MODE);
+            Date interestEnd =
+                contribution.Savings_Cycle__r.Interest_Period_End__c;
 
-        return entry;
+            contribution.Amount_Paid__c = contribution.Amount_Due__c;
+            contribution.Paid_Date__c = paymentDate;
+            contribution.Status__c = 'Paid';
+            contribution.Interest_Eligible__c =
+                interestEnd != null && paymentDate <= interestEnd;
+
+            Database.update(contribution, AccessLevel.SYSTEM_MODE);
+
+            return entry;
+        } catch (Exception ex) {
+            Database.rollback(sp);
+            throw ex;
+        }
     }
 }

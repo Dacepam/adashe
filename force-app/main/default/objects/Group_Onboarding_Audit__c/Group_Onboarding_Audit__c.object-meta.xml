@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus><description>Immutable summary of a staff member import batch for operational traceability.</description>
+    <enableActivities>false</enableActivities><enableFeeds>false</enableFeeds><enableHistory>false</enableHistory>
+    <enableReports>true</enableReports><enableSearch>true</enableSearch><enableSharing>true</enableSharing>
+    <externalSharingModel>Private</externalSharingModel><label>Group Onboarding Audit</label>
+    <nameField><displayFormat>GOA-{000000}</displayFormat><label>Audit Number</label><type>AutoNumber</type></nameField>
+    <pluralLabel>Group Onboarding Audits</pluralLabel><sharingModel>Private</sharingModel>
+</CustomObject>

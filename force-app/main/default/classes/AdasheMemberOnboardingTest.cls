@@ -281,12 +281,6 @@ private class AdasheMemberOnboardingTest {
 
     @IsTest
     static void invitationIssuanceRequiresPlatformPermission() {
-        Member__c member = new Member__c(
-            Name = 'Invitation Test Member',
-            Email__c = 'invite@example.test'
-        );
-        insert member;
-
         Profile standardProfile = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
         User ordinaryUser = new User(
             ProfileId = standardProfile.Id,
@@ -301,12 +295,36 @@ private class AdasheMemberOnboardingTest {
             LanguageLocaleKey = 'en_US'
         );
         insert ordinaryUser;
+
+        PermissionSet onboardingPermissions = [
+            SELECT Id
+            FROM PermissionSet
+            WHERE Name = 'Adashe_Group_Onboarding'
+            LIMIT 1
+        ];
+        insert new PermissionSetAssignment(
+            AssigneeId = ordinaryUser.Id,
+            PermissionSetId = onboardingPermissions.Id
+        );
+
+        Member__c member = new Member__c(
+            Name = 'Invitation Test Member',
+            Email__c = 'invite@example.test'
+        );
+        System.runAs(new User(Id = UserInfo.getUserId())) { insert member; }
         System.runAs(ordinaryUser) {
             try {
                 AdasheMemberInvitationService.inviteMember(member.Id);
-                System.assert(false, 'A non-platform-admin must not issue invitations.');
+                System.assert(false, 'An onboarding user must not issue arbitrary invitations.');
             } catch (AuraHandledException expected) {
-                System.assert(true, 'Non-platform-admin invitation was rejected.');
+                System.assert(true, 'Direct invitation was rejected for an onboarding-only user.');
+            }
+
+            try {
+                AdasheMemberInvitationService.revokeInvitation(null);
+                System.assert(false, 'An onboarding user must not use the direct revocation endpoint.');
+            } catch (AuraHandledException expected) {
+                System.assert(true, 'Direct revocation was rejected for an onboarding-only user.');
             }
         }
     }
@@ -409,21 +427,31 @@ private class AdasheMemberOnboardingTest {
             EmailEncodingKey = 'UTF-8',
             LanguageLocaleKey = 'en_US'
         );
-        PermissionSet adminPermission = [
-            SELECT Id
+        List<PermissionSet> adminPermissions = [
+            SELECT Id, Name
             FROM PermissionSet
-            WHERE Name = 'Adashe_Admin'
-            LIMIT 1
+            WHERE Name IN ('Adashe_Admin', 'Adashe_Platform_Admin')
         ];
 
-        System.runAs(new User(Id = UserInfo.getUserId())) {
-            insert adminUser;
+        System.assertEquals(
+            2,
+            adminPermissions.size(),
+            'Both Adashe admin permission sets must exist.'
+        );
 
-            insert new PermissionSetAssignment(
+        insert adminUser;
+
+        List<PermissionSetAssignment> assignments =
+            new List<PermissionSetAssignment>();
+
+        for (PermissionSet permission : adminPermissions) {
+            assignments.add(new PermissionSetAssignment(
                 AssigneeId = adminUser.Id,
-                PermissionSetId = adminPermission.Id
-            );
+                PermissionSetId = permission.Id
+            ));
         }
+
+        insert assignments;
 
         return adminUser;
     }
@@ -431,25 +459,25 @@ private class AdasheMemberOnboardingTest {
     @IsTest
     static void invitationIssuanceCreatesInvitationAndQueuesEmail() {
         AdasheMemberInvitationService.suppressEmailQueueableForTest = true;
+        User adminUser = createInvitationAdmin();
 
         Member__c member = new Member__c(
             Name = 'Invitation Coverage Member',
             Email__c = 'coverage.invite@example.test'
         );
-        insert member;
-
         String oldToken = AdasheMemberInvitationService.generateToken();
 
         Member_Invitation__c oldInvitation = new Member_Invitation__c(
-            Member__c = member.Id,
             Email__c = 'coverage.invite@example.test',
             Token_Hash__c = AdasheMemberInvitationService.hashToken(oldToken),
             Expires_At__c = System.now().addDays(2),
             Status__c = 'Pending'
         );
-        insert oldInvitation;
-
-        User adminUser = createInvitationAdmin();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            insert member;
+            oldInvitation.Member__c = member.Id;
+            insert oldInvitation;
+        }
 
         AdasheMemberInvitationService.InvitationResult result;
 
@@ -484,12 +512,11 @@ private class AdasheMemberOnboardingTest {
 
     @IsTest
     static void invitationIssuanceRejectsMemberWithoutEmail() {
+        User adminUser = createInvitationAdmin();
         Member__c member = new Member__c(
             Name = 'Member Without Email'
         );
-        insert member;
-
-        User adminUser = createInvitationAdmin();
+        System.runAs(new User(Id = UserInfo.getUserId())) { insert member; }
 
         System.runAs(adminUser) {
             Boolean rejected = false;

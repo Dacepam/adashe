@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Savings_Group__c</fullName><label>Savings Group</label><referenceTo>Savings_Group__c</referenceTo><relationshipLabel>Onboarding Audits</relationshipLabel><relationshipName>Onboarding_Audits</relationshipName><deleteConstraint>Restrict</deleteConstraint><type>Lookup</type></CustomField>

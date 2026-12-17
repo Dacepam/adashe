@@ -55,8 +55,10 @@ public without sharing class WalletService {
             }
         }
 
+        // Trusted provisioning: every new Member receives exactly one wallet.
+        // Onboarding users are deliberately not granted Wallet__c create access.
         if (!walletsToInsert.isEmpty()) {
-            insert walletsToInsert;
+            insert as system walletsToInsert;
         }
     }
 

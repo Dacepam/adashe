@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>65.0</apiVersion>
+    <description>Staff creates a savings group, configures contribution terms, previews a member CSV, creates memberships and queues eligible member invitations.</description>
+    <interviewLabel>Staff Group Onboarding {!$Flow.CurrentDateTime}</interviewLabel>
+    <label>Staff Group Onboarding</label>
+    <processType>Flow</processType>
+    <screens>
+        <name>Group_Onboarding</name><label>Group and Member Onboarding</label><locationX>176</locationX><locationY>134</locationY>
+        <allowBack>false</allowBack><allowFinish>true</allowFinish><allowPause>false</allowPause>
+        <fields><name>StaffGroupOnboarding</name><fieldType>ComponentInstance</fieldType><isRequired>true</isRequired>
+            <extensionName>c:staffGroupOnboarding</extensionName>
+            <storeOutputAutomatically>true</storeOutputAutomatically>
+        </fields>
+        <showFooter>true</showFooter><showHeader>true</showHeader>
+    </screens>
+    <start><locationX>50</locationX><locationY>0</locationY><connector><targetReference>Group_Onboarding</targetReference></connector></start>
+    <status>Active</status>
+</Flow>
