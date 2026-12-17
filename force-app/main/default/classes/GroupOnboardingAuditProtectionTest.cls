@@ -1,8 +1,28 @@
 @IsTest
 private class GroupOnboardingAuditProtectionTest {
 
-    @IsTest
-    static void onboardingAuditRecordsCannotBeUpdatedOrDeleted() {
+    @TestSetup
+    static void createStaffUser() {
+        Profile standardProfile = [
+            SELECT Id
+            FROM Profile
+            WHERE UserType = 'Standard'
+            LIMIT 1
+        ];
+
+        User staff = new User(
+            Alias = 'audstaff',
+            Email = 'auditstaff@example.org',
+            EmailEncodingKey = 'UTF-8',
+            LastName = 'Audit Staff',
+            LanguageLocaleKey = 'en_US',
+            LocaleSidKey = 'en_US',
+            TimeZoneSidKey = 'Africa/Lagos',
+            Username = 'auditstaff' + System.currentTimeMillis() + '@example.org',
+            ProfileId = standardProfile.Id
+        );
+        insert staff;
+
         PermissionSet onboardingPermissions = [
             SELECT Id
             FROM PermissionSet
@@ -10,34 +30,39 @@ private class GroupOnboardingAuditProtectionTest {
             LIMIT 1
         ];
 
-        List<PermissionSetAssignment> assignments = [
+        insert new PermissionSetAssignment(
+            AssigneeId = staff.Id,
+            PermissionSetId = onboardingPermissions.Id
+        );
+    }
+
+    @IsTest
+    static void onboardingAuditRecordsCannotBeUpdatedOrDeleted() {
+        User staff = [
             SELECT Id
-            FROM PermissionSetAssignment
-            WHERE AssigneeId = :UserInfo.getUserId()
-              AND PermissionSetId = :onboardingPermissions.Id
+            FROM User
+            WHERE Alias = 'audstaff'
+              AND LastName = 'Audit Staff'
             LIMIT 1
         ];
 
-        if (assignments.isEmpty()) {
-            insert new PermissionSetAssignment(
-                AssigneeId = UserInfo.getUserId(),
-                PermissionSetId = onboardingPermissions.Id
+        Id groupId;
+
+        System.runAs(staff) {
+            groupId = StaffGroupOnboardingController.createGroup(
+                'Audit Protection Test Group',
+                'Created for audit immutability verification.',
+                'Fixed Savings',
+                100,
+                'Weekly',
+                staff.Id
             );
         }
-
-        Id groupId = StaffGroupOnboardingController.createGroup(
-            'Audit Protection Test Group',
-            'Created for audit immutability verification.',
-            'Fixed Savings',
-            100,
-            'Weekly',
-            UserInfo.getUserId()
-        );
 
         Group_Onboarding_Audit__c auditRecord = [
             SELECT Id
             FROM Group_Onboarding_Audit__c
-            WHERE CreatedById = :UserInfo.getUserId()
+            WHERE CreatedById = :staff.Id
             ORDER BY CreatedDate DESC
             LIMIT 1
         ];
@@ -66,8 +91,11 @@ private class GroupOnboardingAuditProtectionTest {
 
         System.assertEquals(
             1,
-            [SELECT COUNT() FROM Group_Onboarding_Audit__c
-             WHERE Id = :auditRecord.Id],
+            [
+                SELECT COUNT()
+                FROM Group_Onboarding_Audit__c
+                WHERE Id = :auditRecord.Id
+            ],
             'The original audit record must remain intact.'
         );
     }

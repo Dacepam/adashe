@@ -97,21 +97,22 @@ private class WalletControllerTest {
         PermissionSet adminPermission = [
             SELECT Id FROM PermissionSet WHERE Name = 'Adashe_Platform_Admin' LIMIT 1
         ];
-        insert new PermissionSetAssignment(
-            AssigneeId = platformAdmin.Id, PermissionSetId = adminPermission.Id
-        );
-
-        // Keep setup-object DML above the business-record work in this test transaction.
+        // Isolate setup-object DML from subsequent business-record DML.
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            WalletLedgerService.postEntry(
-                wallet.Id,
-                'Credit',
-                'Top-up',
-                300,
-                'WALLET-CONTROLLER-COVERAGE-002',
-                'Admin wallet controller test credit'
+            insert new PermissionSetAssignment(
+                AssigneeId = platformAdmin.Id,
+                PermissionSetId = adminPermission.Id
             );
         }
+
+        WalletLedgerService.postEntry(
+            wallet.Id,
+            'Credit',
+            'Top-up',
+            300,
+            'WALLET-CONTROLLER-COVERAGE-002',
+            'Admin wallet controller test credit'
+        );
 
         Test.startTest();
         List<Wallet__c> wallets;
@@ -148,18 +149,25 @@ private class WalletControllerTest {
         User chairman = makeUser('chairman');
         PermissionSet walletAccess = [SELECT Id FROM PermissionSet WHERE Name = 'Adashe_Wallet_User' LIMIT 1];
         PermissionSet dashboardAccess = [SELECT Id FROM PermissionSet WHERE Name = 'Adashe_Portal_Dashboard' LIMIT 1];
-        insert new List<PermissionSetAssignment>{
-            new PermissionSetAssignment(AssigneeId = chairman.Id, PermissionSetId = walletAccess.Id),
-            new PermissionSetAssignment(AssigneeId = chairman.Id, PermissionSetId = dashboardAccess.Id)
-        };
-        Member__c privateMember = new Member__c(Name = 'Private Wallet Owner');
-        Wallet__c wallet;
+        // Isolate permission assignments from business-record creation.
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            insert privateMember;
-            wallet = [SELECT Id FROM Wallet__c WHERE Member__c = :privateMember.Id LIMIT 1];
-            WalletLedgerService.postEntry(wallet.Id, 'Credit', 'Top-up', 50,
-                'CHAIRMAN-DENIAL-001', 'Chairman denial test');
+            insert new List<PermissionSetAssignment>{
+                new PermissionSetAssignment(AssigneeId = chairman.Id, PermissionSetId = walletAccess.Id),
+                new PermissionSetAssignment(AssigneeId = chairman.Id, PermissionSetId = dashboardAccess.Id)
+            };
         }
+
+        Member__c privateMember = new Member__c(Name = 'Private Wallet Owner');
+        insert privateMember;
+
+        Wallet__c wallet = [
+            SELECT Id FROM Wallet__c WHERE Member__c = :privateMember.Id LIMIT 1
+        ];
+
+        WalletLedgerService.postEntry(
+            wallet.Id, 'Credit', 'Top-up', 50,
+            'CHAIRMAN-DENIAL-001', 'Chairman denial test'
+        );
 
         System.runAs(chairman) {
             System.assertEquals(null, WalletController.getMyWallet());
