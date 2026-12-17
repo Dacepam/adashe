@@ -8,6 +8,7 @@ public without sharing class CycleCloseoutService {
                    Savings_Group__c, Savings_Group__r.Group_Type__c
             FROM Savings_Cycle__c WHERE Id = :cycleId LIMIT 1 FOR UPDATE
         ];
+        GroupOperationAuthorization.requireAdministrator(cycle.Savings_Group__c);
 
         if (cycle.Status__c == 'Closed' || cycle.Status__c == 'Paid Out') {
             return [SELECT Id, Savings_Cycle__c, Membership__c, Principal__c,

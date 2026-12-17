@@ -78,4 +78,19 @@ private class MemberContributionControllerTest {
         System.assertEquals(3000, rows[0].amountDue);
         System.assertEquals(1, rows.size(), 'A member must not see another member contribution in the same group.');
     }
+
+    @IsTest
+    static void duplicateMemberUserLinkFailsWithoutReturningOtherContributions() {
+        Member__c duplicateLink = new Member__c(
+            Name = 'Duplicate Authenticated Member',
+            User__c = UserInfo.getUserId()
+        );
+        Database.SaveResult result = Database.insert(duplicateLink, false);
+        System.assertEquals(false, result.isSuccess(), 'Duplicate user links must be rejected.');
+
+        List<MemberContributionController.ContributionRow> rows =
+            MemberContributionController.getMyContributions();
+        System.assertEquals(1, rows.size(), 'A rejected duplicate link must not broaden contribution results.');
+        System.assertEquals(3000, rows[0].amountDue);
+    }
 }

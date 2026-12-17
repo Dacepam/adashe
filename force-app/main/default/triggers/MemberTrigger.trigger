@@ -1,4 +1,10 @@
-trigger MemberTrigger on Member__c (after insert, after update, after undelete) {
+trigger MemberTrigger on Member__c (before insert, before update, after insert, after update, after undelete) {
+    if (Trigger.isBefore) {
+        MemberUserLinkGuard.validateUniqueUserLinks(Trigger.new);
+    }
+    if (Trigger.isUndelete) {
+        MemberUserLinkGuard.validateUniqueUserLinks(Trigger.new);
+    }
     Set<Id> memberIds = new Set<Id>();
     if (Trigger.isInsert || Trigger.isUndelete) {
         for (Member__c m : Trigger.new) memberIds.add(m.Id);

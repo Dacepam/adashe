@@ -4,18 +4,18 @@
     <protected>false</protected>
     <values>
         <field>Portal_Account_Id__c</field>
-        <value xsi:nil="true"/>
+        <value xsi:type="xsd:string">001fj00002Q3H7ZAAV</value>
     </values>
     <values>
         <field>Portal_Base_URL__c</field>
-        <value>https://orgfarm-cec7435f36-dev-ed.develop.my.site.com/adashe</value>
+        <value xsi:type="xsd:string">https://orgfarm-cec7435f36-dev-ed.develop.my.site.com/adashe</value>
     </values>
     <values>
         <field>Portal_Network_Id__c</field>
-        <value xsi:nil="true"/>
+        <value xsi:type="xsd:string">0DBfj000005aTTdGAM</value>
     </values>
     <values>
         <field>Portal_Profile_Id__c</field>
-        <value xsi:nil="true"/>
+        <value xsi:type="xsd:string">00efj00000J9UITAA3</value>
     </values>
 </CustomMetadata>

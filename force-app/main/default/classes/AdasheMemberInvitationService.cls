@@ -1,6 +1,10 @@
 public without sharing class AdasheMemberInvitationService {
     private static final Integer INVITATION_VALIDITY_DAYS = 7;
 
+    @TestVisible
+    private static Boolean suppressEmailQueueableForTest = false;
+
+
     public class InvitationResult {
         @AuraEnabled public Id invitationId { get; set; }
         @AuraEnabled public String email { get; set; }
@@ -10,8 +14,8 @@ public without sharing class AdasheMemberInvitationService {
 
     @AuraEnabled
     public static InvitationResult inviteMember(Id memberId) {
-        if (!FeatureManagement.checkPermission('Adashe_Platform_Admin')) {
-            throw new AuraHandledException('Only an Adashe platform administrator can issue member invitations.');
+        if (!canManageInvitations()) {
+            throw new AuraHandledException('You are not authorized to issue member invitations.');
         }
         if (memberId == null) {
             throw new AuraHandledException('Select a member before issuing an invitation.');
@@ -21,6 +25,7 @@ public without sharing class AdasheMemberInvitationService {
             SELECT Id, Name, Email__c, User__c
             FROM Member__c
             WHERE Id = :memberId
+            WITH SYSTEM_MODE
             LIMIT 1
             FOR UPDATE
         ];
@@ -35,13 +40,14 @@ public without sharing class AdasheMemberInvitationService {
             SELECT Id
             FROM Member_Invitation__c
             WHERE Member__c = :member.Id AND Status__c = 'Pending'
+            WITH SYSTEM_MODE
             LIMIT 20
             FOR UPDATE
         ];
         for (Member_Invitation__c oldInvite : pending) {
             oldInvite.Status__c = 'Revoked';
         }
-        if (!pending.isEmpty()) update pending;
+        if (!pending.isEmpty()) update as system pending;
 
         String token = generateToken();
         Datetime expiresAt = System.now().addDays(INVITATION_VALIDITY_DAYS);
@@ -53,7 +59,7 @@ public without sharing class AdasheMemberInvitationService {
             Status__c = 'Pending',
             Email_Delivery_Status__c = 'Queued'
         );
-        insert invitation;
+        insert as system invitation;
 
         Portal_Onboarding_Settings__mdt settings =
             Portal_Onboarding_Settings__mdt.getInstance('Default');
@@ -70,7 +76,7 @@ public without sharing class AdasheMemberInvitationService {
             throw new AuraHandledException('The published Adashe portal URL must be a valid HTTPS site base URL.');
         }
 
-        String registrationUrl = portalBaseUrl + '/SelfRegister';
+        String registrationUrl = buildRegistrationUrl(portalBaseUrl);
         String separator = '?';
         String messageBody =
             'Hello ' + member.Name + ',\n\n' +
@@ -79,12 +85,14 @@ public without sharing class AdasheMemberInvitationService {
             registrationUrl + separator + 'code=' + EncodingUtil.urlEncode(token, 'UTF-8') +
             '\n\nIf you did not expect this invitation, please contact your group administrator.';
 
-        System.enqueueJob(new GmailApiEmailQueueable(
-            invitation.Id,
-            invitation.Email__c,
-            'Your Adashe member portal invitation',
-            messageBody
-        ));
+        if (!suppressEmailQueueableForTest) {
+            System.enqueueJob(new GmailApiEmailQueueable(
+                invitation.Id,
+                invitation.Email__c,
+                'Your Adashe member portal invitation',
+                messageBody
+            ));
+        }
 
         InvitationResult result = new InvitationResult();
         result.invitationId = invitation.Id;
@@ -94,10 +102,37 @@ public without sharing class AdasheMemberInvitationService {
         return result;
     }
 
+    @TestVisible
+    public static String buildRegistrationUrl(String portalBaseUrl) {
+        if (String.isBlank(portalBaseUrl)) {
+            throw new AuraHandledException(
+                'The published Adashe portal URL must be configured.'
+            );
+        }
+
+        String normalizedUrl = portalBaseUrl.trim();
+
+        while (normalizedUrl.endsWith('/')) {
+            normalizedUrl = normalizedUrl.substring(
+                0, normalizedUrl.length() - 1
+            );
+        }
+
+        if (!normalizedUrl.toLowerCase().startsWith('https://') ||
+            normalizedUrl.contains('?') ||
+            normalizedUrl.contains('#')) {
+            throw new AuraHandledException(
+                'The published Adashe portal URL must be a valid HTTPS site base URL.'
+            );
+        }
+
+        return normalizedUrl + '/SelfRegister';
+    }
+
     @AuraEnabled
     public static void revokeInvitation(Id invitationId) {
-        if (!FeatureManagement.checkPermission('Adashe_Platform_Admin')) {
-            throw new AuraHandledException('Only an Adashe platform administrator can revoke invitations.');
+        if (!canManageInvitations()) {
+            throw new AuraHandledException('You are not authorized to revoke member invitations.');
         }
         if (invitationId == null) {
             throw new AuraHandledException('An invitation ID is required.');
@@ -114,6 +149,11 @@ public without sharing class AdasheMemberInvitationService {
         }
         invitation.Status__c = 'Revoked';
         update invitation;
+    }
+
+    private static Boolean canManageInvitations() {
+        return FeatureManagement.checkPermission('Adashe_Member_Onboarding') ||
+            FeatureManagement.checkPermission('Adashe_Platform_Admin');
     }
 
     @TestVisible

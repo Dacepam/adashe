@@ -93,6 +93,20 @@ private class CycleOperationsAuthorizationTest {
     static void ordinaryMemberIsDeniedAdministrativeCycleActions() {
         User memberUser = makeUser('member');
         Id cycleId = ownerCycleId();
+        Savings_Cycle__c cycle = [SELECT Savings_Group__c FROM Savings_Cycle__c WHERE Id = :cycleId];
+        Member__c payoutMember = new Member__c(Name = 'Authorization payout member');
+        insert payoutMember;
+        Membership__c payoutMembership = new Membership__c(
+            Member__c = payoutMember.Id, Savings_Group__c = cycle.Savings_Group__c,
+            Status__c = 'Active', Join_Date__c = Date.today()
+        );
+        insert payoutMembership;
+        Payout__c payout = new Payout__c(
+            Savings_Cycle__c = cycleId, Membership__c = payoutMembership.Id,
+            Principal__c = 1, Interest__c = 0, Total__c = 1,
+            Status__c = 'Pending', Payout_Key__c = String.valueOf(cycleId) + ':SECURITY'
+        );
+        insert payout;
         Integer denials = 0;
 
         System.runAs(memberUser) {
@@ -106,9 +120,19 @@ private class CycleOperationsAuthorizationTest {
             } catch (Exception e) {
                 denials++;
             }
+            try {
+                CycleCloseoutService.closeCycle(cycleId);
+            } catch (Exception e) {
+                denials++;
+            }
+            try {
+                PayoutSettlementService.settle(payout.Id);
+            } catch (Exception e) {
+                denials++;
+            }
         }
-        System.assertEquals(2, denials,
-            'A user who is neither the group admin nor a platform admin must be denied both operations.');
+        System.assertEquals(4, denials,
+            'A user who is neither the group admin nor a platform admin must be denied controller and direct service operations.');
     }
 
     @IsTest
@@ -146,5 +170,29 @@ private class CycleOperationsAuthorizationTest {
         }
         System.assertEquals(platformContext.cycleId, summary.cycleId,
             'A user with the platform-admin custom permission must retain cross-group oversight.');
+    }
+
+    @IsTest
+    static void assignedChairmanCannotChangeActivatedCycleFinancialTerms() {
+        User chairman = [SELECT Id FROM User WHERE LastName = 'Authorization owneradmin' LIMIT 1];
+        Savings_Cycle__c cycle = [
+            SELECT Id, Interest_Rate__c FROM Savings_Cycle__c
+            WHERE Name = 'Authorization Owner Cycle' LIMIT 1
+        ];
+        cycle.Interest_Rate__c = 12;
+
+        Boolean rejected = false;
+        System.runAs(chairman) {
+            try {
+                update cycle;
+            } catch (DmlException expected) {
+                rejected = true;
+            }
+            System.assertEquals(cycle.Id,
+                CycleOperationsController.getCycleSummary(cycle.Id).cycleId,
+                'An authorized chairman operation should remain available.');
+        }
+        System.assertEquals(true, rejected,
+            'An assigned chairman must not change locked financial terms.');
     }
 }

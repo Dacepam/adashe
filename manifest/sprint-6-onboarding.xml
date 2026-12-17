@@ -17,7 +17,11 @@
     </types>
     <types>
         <members>Member_Invitation__c.Email__c</members>
+        <members>Member_Invitation__c.Email_Delivery_Error__c</members>
+        <members>Member_Invitation__c.Email_Delivery_Status__c</members>
+        <members>Member_Invitation__c.Email_Sent_At__c</members>
         <members>Member_Invitation__c.Expires_At__c</members>
+        <members>Member_Invitation__c.Gmail_Message_Id__c</members>
         <members>Member_Invitation__c.Member__c</members>
         <members>Member_Invitation__c.Redeemed_At__c</members>
         <members>Member_Invitation__c.Redeemed_User__c</members>

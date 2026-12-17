@@ -45,12 +45,12 @@ public without sharing class AdasheMemberOnboardingController {
             // Keep the lock order consistent with invitation issuance: Member, then Invitation.
             Member__c member = [
                 SELECT Id, Name, Email__c, User__c, Contact__c
-                FROM Member__c WHERE Id = :invitation.Member__c LIMIT 1 FOR UPDATE
+                FROM Member__c WHERE Id = :invitation.Member__c WITH SYSTEM_MODE LIMIT 1 FOR UPDATE
             ];
             invitation = [
                 SELECT Id, Member__c, Email__c, Token_Hash__c, Expires_At__c,
                        Status__c, Redeemed_User__c, Redeemed_At__c
-                FROM Member_Invitation__c WHERE Id = :invitation.Id LIMIT 1 FOR UPDATE
+                FROM Member_Invitation__c WHERE Id = :invitation.Id WITH SYSTEM_MODE LIMIT 1 FOR UPDATE
             ];
 
             if (invitation.Status__c != 'Pending' || invitation.Expires_At__c <= System.now()) {
@@ -82,7 +82,7 @@ public without sharing class AdasheMemberOnboardingController {
             Id accountId = (Id) portalAccountId;
             Id profileId = (Id) portalProfileId;
             Account portalAccount = [
-                SELECT Id, Owner.UserRoleId FROM Account WHERE Id = :accountId LIMIT 1
+                SELECT Id, Owner.UserRoleId FROM Account WHERE Id = :accountId WITH SYSTEM_MODE LIMIT 1
             ];
             if (!Test.isRunningTest() && portalAccount.Owner.UserRoleId == null) {
                 throw new AuraHandledException('The portal Account owner must be assigned a Salesforce role before member registration can proceed.');
@@ -90,7 +90,7 @@ public without sharing class AdasheMemberOnboardingController {
 
             if (!Test.isRunningTest() || testProvisionedUserId == null) {
                 Profile selectedProfile = [
-                    SELECT Id, UserType FROM Profile WHERE Id = :profileId LIMIT 1
+                    SELECT Id, UserType FROM Profile WHERE Id = :profileId WITH SYSTEM_MODE LIMIT 1
                 ];
                 if (selectedProfile.UserType == 'Standard') {
                     throw new AuraHandledException('The configured Profile is an internal Salesforce profile. Select an external-user Profile enabled for the Adashe site.');
@@ -165,7 +165,7 @@ public without sharing class AdasheMemberOnboardingController {
         if (member.Contact__c != null) {
             List<Contact> linkedContacts = [
                 SELECT Id, AccountId, Email, FirstName, LastName
-                FROM Contact WHERE Id = :member.Contact__c LIMIT 1
+                FROM Contact WHERE Id = :member.Contact__c WITH SYSTEM_MODE LIMIT 1
             ];
             if (linkedContacts.isEmpty()) {
                 throw new AuraHandledException('The Contact linked to this Adashe member no longer exists.');
@@ -178,7 +178,7 @@ public without sharing class AdasheMemberOnboardingController {
         } else {
             List<Contact> matches = [
                 SELECT Id, AccountId, Email, FirstName, LastName
-                FROM Contact WHERE AccountId = :accountId AND Email = :normalizedEmail LIMIT 2
+                FROM Contact WHERE AccountId = :accountId AND Email = :normalizedEmail WITH SYSTEM_MODE LIMIT 2
             ];
             if (matches.size() > 1) {
                 throw new AuraHandledException('More than one portal Contact uses this email. Ask an administrator to resolve the duplicate.');
@@ -202,7 +202,7 @@ public without sharing class AdasheMemberOnboardingController {
         }
 
         List<User> existingUsers = [
-            SELECT Id FROM User WHERE ContactId = :memberContact.Id LIMIT 1
+            SELECT Id FROM User WHERE ContactId = :memberContact.Id WITH SYSTEM_MODE LIMIT 1
         ];
         if (!existingUsers.isEmpty()) {
             throw new AuraHandledException('This Contact is already associated with a Salesforce login.');
@@ -223,7 +223,7 @@ public without sharing class AdasheMemberOnboardingController {
         String hashValue = AdasheMemberInvitationService.hashToken(token);
         List<Member_Invitation__c> matches = [
             SELECT Id, Member__c, Email__c, Token_Hash__c, Expires_At__c, Status__c
-            FROM Member_Invitation__c WHERE Token_Hash__c = :hashValue LIMIT 1
+            FROM Member_Invitation__c WHERE Token_Hash__c = :hashValue WITH SYSTEM_MODE LIMIT 1
         ];
         if (matches.isEmpty()) {
             throw new AuraHandledException('This invitation is invalid or has expired.');

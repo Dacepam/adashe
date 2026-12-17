@@ -334,4 +334,208 @@ private class AdasheMemberOnboardingTest {
             return null;
         }
     }
+
+    @IsTest
+    static void registrationUrlUsesConfiguredPublicPortalPath() {
+        String url = AdasheMemberInvitationService.buildRegistrationUrl(
+            'https://orgfarm-cec7435f36-dev-ed.develop.my.site.com/adashe'
+        );
+
+        System.assertEquals(
+            'https://orgfarm-cec7435f36-dev-ed.develop.my.site.com/adashe/SelfRegister',
+            url
+        );
+    }
+
+    @IsTest
+    static void registrationUrlRemovesTrailingSlashes() {
+        String url = AdasheMemberInvitationService.buildRegistrationUrl(
+            'https://example.my.site.com/adashe///'
+        );
+
+        System.assertEquals(
+            'https://example.my.site.com/adashe/SelfRegister',
+            url
+        );
+    }
+
+    @IsTest
+    static void registrationUrlRejectsMissingOrInsecureBaseUrl() {
+        Boolean blankRejected = false;
+        try {
+            AdasheMemberInvitationService.buildRegistrationUrl(null);
+        } catch (AuraHandledException expected) {
+            blankRejected = true;
+        }
+        System.assertEquals(true, blankRejected);
+
+        Boolean insecureRejected = false;
+        try {
+            AdasheMemberInvitationService.buildRegistrationUrl(
+                'http://example.my.site.com/adashe'
+            );
+        } catch (AuraHandledException expected) {
+            insecureRejected = true;
+        }
+        System.assertEquals(true, insecureRejected);
+    }
+
+
+    private class InvitationGmailSuccessMock implements HttpCalloutMock {
+        public HTTPResponse respond(HTTPRequest request) {
+            HttpResponse response = new HttpResponse();
+            response.setStatusCode(200);
+            response.setBody(
+                '{"id":"invitation-test-message","threadId":"invitation-test-thread"}'
+            );
+            return response;
+        }
+    }
+
+    private static User createInvitationAdmin() {
+        Profile standardProfile = [
+            SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1
+        ];
+
+        User adminUser = new User(
+            ProfileId = standardProfile.Id,
+            Username = 'invitation-admin-' +
+                String.valueOf(DateTime.now().getTime()) + '@example.test',
+            Email = 'invitation-admin@example.test',
+            LastName = 'InvitationAdmin',
+            Alias = 'invadmin',
+            TimeZoneSidKey = 'Africa/Lagos',
+            LocaleSidKey = 'en_US',
+            EmailEncodingKey = 'UTF-8',
+            LanguageLocaleKey = 'en_US'
+        );
+        PermissionSet adminPermission = [
+            SELECT Id
+            FROM PermissionSet
+            WHERE Name = 'Adashe_Admin'
+            LIMIT 1
+        ];
+
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            insert adminUser;
+
+            insert new PermissionSetAssignment(
+                AssigneeId = adminUser.Id,
+                PermissionSetId = adminPermission.Id
+            );
+        }
+
+        return adminUser;
+    }
+
+    @IsTest
+    static void invitationIssuanceCreatesInvitationAndQueuesEmail() {
+        AdasheMemberInvitationService.suppressEmailQueueableForTest = true;
+
+        Member__c member = new Member__c(
+            Name = 'Invitation Coverage Member',
+            Email__c = 'coverage.invite@example.test'
+        );
+        insert member;
+
+        String oldToken = AdasheMemberInvitationService.generateToken();
+
+        Member_Invitation__c oldInvitation = new Member_Invitation__c(
+            Member__c = member.Id,
+            Email__c = 'coverage.invite@example.test',
+            Token_Hash__c = AdasheMemberInvitationService.hashToken(oldToken),
+            Expires_At__c = System.now().addDays(2),
+            Status__c = 'Pending'
+        );
+        insert oldInvitation;
+
+        User adminUser = createInvitationAdmin();
+
+        AdasheMemberInvitationService.InvitationResult result;
+
+        System.runAs(adminUser) {
+            result = AdasheMemberInvitationService.inviteMember(member.Id);
+
+            System.assertNotEquals(null, result.invitationId);
+            System.assertEquals(
+                'coverage.invite@example.test',
+                result.email
+            );
+            System.assertNotEquals(null, result.expiresAt);
+            System.assertEquals('Queued', result.emailDeliveryStatus);
+        }
+
+        Member_Invitation__c oldAfter = [
+            SELECT Status__c
+            FROM Member_Invitation__c
+            WHERE Id = :oldInvitation.Id
+        ];
+        System.assertEquals('Revoked', oldAfter.Status__c);
+
+        Member_Invitation__c newAfter = [
+            SELECT Status__c, Email_Delivery_Status__c
+            FROM Member_Invitation__c
+            WHERE Id = :result.invitationId
+        ];
+
+        System.assertEquals('Pending', newAfter.Status__c);
+        System.assertEquals('Queued', newAfter.Email_Delivery_Status__c);
+    }
+
+    @IsTest
+    static void invitationIssuanceRejectsMemberWithoutEmail() {
+        Member__c member = new Member__c(
+            Name = 'Member Without Email'
+        );
+        insert member;
+
+        User adminUser = createInvitationAdmin();
+
+        System.runAs(adminUser) {
+            Boolean rejected = false;
+
+            try {
+                AdasheMemberInvitationService.inviteMember(member.Id);
+            } catch (AuraHandledException expected) {
+                rejected = true;
+            }
+
+            System.assertEquals(true, rejected);
+        }
+    }
+
+    @IsTest
+    static void invitationIssuanceRejectsNullMemberId() {
+        User adminUser = createInvitationAdmin();
+
+        System.runAs(adminUser) {
+            Boolean rejected = false;
+
+            try {
+                AdasheMemberInvitationService.inviteMember(null);
+            } catch (AuraHandledException expected) {
+                rejected = true;
+            }
+
+            System.assertEquals(true, rejected);
+        }
+    }
+
+    @IsTest
+    static void revocationRejectsNullInvitationId() {
+        User adminUser = createInvitationAdmin();
+
+        System.runAs(adminUser) {
+            Boolean rejected = false;
+
+            try {
+                AdasheMemberInvitationService.revokeInvitation(null);
+            } catch (AuraHandledException expected) {
+                rejected = true;
+            }
+
+            System.assertEquals(true, rejected);
+        }
+    }
+
 }
