@@ -1,9 +1,19 @@
 trigger MembershipTrigger on Membership__c (
+    before insert,
+    before update,
     after insert,
     after update,
     after delete,
     after undelete
 ) {
+    if (Trigger.isBefore) {
+        MembershipActivationHandler.stampActivation(Trigger.new,
+            Trigger.isUpdate ? Trigger.oldMap : null);
+    }
+    if (Trigger.isAfter && (Trigger.isInsert || Trigger.isUpdate)) {
+        MembershipActivationHandler.scheduleActivated(Trigger.new,
+            Trigger.isUpdate ? Trigger.oldMap : null);
+    }
     Set<Id> affectedGroupIds = new Set<Id>();
 
     if (Trigger.isInsert || Trigger.isUndelete) {

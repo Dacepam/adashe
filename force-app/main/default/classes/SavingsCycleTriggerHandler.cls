@@ -12,15 +12,32 @@ public without sharing class SavingsCycleTriggerHandler {
             || oldCycle.Interest_Type__c != newCycle.Interest_Type__c
             || oldCycle.Start_Date__c != newCycle.Start_Date__c
             || oldCycle.End_Date__c != newCycle.End_Date__c
-            || oldCycle.Interest_Period_End__c != newCycle.Interest_Period_End__c;
+            || oldCycle.Interest_Period_End__c != newCycle.Interest_Period_End__c
+            || oldCycle.Compounding_Periods__c != newCycle.Compounding_Periods__c;
     }
 
     public static void beforeUpdate(
         List<Savings_Cycle__c> newCycles,
         Map<Id, Savings_Cycle__c> oldMap
     ) {
+        List<Savings_Cycle__c> activating = new List<Savings_Cycle__c>();
+        for (Savings_Cycle__c cycle : newCycles) {
+            if (oldMap.get(cycle.Id).Status__c == 'Draft' && cycle.Status__c == 'Active'
+                && activationInProgress) activating.add(cycle);
+        }
+        if (!activating.isEmpty()) CycleTermsService.capture(activating);
         for (Savings_Cycle__c cycle : newCycles) {
             Savings_Cycle__c oldCycle = oldMap.get(cycle.Id);
+
+            Boolean activatingNow = oldCycle.Status__c == 'Draft'
+                && cycle.Status__c == 'Active' && activationInProgress;
+            if (!activatingNow && (CycleTermsService.snapshotsChanged(oldCycle, cycle)
+                || oldCycle.Terms_Locked__c != cycle.Terms_Locked__c)) {
+                cycle.addError('Cycle term snapshots and lock state cannot be changed directly.');
+            }
+            if (oldCycle.Status__c != 'Draft' && oldCycle.Savings_Group__c != cycle.Savings_Group__c) {
+                cycle.addError('The group of a cycle cannot be changed after activation.');
+            }
 
             if (cycle.Status__c != oldCycle.Status__c) {
                 Boolean validTransition =
@@ -69,32 +86,7 @@ public without sharing class SavingsCycleTriggerHandler {
                 }
 
                 if (oldCycle.Status__c == 'Active') {
-                    Boolean onlyInterestEndChanged =
-                        oldCycle.Interest_Period_End__c != cycle.Interest_Period_End__c
-                        && oldCycle.Interest_Rate__c == cycle.Interest_Rate__c
-                        && oldCycle.Interest_Type__c == cycle.Interest_Type__c
-                        && oldCycle.Start_Date__c == cycle.Start_Date__c
-                        && oldCycle.End_Date__c == cycle.End_Date__c;
-
-                    if (!onlyInterestEndChanged) {
-                        cycle.addError(
-                            'After activation, only the interest period end date may be extended.'
-                        );
-                    } else {
-                        if (cycle.Interest_Period_End__c == null
-                            || oldCycle.Interest_Period_End__c == null
-                            || cycle.Interest_Period_End__c <= oldCycle.Interest_Period_End__c) {
-                            cycle.Interest_Period_End__c.addError(
-                                'The new interest period end date must be later than the current date.'
-                            );
-                        }
-
-                        if (cycle.Interest_Period_End__c > cycle.End_Date__c) {
-                            cycle.Interest_Period_End__c.addError(
-                                'Interest Period End Date cannot be later than Savings End Date.'
-                            );
-                        }
-                    }
+                    cycle.addError('Cycle terms cannot change while the cycle is Active.');
                 } else if (oldCycle.Status__c != 'Draft') {
                     cycle.addError(
                         'Cycle terms cannot be changed after the cycle is closed or paid out.'
@@ -125,6 +117,10 @@ public without sharing class SavingsCycleTriggerHandler {
             if (oldCycle.Interest_Type__c != cycle.Interest_Type__c) {
                 logs.add(makeLog(cycle.Id, 'Interest_Type__c',
                     oldCycle.Interest_Type__c, cycle.Interest_Type__c, reason));
+            }
+            if (oldCycle.Compounding_Periods__c != cycle.Compounding_Periods__c) {
+                logs.add(makeLog(cycle.Id, 'Compounding_Periods__c',
+                    oldCycle.Compounding_Periods__c, cycle.Compounding_Periods__c, reason));
             }
 
             if (oldCycle.Start_Date__c != cycle.Start_Date__c) {

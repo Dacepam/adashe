@@ -26,50 +26,18 @@ private static Savings_Cycle__c makeCycle(String status) {
 }
 
 @IsTest
-static void validInterestPeriodExtensionCreatesAuditLog() {
+static void activeInterestPeriodExtensionIsRejected() {
     Savings_Cycle__c cycle = makeCycle('Active');
-    Date oldEnd = cycle.Interest_Period_End__c;
-    Date newEnd = oldEnd.addDays(15);
-
-    Test.startTest();
-    InterestPeriodExtensionService.extendInterestPeriod(
-        cycle.Id,
-        newEnd,
-        'Additional time for contributions'
-    );
-    Test.stopTest();
-
-    Savings_Cycle__c updatedCycle = [
-        SELECT Interest_Period_End__c, Change_Reason__c
-        FROM Savings_Cycle__c
-        WHERE Id = :cycle.Id
-    ];
-
-    System.assertEquals(newEnd, updatedCycle.Interest_Period_End__c);
-    System.assertEquals(null, updatedCycle.Change_Reason__c);
-
-    List<Cycle_Change_Log__c> logs = [
-        SELECT Field_Changed__c, Old_Value__c, New_Value__c,
-               Changed_By__c, Reason__c
-        FROM Cycle_Change_Log__c
-        WHERE Savings_Cycle__c = :cycle.Id
-    ];
-
-    System.assertEquals(1, logs.size());
-    System.assertEquals('Interest_Period_End__c', logs[0].Field_Changed__c);
-System.assert(
-    logs[0].Old_Value__c.startsWith(String.valueOf(oldEnd)),
-    'The audit log should contain the original interest period end date.'
-);
-System.assert(
-    logs[0].New_Value__c.startsWith(String.valueOf(newEnd)),
-    'The audit log should contain the updated interest period end date.'
-);
-    System.assertEquals(UserInfo.getUserId(), logs[0].Changed_By__c);
-    System.assertEquals(
-        'Additional time for contributions',
-        logs[0].Reason__c
-    );
+    Boolean rejected = false;
+    try {
+        InterestPeriodExtensionService.extendInterestPeriod(cycle.Id,
+            cycle.Interest_Period_End__c.addDays(15), 'Requested extension');
+    } catch (AuraHandledException e) {
+        rejected = true;
+    }
+    System.assert(rejected);
+    System.assertEquals(cycle.Interest_Period_End__c,
+        [SELECT Interest_Period_End__c FROM Savings_Cycle__c WHERE Id=:cycle.Id].Interest_Period_End__c);
 }
 
 @IsTest
@@ -275,77 +243,14 @@ static void directDraftToActiveTransitionIsRejected() {
     );
 }
     @IsTest
-    static void extendingInterestPeriodRecalculatesContributionEligibility() {
+    static void directActiveInterestPeriodChangeIsRejected() {
         Savings_Cycle__c cycle = makeCycle('Active');
-
-        Date oldEnd = cycle.Interest_Period_End__c;
-        Date newEnd = oldEnd.addDays(15);
-
-        List<Contribution__c> contributions = new List<Contribution__c>{
-            new Contribution__c(
-                Savings_Cycle__c = cycle.Id,
-                Due_Date__c = oldEnd.addDays(-2),
-                Paid_Date__c = oldEnd.addDays(-1),
-                Amount_Due__c = 5000,
-                Amount_Paid__c = 5000,
-                Status__c = 'Paid',
-                Interest_Eligible__c = false
-            ),
-            new Contribution__c(
-                Savings_Cycle__c = cycle.Id,
-                Due_Date__c = oldEnd.addDays(5),
-                Paid_Date__c = oldEnd.addDays(5),
-                Amount_Due__c = 5000,
-                Amount_Paid__c = 5000,
-                Status__c = 'Paid',
-                Interest_Eligible__c = false
-            ),
-            new Contribution__c(
-                Savings_Cycle__c = cycle.Id,
-                Due_Date__c = newEnd.addDays(1),
-                Paid_Date__c = newEnd.addDays(1),
-                Amount_Due__c = 5000,
-                Amount_Paid__c = 5000,
-                Status__c = 'Paid',
-                Interest_Eligible__c = false
-            )
-        };
-
-        insert contributions;
-
-        Test.startTest();
-
-        InterestPeriodExtensionService.extendInterestPeriod(
-            cycle.Id,
-            newEnd,
-            'Testing contribution eligibility recalculation'
-        );
-
-        Test.stopTest();
-
-        Map<Id, Contribution__c> updatedContributions =
-            new Map<Id, Contribution__c>([
-                SELECT Id, Paid_Date__c, Interest_Eligible__c
-                FROM Contribution__c
-                WHERE Savings_Cycle__c = :cycle.Id
-            ]);
-
-        System.assertEquals(
-            true,
-            updatedContributions.get(contributions[0].Id).Interest_Eligible__c,
-            'A contribution paid before the original end date must remain eligible.'
-        );
-
-        System.assertEquals(
-            true,
-            updatedContributions.get(contributions[1].Id).Interest_Eligible__c,
-            'A contribution paid between the original and extended end dates must become eligible.'
-        );
-
-        System.assertEquals(
-            false,
-            updatedContributions.get(contributions[2].Id).Interest_Eligible__c,
-            'A contribution paid after the extended end date must remain ineligible.'
-        );
+        Date originalEnd = cycle.Interest_Period_End__c;
+        cycle.Interest_Period_End__c = originalEnd.addDays(15);
+        cycle.Change_Reason__c = 'Requested change';
+        System.assertEquals(false, Database.update(cycle, false).isSuccess());
+        System.assertEquals(originalEnd,
+            [SELECT Interest_Period_End__c FROM Savings_Cycle__c WHERE Id=:cycle.Id].Interest_Period_End__c);
     }
+
 }

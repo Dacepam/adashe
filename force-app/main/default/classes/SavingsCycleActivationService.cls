@@ -10,8 +10,7 @@ public with sharing class SavingsCycleActivationService {
                    Start_Date__c, End_Date__c,
                    Interest_Rate__c, Interest_Type__c,
                    Interest_Period_End__c,
-                   Savings_Group__c,
-                   Savings_Group__r.Group_Type__c
+                   Savings_Group__c
             FROM Savings_Cycle__c
             WHERE Id = :cycleId
             LIMIT 1
@@ -38,7 +37,9 @@ public with sharing class SavingsCycleActivationService {
             errors.add('Savings End Date must be later than Savings Start Date.');
         }
 
-        String groupType = cycle.Savings_Group__r.Group_Type__c;
+        Savings_Group__c groupRecord = [SELECT Id, Group_Type__c FROM Savings_Group__c
+            WHERE Id = :cycle.Savings_Group__c FOR UPDATE];
+        String groupType = groupRecord.Group_Type__c;
 
         if (groupType == 'Savings With Interest') {
             if (cycle.Interest_Rate__c == null) {
@@ -89,6 +90,7 @@ public with sharing class SavingsCycleActivationService {
             );
         } finally {
             SavingsCycleTriggerHandler.activationInProgress = false;
+            Database.releaseSavepoint(activationSavepoint);
         }
     }
 

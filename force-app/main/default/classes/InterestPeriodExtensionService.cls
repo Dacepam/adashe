@@ -32,22 +32,8 @@ public with sharing class InterestPeriodExtensionService {
             );
         }
 
-        if (cycle.Interest_Period_End__c == null
-            || newEndDate <= cycle.Interest_Period_End__c) {
-            throw new AuraHandledException(
-                'The new date must be later than the current interest period end date.'
-            );
-        }
-
-        if (cycle.End_Date__c == null || newEndDate > cycle.End_Date__c) {
-            throw new AuraHandledException(
-                'The new interest period end date cannot be later than the savings end date.'
-            );
-        }
-
-        cycle.Interest_Period_End__c = newEndDate;
-        cycle.Change_Reason__c = reason.trim();
-
-        update cycle;
+        throw new AuraHandledException(
+            'Interest period dates cannot change while the cycle is Active.'
+        );
     }
 }

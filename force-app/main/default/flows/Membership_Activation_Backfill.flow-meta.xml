@@ -1,0 +1,288 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <actionCalls>
+        <name>BackfillAction</name>
+        <label>Backfill Verified Activation Date</label>
+        <locationX>176</locationX>
+        <locationY>480</locationY>
+        <actionName>MembershipActivationBackfillAction</actionName>
+        <actionType>apex</actionType>
+        <connector>
+            <targetReference>BackfillResult</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>FailureScreen</targetReference>
+        </faultConnector>
+        <inputParameters>
+            <name>membershipId</name>
+            <value>
+                <elementReference>SelectedMembership</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>verifiedActivationDate</name>
+            <value>
+                <elementReference>VerifiedDate</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>reason</name>
+            <value>
+                <elementReference>Reason</elementReference>
+            </value>
+        </inputParameters>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </actionCalls>
+    <apiVersion>65.0</apiVersion>
+    <dynamicChoiceSets>
+        <name>MembershipChoices</name>
+        <collectionReference>FindEligible</collectionReference>
+        <dataType>String</dataType>
+        <displayField>Name</displayField>
+        <object>Membership__c</object>
+        <valueField>Id</valueField>
+    </dynamicChoiceSets>
+    <decisions>
+        <name>Authorized</name>
+        <label>Administrator Check</label>
+        <locationX>176</locationX>
+        <locationY>80</locationY>
+        <defaultConnector>
+            <targetReference>UnauthorizedScreen</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Unauthorized</defaultConnectorLabel>
+        <rules>
+            <name>PlatformAdmin</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>$Permission.Adashe_Platform_Admin</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>FindEligible</targetReference>
+            </connector>
+            <label>Authorized Platform Administrator</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <name>AnyEligible</name>
+        <label>Eligible Memberships Found?</label>
+        <locationX>176</locationX>
+        <locationY>280</locationY>
+        <defaultConnector>
+            <targetReference>NoEligibleScreen</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>None Found</defaultConnectorLabel>
+        <rules>
+            <name>HasEligible</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>FindEligible</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>BackfillForm</targetReference>
+            </connector>
+            <label>Memberships Found</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <name>BackfillResult</name>
+        <label>Check Backfill Result</label>
+        <locationX>176</locationX>
+        <locationY>540</locationY>
+        <defaultConnector>
+            <targetReference>RejectedScreen</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Rejected</defaultConnectorLabel>
+        <rules>
+            <name>Succeeded</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>BackfillAction.success</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>SuccessScreen</targetReference>
+            </connector>
+            <label>Succeeded</label>
+        </rules>
+    </decisions>
+    <description>Restricted administrator workflow to backfill verified dates for legacy Active memberships. Contributions are generated only by Apex automation.</description>
+    <label>Membership Activation Date Backfill</label>
+    <processType>Flow</processType>
+    <recordLookups>
+        <name>FindEligible</name>
+        <label>Find Eligible Memberships</label>
+        <locationX>176</locationX>
+        <locationY>180</locationY>
+        <connector>
+            <targetReference>AnyEligible</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Status__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>Active</stringValue>
+            </value>
+        </filters>
+        <filters>
+            <field>Activation_Date__c</field>
+            <operator>IsNull</operator>
+            <value>
+                <booleanValue>true</booleanValue>
+            </value>
+        </filters>
+        <getFirstRecordOnly>false</getFirstRecordOnly>
+        <object>Membership__c</object>
+        <queriedFields>Id</queriedFields>
+        <queriedFields>Name</queriedFields>
+        <queriedFields>Member__c</queriedFields>
+        <queriedFields>Savings_Group__c</queriedFields>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <screens>
+        <name>BackfillForm</name>
+        <label>Review and Backfill Membership</label>
+        <locationX>176</locationX>
+        <locationY>380</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <connector>
+            <targetReference>BackfillAction</targetReference>
+        </connector>
+        <fields>
+            <name>SelectedMembership</name>
+            <choiceReferences>MembershipChoices</choiceReferences>
+            <dataType>String</dataType>
+            <fieldText>Active membership with missing activation date</fieldText>
+            <fieldType>DropdownBox</fieldType>
+            <isRequired>true</isRequired>
+        </fields>
+        <fields>
+            <name>EvidenceWarning</name>
+            <fieldText>Use only a date verified from reliable historical records. Include the evidence reference in the reason. Do not estimate or use Join Date without evidence.</fieldText>
+            <fieldType>DisplayText</fieldType>
+        </fields>
+        <fields>
+            <name>VerifiedDate</name>
+            <dataType>Date</dataType>
+            <fieldText>Verified historical activation date</fieldText>
+            <fieldType>InputField</fieldType>
+            <isRequired>true</isRequired>
+        </fields>
+        <fields>
+            <name>Reason</name>
+            <dataType>String</dataType>
+            <fieldText>Mandatory reason and evidence reference</fieldText>
+            <fieldType>InputField</fieldType>
+            <isRequired>true</isRequired>
+            <validationRule>
+                <errorMessage>Enter a reason of 255 characters or fewer.</errorMessage>
+                <formulaExpression>LEN({!Reason}) &lt;= 255</formulaExpression>
+            </validationRule>
+        </fields>
+        <nextOrFinishButtonLabel>Submit Verified Backfill</nextOrFinishButtonLabel>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
+    <screens>
+        <name>SuccessScreen</name>
+        <label>Backfill Submitted</label>
+        <locationX>176</locationX>
+        <locationY>580</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <fields>
+            <name>SuccessText</name>
+            <fieldText>Verified date was accepted. Eligible contribution schedules are generated by the Membership Apex automation. Check the audit record for the administrator, verified date and reason.</fieldText>
+            <fieldType>DisplayText</fieldType>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
+    <screens>
+        <name>FailureScreen</name>
+        <label>Backfill Failed</label>
+        <locationX>380</locationX>
+        <locationY>580</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <fields>
+            <name>FailureText</name>
+            <fieldText>The backfill could not be completed. No partial update should be retained. Confirm that the membership is still Active, the date is verified and in the past, the reason is present, and you have Adashe Platform Admin permission. Flow fault: {!$Flow.FaultMessage}</fieldText>
+            <fieldType>DisplayText</fieldType>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
+    <screens>
+        <name>NoEligibleScreen</name>
+        <label>No Eligible Memberships</label>
+        <locationX>380</locationX>
+        <locationY>380</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <fields>
+            <name>NoEligibleText</name>
+            <fieldText>There are no Active Membership records with a missing activation date available for backfill.</fieldText>
+            <fieldType>DisplayText</fieldType>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
+    <screens>
+        <name>UnauthorizedScreen</name>
+        <label>Administrator Access Required</label>
+        <locationX>380</locationX>
+        <locationY>180</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <fields>
+            <name>UnauthorizedText</name>
+            <fieldText>This flow is restricted to users with the Adashe_Platform_Admin custom permission.</fieldText>
+            <fieldType>DisplayText</fieldType>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
+    <screens>
+        <name>RejectedScreen</name>
+        <label>Backfill Rejected</label>
+        <locationX>380</locationX>
+        <locationY>640</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <fields>
+            <name>RejectionText</name>
+            <fieldText>{!BackfillAction.message}</fieldText>
+            <fieldType>DisplayText</fieldType>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
+    <start>
+        <locationX>50</locationX>
+        <locationY>0</locationY>
+        <connector>
+            <targetReference>Authorized</targetReference>
+        </connector>
+    </start>
+    <status>Active</status>
+</Flow>
