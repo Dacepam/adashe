@@ -2,6 +2,7 @@
 <Package xmlns="http://soap.sforce.com/2006/04/metadata">
     <types>
         <members>MembershipActivationHandler</members>
+        <members>MembershipActivationHandlerTest</members>
         <members>MembershipActivationBackfillAction</members>
         <members>MembershipActivationBackfillActionTest</members>
         <members>MembershipAuditHandler</members>
