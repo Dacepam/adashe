@@ -5,8 +5,10 @@ private class MembershipActivationHandlerTest {
     static void stampsNewActivationDate() {
         Membership__c membership = createMembership('Suspended');
 
-        membership.Status__c = 'Active';
-        Database.SaveResult saveResult = Database.update(membership, false);
+        Database.SaveResult saveResult = Database.update(
+            new Membership__c(Id = membership.Id, Status__c = 'Active'),
+            false
+        );
 
         if (!saveResult.isSuccess()) {
             List<String> errors = new List<String>();
@@ -34,14 +36,9 @@ private class MembershipActivationHandlerTest {
     static void stampsReactivationDate() {
         Membership__c membership = createMembership('Suspended');
 
-        membership.Status__c = 'Active';
-        update membership;
-
-        membership.Status__c = 'Suspended';
-        update membership;
-
-        membership.Status__c = 'Active';
-        update membership;
+        update new Membership__c(Id = membership.Id, Status__c = 'Active');
+        update new Membership__c(Id = membership.Id, Status__c = 'Suspended');
+        update new Membership__c(Id = membership.Id, Status__c = 'Active');
 
         Membership__c result = [
             SELECT Activation_Date__c
@@ -56,8 +53,7 @@ private class MembershipActivationHandlerTest {
     static void preservesEstablishedActivationDate() {
         Membership__c membership = createMembership('Suspended');
 
-        membership.Status__c = 'Active';
-        update membership;
+        update new Membership__c(Id = membership.Id, Status__c = 'Active');
 
         Date originalDate = [
             SELECT Activation_Date__c
@@ -65,8 +61,10 @@ private class MembershipActivationHandlerTest {
             WHERE Id = :membership.Id
         ].Activation_Date__c;
 
-        membership.Activation_Date__c = Date.today().addDays(-10);
-        update membership;
+        update new Membership__c(
+            Id = membership.Id,
+            Activation_Date__c = Date.today().addDays(-10)
+        );
 
         Membership__c result = [
             SELECT Activation_Date__c
