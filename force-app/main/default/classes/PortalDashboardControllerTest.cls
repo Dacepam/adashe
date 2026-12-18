@@ -17,7 +17,7 @@ private class PortalDashboardControllerTest {
             Name = 'Portal Coverage Cycle',
             Savings_Group__c = groupRecord.Id,
             Start_Date__c = Date.today(),
-            End_Date__c = Date.today(),
+            End_Date__c = Date.today().addDays(1),
             Interest_Period_End__c = Date.today(),
             Interest_Rate__c = 10,
             Interest_Type__c = 'Simple',
