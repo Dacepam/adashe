@@ -16,11 +16,13 @@ private class PortalDashboardControllerTest {
         Savings_Cycle__c cycle = new Savings_Cycle__c(
             Name = 'Portal Coverage Cycle',
             Savings_Group__c = groupRecord.Id,
-            Start_Date__c = Date.today().addDays(-10),
-            End_Date__c = Date.today().addMonths(2),
-            Interest_Period_End__c = Date.today().addMonths(2),
+            Start_Date__c = Date.today(),
+            End_Date__c = Date.today(),
+            Interest_Period_End__c = Date.today(),
             Interest_Rate__c = 10,
             Interest_Type__c = 'Simple',
+            Contribution_Frequency_Snapshot__c = 'Monthly',
+            Contribution_Amount_Snapshot__c = 5000,
             Status__c = 'Active'
         );
         insert cycle;
@@ -36,20 +38,23 @@ private class PortalDashboardControllerTest {
             Member__c = memberRecord.Id,
             Savings_Group__c = groupRecord.Id,
             Status__c = 'Active',
-            Join_Date__c = Date.today().addDays(-10),
+            Join_Date__c = Date.today(),
             Rate_Snapshot__c = 10
         );
         insert membership;
 
-        insert new Contribution__c(
-            Savings_Cycle__c = cycle.Id,
-            Membership__c = membership.Id,
-            Due_Date__c = Date.today(),
-            Amount_Due__c = 5000,
-            Amount_Paid__c = 1000,
-            Status__c = 'Pending',
-            Interest_Eligible__c = false
-        );
+        // The Membership trigger generates the cycle's scheduled
+        // Contribution. Update that generated record rather than inserting
+        // a second, unscheduled Contribution into the dashboard fixture.
+        Contribution__c scheduledContribution = [
+            SELECT Id, Amount_Paid__c, Status__c
+            FROM Contribution__c
+            WHERE Savings_Cycle__c = :cycle.Id
+              AND Membership__c = :membership.Id
+            LIMIT 1
+        ];
+        scheduledContribution.Amount_Paid__c = 1000;
+        update scheduledContribution;
 
         insert new Rotation_Slot__c(
             Savings_Cycle__c = cycle.Id,
