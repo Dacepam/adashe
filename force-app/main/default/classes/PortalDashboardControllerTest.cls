@@ -21,8 +21,6 @@ private class PortalDashboardControllerTest {
             Interest_Period_End__c = Date.today(),
             Interest_Rate__c = 10,
             Interest_Type__c = 'Simple',
-            Contribution_Frequency_Snapshot__c = 'Monthly',
-            Contribution_Amount_Snapshot__c = 5000,
             Status__c = 'Active'
         );
         insert cycle;
