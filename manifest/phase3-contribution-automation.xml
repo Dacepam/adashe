@@ -3,6 +3,7 @@
     <types>
         <members>MembershipActivationHandler</members>
         <members>MembershipActivationHandlerTest</members>
+        <members>PortalDashboardControllerTest</members>
         <members>MembershipActivationBackfillAction</members>
         <members>MembershipActivationBackfillActionTest</members>
         <members>MembershipAuditHandler</members>
