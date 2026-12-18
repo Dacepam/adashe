@@ -252,57 +252,57 @@ private class ContributionScheduleServiceTest {
             PermissionSetId = adminPermission.Id
         );
 
-        // Create an active weekly cycle before the Membership.
-        Savings_Group__c groupRecord = new Savings_Group__c(
-            Name = 'Reactivation Group',
-            Group_Type__c = 'Fixed Savings',
-            Status__c = 'Active',
-            Contribution_Amount__c = 5000,
-            Frequency__c = 'Weekly'
-        );
-        insert groupRecord;
-
-        Date cycleStart = Date.today().addDays(-14);
-        Date verifiedDate = Date.today().addDays(-10);
-
-        Savings_Cycle__c cycle = new Savings_Cycle__c(
-            Name = 'Reactivation Cycle',
-            Savings_Group__c = groupRecord.Id,
-            Start_Date__c = cycleStart,
-            End_Date__c = Date.today().addDays(14),
-            Status__c = 'Draft'
-        );
-        insert cycle;
-
-        SavingsCycleActivationService.activateCycle(cycle.Id);
-
-        Member__c member = new Member__c(Name = 'Reactivation Member');
-        insert member;
-
-        Membership__c membership = new Membership__c(
-            Member__c = member.Id,
-            Savings_Group__c = groupRecord.Id,
-            Status__c = 'Active'
-        );
-
-        // This fixture represents an existing legacy Active Membership
-        // whose activation date was never recorded.
-        MembershipActivationHandler.legacyFixtureMemberIds.add(member.Id);
-        try {
-            insert membership;
-        } finally {
-            MembershipActivationHandler.legacyFixtureMemberIds.remove(member.Id);
-        }
-
-        System.assertEquals(
-            null,
-            [SELECT Activation_Date__c
-             FROM Membership__c
-             WHERE Id = :membership.Id].Activation_Date__c
-        );
-
-        // Backfill the historical activation date and generate obligations.
         System.runAs(admin) {
+            // Create an active weekly cycle before the Membership.
+            Savings_Group__c groupRecord = new Savings_Group__c(
+                Name = 'Reactivation Group',
+                Group_Type__c = 'Fixed Savings',
+                Status__c = 'Active',
+                Contribution_Amount__c = 5000,
+                Frequency__c = 'Weekly'
+            );
+            insert groupRecord;
+
+            Date cycleStart = Date.today().addDays(-14);
+            Date verifiedDate = Date.today().addDays(-10);
+
+            Savings_Cycle__c cycle = new Savings_Cycle__c(
+                Name = 'Reactivation Cycle',
+                Savings_Group__c = groupRecord.Id,
+                Start_Date__c = cycleStart,
+                End_Date__c = Date.today().addDays(14),
+                Status__c = 'Draft'
+            );
+            insert cycle;
+
+            SavingsCycleActivationService.activateCycle(cycle.Id);
+
+            Member__c member = new Member__c(Name = 'Reactivation Member');
+            insert member;
+
+            Membership__c membership = new Membership__c(
+                Member__c = member.Id,
+                Savings_Group__c = groupRecord.Id,
+                Status__c = 'Active'
+            );
+
+            // This fixture represents an existing legacy Active Membership
+            // whose activation date was never recorded.
+            MembershipActivationHandler.legacyFixtureMemberIds.add(member.Id);
+            try {
+                insert membership;
+            } finally {
+                MembershipActivationHandler.legacyFixtureMemberIds.remove(member.Id);
+            }
+
+            System.assertEquals(
+                null,
+                [SELECT Activation_Date__c
+                 FROM Membership__c
+                 WHERE Id = :membership.Id].Activation_Date__c
+            );
+
+            // Backfill the historical activation date and generate obligations.
             MembershipActivationBackfillAction.Request request =
                 new MembershipActivationBackfillAction.Request();
 
@@ -319,93 +319,93 @@ private class ContributionScheduleServiceTest {
 
             System.assertEquals(1, results.size());
             System.assertEquals(true, results[0].success);
+
+            Membership_Activation_Audit__c originalAudit = [
+                SELECT Id, Verified_Date__c, Reason__c, Administrator__c
+                FROM Membership_Activation_Audit__c
+                WHERE Membership__c = :membership.Id
+                LIMIT 1
+            ];
+
+            System.assertEquals(verifiedDate, originalAudit.Verified_Date__c);
+
+            Integer obligationsBeforeReactivation = [
+                SELECT COUNT()
+                FROM Contribution__c
+                WHERE Membership__c = :membership.Id
+                AND Savings_Cycle__c = :cycle.Id
+            ];
+
+            System.assertEquals(
+                4,
+                obligationsBeforeReactivation,
+                'Historical backfill should generate the four eligible weekly obligations.'
+            );
+
+            // A new activation period must receive today's date.
+            membership = [
+                SELECT Id, Status__c, Activation_Date__c
+                FROM Membership__c
+                WHERE Id = :membership.Id
+            ];
+
+            membership.Status__c = 'Suspended';
+            update membership;
+
+            membership.Status__c = 'Active';
+            update membership;
+
+            Membership__c reactivated = [
+                SELECT Activation_Date__c
+                FROM Membership__c
+                WHERE Id = :membership.Id
+            ];
+
+            System.assertEquals(
+                Date.today(),
+                reactivated.Activation_Date__c,
+                'Reactivation must establish a new activation date.'
+            );
+            System.assertNotEquals(
+                verifiedDate,
+                reactivated.Activation_Date__c,
+                'The new activation date must differ from the historical date.'
+            );
+
+            Integer obligationsAfterReactivation = [
+                SELECT COUNT()
+                FROM Contribution__c
+                WHERE Membership__c = :membership.Id
+                AND Savings_Cycle__c = :cycle.Id
+            ];
+
+            System.assertEquals(
+                obligationsBeforeReactivation,
+                obligationsAfterReactivation,
+                'Reactivation must not duplicate existing scheduled obligations.'
+            );
+
+            Membership_Activation_Audit__c auditAfterReactivation = [
+                SELECT Id, Verified_Date__c, Reason__c, Administrator__c
+                FROM Membership_Activation_Audit__c
+                WHERE Membership__c = :membership.Id
+                LIMIT 1
+            ];
+
+            System.assertEquals(originalAudit.Id, auditAfterReactivation.Id);
+            System.assertEquals(
+                originalAudit.Verified_Date__c,
+                auditAfterReactivation.Verified_Date__c
+            );
+            System.assertEquals(
+                originalAudit.Reason__c,
+                auditAfterReactivation.Reason__c
+            );
+            System.assertEquals(
+                originalAudit.Administrator__c,
+                auditAfterReactivation.Administrator__c
+            );
         }
-
-        Membership_Activation_Audit__c originalAudit = [
-            SELECT Id, Verified_Date__c, Reason__c, Administrator__c
-            FROM Membership_Activation_Audit__c
-            WHERE Membership__c = :membership.Id
-            LIMIT 1
-        ];
-
-        System.assertEquals(verifiedDate, originalAudit.Verified_Date__c);
-
-        Integer obligationsBeforeReactivation = [
-            SELECT COUNT()
-            FROM Contribution__c
-            WHERE Membership__c = :membership.Id
-            AND Savings_Cycle__c = :cycle.Id
-        ];
-
-        System.assertEquals(
-            4,
-            obligationsBeforeReactivation,
-            'Historical backfill should generate the four eligible weekly obligations.'
-        );
-
-        // A new activation period must receive today's date.
-        membership = [
-            SELECT Id, Status__c, Activation_Date__c
-            FROM Membership__c
-            WHERE Id = :membership.Id
-        ];
-
-        membership.Status__c = 'Suspended';
-        update membership;
-
-        membership.Status__c = 'Active';
-        update membership;
-
-        Membership__c reactivated = [
-            SELECT Activation_Date__c
-            FROM Membership__c
-            WHERE Id = :membership.Id
-        ];
-
-        System.assertEquals(
-            Date.today(),
-            reactivated.Activation_Date__c,
-            'Reactivation must establish a new activation date.'
-        );
-        System.assertNotEquals(
-            verifiedDate,
-            reactivated.Activation_Date__c,
-            'The new activation date must differ from the historical date.'
-        );
-
-        Integer obligationsAfterReactivation = [
-            SELECT COUNT()
-            FROM Contribution__c
-            WHERE Membership__c = :membership.Id
-            AND Savings_Cycle__c = :cycle.Id
-        ];
-
-        System.assertEquals(
-            obligationsBeforeReactivation,
-            obligationsAfterReactivation,
-            'Reactivation must not duplicate existing scheduled obligations.'
-        );
-
-        Membership_Activation_Audit__c auditAfterReactivation = [
-            SELECT Id, Verified_Date__c, Reason__c, Administrator__c
-            FROM Membership_Activation_Audit__c
-            WHERE Membership__c = :membership.Id
-            LIMIT 1
-        ];
-
-        System.assertEquals(originalAudit.Id, auditAfterReactivation.Id);
-        System.assertEquals(
-            originalAudit.Verified_Date__c,
-            auditAfterReactivation.Verified_Date__c
-        );
-        System.assertEquals(
-            originalAudit.Reason__c,
-            auditAfterReactivation.Reason__c
-        );
-        System.assertEquals(
-            originalAudit.Administrator__c,
-            auditAfterReactivation.Administrator__c
-        );
     }
 
     @IsTest

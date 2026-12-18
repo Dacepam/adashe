@@ -10,6 +10,18 @@ private class MembershipActivationBackfillActionTest {
         return u;
     }
     private static Membership__c membership(String status) {
+        return createMembership(status);
+    }
+
+    private static Membership__c membership(String status, User runAsUser) {
+        Membership__c created;
+        System.runAs(runAsUser) {
+            created = createMembership(status);
+        }
+        return created;
+    }
+
+    private static Membership__c createMembership(String status) {
         Savings_Group__c g = new Savings_Group__c(
             Name = 'Backfill Group',
             Group_Type__c = 'Fixed Savings',
@@ -44,20 +56,22 @@ private class MembershipActivationBackfillActionTest {
     @IsTest
     static void authorizedBackfillWritesAuditAndSchedules() {
         User u = adminUser();
-        Membership__c ms = membership('Active');
+        Membership__c ms = membership('Active', u);
 
         Date verifiedDate = Date.today().addDays(-20);
 
-        Savings_Cycle__c cycle = new Savings_Cycle__c(
-            Name = 'Backfill Integration Cycle',
-            Savings_Group__c = ms.Savings_Group__c,
-            Start_Date__c = verifiedDate,
-            End_Date__c = verifiedDate.addMonths(2),
-            Status__c = 'Draft'
-        );
-        insert cycle;
-
-        SavingsCycleActivationService.activateCycle(cycle.Id);
+        Savings_Cycle__c cycle;
+        System.runAs(u) {
+            cycle = new Savings_Cycle__c(
+                Name = 'Backfill Integration Cycle',
+                Savings_Group__c = ms.Savings_Group__c,
+                Start_Date__c = verifiedDate,
+                End_Date__c = verifiedDate.addMonths(2),
+                Status__c = 'Draft'
+            );
+            insert cycle;
+            SavingsCycleActivationService.activateCycle(cycle.Id);
+        }
 
         System.assertEquals(
             0,
@@ -138,7 +152,7 @@ private class MembershipActivationBackfillActionTest {
     }
 
     @IsTest static void bulkBackfillUpdatesMultipleMembershipsAndAudits() {
-        User u=adminUser(); Membership__c one=membership('Active'); Membership__c two=membership('Active');
+        User u=adminUser(); Membership__c one=membership('Active', u); Membership__c two=membership('Active', u);
         System.runAs(u) {
             MembershipActivationBackfillAction.Request a=new MembershipActivationBackfillAction.Request();a.membershipId=one.Id;a.verifiedActivationDate=Date.today().addDays(-3);a.reason='register A';
             MembershipActivationBackfillAction.Request b=new MembershipActivationBackfillAction.Request();b.membershipId=two.Id;b.verifiedActivationDate=Date.today().addDays(-7);b.reason='register B';
@@ -150,7 +164,7 @@ private class MembershipActivationBackfillActionTest {
         System.assertEquals(Date.today().addDays(-3),saved.get(one.Id).Activation_Date__c);System.assertEquals(Date.today().addDays(-7),saved.get(two.Id).Activation_Date__c);
     }
     @IsTest static void rejectsOverlongReasonWithoutChanges() {
-        User u=adminUser(); Membership__c ms=membership('Active');
+        User u=adminUser(); Membership__c ms=membership('Active', u);
         System.runAs(u) {
             String tooLong='';for(Integer i=0;i<256;i++) tooLong+='x';
             MembershipActivationBackfillAction.Request r=new MembershipActivationBackfillAction.Request();r.membershipId=ms.Id;r.verifiedActivationDate=Date.today().addDays(-1);r.reason=tooLong;
@@ -161,7 +175,7 @@ private class MembershipActivationBackfillActionTest {
         System.assertEquals(0,[SELECT count() FROM Membership_Activation_Audit__c WHERE Membership__c=:ms.Id]);
     }
     @IsTest static void rejectsInvalidAndOverwriteRequests() {
-        User u=adminUser(); Membership__c ms=membership('Active');
+        User u=adminUser(); Membership__c ms=membership('Active', u);
         System.runAs(u) {
             MembershipActivationBackfillAction.Request r=new MembershipActivationBackfillAction.Request();r.membershipId=ms.Id;r.reason='evidence';
             List<MembershipActivationBackfillAction.Result> out=MembershipActivationBackfillAction.backfill(new List<MembershipActivationBackfillAction.Request>{r});System.assertEquals(false,out[0].success);
@@ -170,7 +184,7 @@ private class MembershipActivationBackfillActionTest {
         ms=[SELECT Activation_Date__c FROM Membership__c WHERE Id=:ms.Id];System.assertEquals(null,ms.Activation_Date__c);
     }
     @IsTest static void auditCannotBeChangedOrDeleted() {
-        User u=adminUser(); Membership__c ms=membership('Active'); Id auditId;
+        User u=adminUser(); Membership__c ms=membership('Active', u); Id auditId;
         System.runAs(u) {
             MembershipActivationBackfillAction.Request r =
                 new MembershipActivationBackfillAction.Request();
@@ -190,7 +204,7 @@ private class MembershipActivationBackfillActionTest {
         System.assertEquals(false,Database.delete(new Membership_Activation_Audit__c(Id=auditId),false).isSuccess());
     }
     @IsTest static void rejectsMissingIdAndInactiveMembership() {
-        User u=adminUser(); Membership__c inactive=membership('Suspended');
+        User u=adminUser(); Membership__c inactive=membership('Suspended', u);
         System.runAs(u) {
             MembershipActivationBackfillAction.Request missing=new MembershipActivationBackfillAction.Request();missing.verifiedActivationDate=Date.today().addDays(-1);missing.reason='proof';
             MembershipActivationBackfillAction.Request rejected=new MembershipActivationBackfillAction.Request();rejected.membershipId=inactive.Id;rejected.verifiedActivationDate=Date.today().addDays(-1);rejected.reason='proof';
@@ -199,9 +213,9 @@ private class MembershipActivationBackfillActionTest {
         }
     }
     @IsTest static void rejectsUnauthorizedInvocation() {
-        Membership__c ms=membership('Active');
         Profile p=[SELECT Id FROM Profile WHERE UserType='Standard' LIMIT 1];String unique='noadmin'+System.currentTimeMillis()+'@example.org';
         User u=new User(Alias='nobf',Email=unique,EmailEncodingKey='UTF-8',LastName='No Admin',LanguageLocaleKey='en_US',LocaleSidKey='en_US',TimeZoneSidKey='Africa/Lagos',Username=unique,ProfileId=p.Id);insert u;
+        Membership__c ms=membership('Active', u);
         Boolean denied=false;
         System.runAs(u) { try { MembershipActivationBackfillAction.backfill(new List<MembershipActivationBackfillAction.Request>()); } catch (AuraHandledException e) { denied=true; } }
         System.assertEquals(true,denied);
@@ -210,7 +224,7 @@ private class MembershipActivationBackfillActionTest {
     @IsTest
     static void rejectsOverwriteForActiveMembership() {
         User u = adminUser();
-        Membership__c ms = membership('Active');
+        Membership__c ms = membership('Active', u);
         Date verifiedDate = Date.today().addDays(-10);
 
         System.runAs(u) {
