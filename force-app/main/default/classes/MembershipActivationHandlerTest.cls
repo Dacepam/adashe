@@ -110,8 +110,7 @@ private class MembershipActivationHandlerTest {
     static void rejectsMismatchedVerifiedBackfillDate() {
         Membership__c membership = createMembership('Suspended');
 
-        membership.Status__c = 'Active';
-        update membership;
+        update new Membership__c(Id = membership.Id, Status__c = 'Active');
 
         Membership__c prior = membership.clone(true, true, false, false);
         prior.Activation_Date__c = null;
@@ -142,8 +141,7 @@ private class MembershipActivationHandlerTest {
     static void doesNotScheduleUnchangedMemberships() {
         Membership__c membership = createMembership('Suspended');
 
-        membership.Status__c = 'Active';
-        update membership;
+        update new Membership__c(Id = membership.Id, Status__c = 'Active');
 
         Membership__c current = [
             SELECT Id, Status__c, Activation_Date__c
