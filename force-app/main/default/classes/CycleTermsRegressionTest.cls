@@ -29,8 +29,22 @@ private class CycleTermsRegressionTest {
             Frequency__c='Monthly', Contribution_Amount__c=2500), false).isSuccess());
         System.assertEquals(false, Database.update(new Savings_Group__c(Id=groupValue.Id,
             Group_Type__c='Rotating'), false).isSuccess());
+        System.assertEquals(false, Database.update(new Savings_Group__c(Id=groupValue.Id,
+            Status__c='Inactive'), false).isSuccess());
+        System.assertEquals(false, Database.update(new Savings_Group__c(Id=groupValue.Id,
+            Admin__c=UserInfo.getUserId()), false).isSuccess());
         System.assertEquals(false, Database.update(new Savings_Cycle__c(Id=cycle.Id,
             End_Date__c=Date.today().addDays(21), Change_Reason__c='Requested change'), false).isSuccess());
+        System.assertEquals(false, Database.update(new Savings_Cycle__c(Id=cycle.Id,
+            Start_Date__c=Date.today().addDays(1), Change_Reason__c='Requested change'), false).isSuccess());
+        System.assertEquals(false, Database.update(new Savings_Cycle__c(Id=cycle.Id,
+            Interest_Rate__c=5, Change_Reason__c='Requested change'), false).isSuccess());
+        System.assertEquals(false, Database.update(new Savings_Cycle__c(Id=cycle.Id,
+            Interest_Type__c='Simple', Change_Reason__c='Requested change'), false).isSuccess());
+        System.assertEquals(false, Database.update(new Savings_Cycle__c(Id=cycle.Id,
+            Interest_Period_End__c=Date.today().addDays(10), Change_Reason__c='Requested change'), false).isSuccess());
+        System.assertEquals(false, Database.update(new Savings_Cycle__c(Id=cycle.Id,
+            Compounding_Periods__c=12, Change_Reason__c='Requested change'), false).isSuccess());
         System.assertEquals(false, Database.update(new Savings_Cycle__c(Id=cycle.Id,
             Contribution_Amount_Snapshot__c=2500), false).isSuccess());
         System.assertEquals(false, Database.update(new Savings_Cycle__c(Id=cycle.Id,
