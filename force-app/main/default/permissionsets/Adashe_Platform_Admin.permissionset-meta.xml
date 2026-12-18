@@ -124,16 +124,6 @@
         <field>Membership_Activation_Audit__c.Administrator__c</field>
         <readable>true</readable>
     </fieldPermissions>
-    <fieldPermissions>
-        <editable>false</editable>
-        <field>Membership_Activation_Audit__c.Membership__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>false</editable>
-        <field>Membership_Activation_Audit__c.Verified_Date__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
     <hasActivationRequired>false</hasActivationRequired>
     <label>Adashe Platform Admin</label>
     <objectPermissions>
