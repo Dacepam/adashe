@@ -149,7 +149,7 @@
         <modifyAllRecords>false</modifyAllRecords>
         <object>Membership_Activation_Audit__c</object>
         <viewAllFields>false</viewAllFields>
-        <viewAllRecords>false</viewAllRecords>
+        <viewAllRecords>true</viewAllRecords>
     </objectPermissions>
     <objectPermissions>
         <allowCreate>false</allowCreate>
