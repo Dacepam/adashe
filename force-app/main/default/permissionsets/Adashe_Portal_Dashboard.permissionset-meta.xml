@@ -83,11 +83,6 @@
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Membership__c.Member__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>false</editable>
         <field>Membership__c.Savings_Group__c</field>
         <readable>true</readable>
     </fieldPermissions>
