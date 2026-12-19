@@ -118,11 +118,6 @@
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Savings_Cycle__c.Savings_Group__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>false</editable>
         <field>Savings_Cycle__c.Start_Date__c</field>
         <readable>true</readable>
     </fieldPermissions>
@@ -209,11 +204,6 @@
     <fieldPermissions>
         <editable>false</editable>
         <field>Payout__c.Paid_Date__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>false</editable>
-        <field>Payout__c.Savings_Cycle__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
