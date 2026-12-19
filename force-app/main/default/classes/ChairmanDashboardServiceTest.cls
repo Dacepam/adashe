@@ -301,7 +301,7 @@ private class ChairmanDashboardServiceTest {
             LIMIT 1
         ];
         Id chairmanId = dashboardChairman().Id;
-        membership.Status__c = 'Inactive';
+        membership.Status__c = 'Left';
         Database.update(membership, AccessLevel.SYSTEM_MODE);
 
         List<Member__Share> shares = [
