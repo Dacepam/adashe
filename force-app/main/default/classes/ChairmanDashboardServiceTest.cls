@@ -41,7 +41,7 @@ private class ChairmanDashboardServiceTest {
             insert groupRecord;
             Savings_Cycle__c cycle = new Savings_Cycle__c(
                 Name = 'Chairman Dashboard Cycle', Savings_Group__c = groupRecord.Id,
-                Start_Date__c = Date.today(), End_Date__c = Date.today(),
+                Start_Date__c = Date.today().addMonths(-1), End_Date__c = Date.today(),
                 Interest_Period_End__c = Date.today(),
                 Interest_Rate__c = 10, Interest_Type__c = 'Simple', Status__c = 'Active'
             );
@@ -167,10 +167,10 @@ private class ChairmanDashboardServiceTest {
                 Frequency__c = 'Weekly', Admin__c = chairman.Id
             );
             insert secondGroup;
-            insert new Membership__c(
+            Database.insert(new Membership__c(
                 Member__c = memberRecord.Id, Savings_Group__c = secondGroup.Id,
                 Status__c = 'Active', Join_Date__c = Date.today(), Rate_Snapshot__c = 0
-            );
+            ), AccessLevel.SYSTEM_MODE);
 
             ChairmanDashboardService.Overview overview = ChairmanDashboardService.getOverview();
             System.assertEquals(2, overview.groupCount);
@@ -274,7 +274,7 @@ private class ChairmanDashboardServiceTest {
         ];
         Id chairmanId = dashboardChairman().Id;
         membership.Status__c = 'Inactive';
-        update membership;
+        Database.update(membership, AccessLevel.SYSTEM_MODE);
 
         List<Member__Share> shares = [
             SELECT Id FROM Member__Share
