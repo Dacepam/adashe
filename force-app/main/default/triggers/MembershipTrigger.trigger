@@ -15,10 +15,12 @@ trigger MembershipTrigger on Membership__c (
             Trigger.isUpdate ? Trigger.oldMap : null);
     }
     Set<Id> affectedGroupIds = new Set<Id>();
+    Set<Id> affectedMemberIds = new Set<Id>();
 
     if (Trigger.isInsert || Trigger.isUndelete) {
         for (Membership__c membership : Trigger.new) {
             affectedGroupIds.add(membership.Savings_Group__c);
+            affectedMemberIds.add(membership.Member__c);
         }
     }
 
@@ -33,6 +35,8 @@ trigger MembershipTrigger on Membership__c (
 
                 affectedGroupIds.add(newMembership.Savings_Group__c);
                 affectedGroupIds.add(oldMembership.Savings_Group__c);
+                affectedMemberIds.add(newMembership.Member__c);
+                affectedMemberIds.add(oldMembership.Member__c);
             }
         }
     }
@@ -40,10 +44,13 @@ trigger MembershipTrigger on Membership__c (
     if (Trigger.isDelete) {
         for (Membership__c membership : Trigger.old) {
             affectedGroupIds.add(membership.Savings_Group__c);
+            affectedMemberIds.add(membership.Member__c);
         }
     }
 
     affectedGroupIds.remove(null);
 
     MembershipSharingService.syncGroups(affectedGroupIds);
+    affectedMemberIds.remove(null);
+    MembershipSharingService.syncChairmanMemberSharesForMembers(affectedMemberIds);
 }

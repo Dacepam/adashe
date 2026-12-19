@@ -1,95 +1,220 @@
 <template>
-    <lightning-card title="Adashe Administration" icon-name="standard:groups">
-        <div class="dashboard-container">
-            <template if:true={loading}>
-                <lightning-spinner alternative-text="Loading administrator dashboard"></lightning-spinner>
-            </template>
+    <main class="dashboard-shell">
+        <template if:true={loading}>
+            <lightning-spinner alternative-text="Loading Adashe dashboard" size="medium"></lightning-spinner>
+        </template>
 
-            <template if:true={error}>
-                <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">
-                    {error}
-                </div>
-            </template>
+        <template if:true={error}>
+            <div class="notice notice_error" role="alert">{error}</div>
+        </template>
 
-            <template if:true={dashboard}>
-                <div class="welcome-panel">
-                    <p class="welcome-label">{accessLabel}</p>
-                    <h1>Group Operations Overview</h1>
-                    <p>Monitor group activity, memberships and outstanding contributions.</p>
-                </div>
+        <template if:true={overview}>
+            <template if:true={isOverview}>
+                <header class="page-heading">
+                    <div>
+                        <p class="eyebrow">{accessLabel}</p>
+                        <h1>Your group portfolio</h1>
+                        <p class="heading-copy">A clear view of group activity, collections and outstanding obligations.</p>
+                    </div>
+                    <lightning-button-icon icon-name="utility:refresh" alternative-text="Refresh dashboard"
+                        title="Refresh dashboard" onclick={handleRefresh} variant="border-filled"></lightning-button-icon>
+                </header>
 
-                <div class="stat-grid">
-                    <article class="stat-card">
-                        <span>Groups</span>
-                        <strong>{dashboard.groupCount}</strong>
-                    </article>
-                    <article class="stat-card">
-                        <span>Active Groups</span>
-                        <strong>{dashboard.activeGroupCount}</strong>
-                    </article>
-                    <article class="stat-card">
-                        <span>Active Members</span>
-                        <strong>{dashboard.memberCount}</strong>
-                    </article>
-                    <article class="stat-card">
-                        <span>Active Cycles</span>
-                        <strong>{dashboard.activeCycleCount}</strong>
-                    </article>
-                    <article class="stat-card">
-                        <span>Pending Contributions</span>
-                        <strong>{dashboard.pendingContributionCount}</strong>
-                    </article>
-                    <article class="stat-card outstanding">
-                        <span>Outstanding Contribution Amount</span>
-                        <strong>{outstandingAmount}</strong>
-                    </article>
-                </div>
+                <section class="kpi-grid" aria-label="Portfolio summary">
+                    <article class="kpi-card"><span class="kpi-label">Groups administered</span><strong>{overview.groupCount}</strong></article>
+                    <article class="kpi-card"><span class="kpi-label">Active groups</span><strong>{overview.activeGroupCount}</strong></article>
+                    <article class="kpi-card"><span class="kpi-label">Active members</span><strong>{overview.memberCount}</strong><small>Unique people across your groups</small></article>
+                    <article class="kpi-card"><span class="kpi-label">Active cycles</span><strong>{overview.activeCycleCount}</strong></article>
+                    <article class="kpi-card"><span class="kpi-label">Pending or late</span><strong>{overview.pendingContributionCount}</strong><small>Outstanding contribution obligations</small></article>
+                    <article class="kpi-card kpi-card_accent"><span class="kpi-label">Collected · all cycles</span><strong>{formattedCollected}</strong></article>
+                    <article class="kpi-card kpi-card_warning"><span class="kpi-label">Outstanding · all cycles</span><strong>{formattedOutstanding}</strong></article>
+                    <article class="kpi-card"><span class="kpi-label">Collection performance</span><strong>{collectionRate}</strong><small>Collected divided by non-waived contributions due</small></article>
+                </section>
 
-                <section class="dashboard-section">
-                    <h2>Groups Under Management</h2>
+                <section class="panel trend-panel">
+                    <div class="section-heading">
+                        <div><p class="eyebrow">Actual receipts</p><h2>Contribution collections</h2></div>
+                        <span class="scope-label">Last 12 months · payment date</span>
+                    </div>
+                    <template if:true={hasTrendData}>
+                        <div class="chart" role="img" aria-label="Monthly contribution collections, based on recorded contribution payments">
+                            <template for:each={overviewTrend} for:item="point">
+                                <div class="chart-column" key={point.label}>
+                                    <span class="chart-value" title={point.accessibleLabel}>{point.formattedCollected}</span>
+                                    <div class="chart-track"><div class="chart-bar" style={point.style} title={point.accessibleLabel}></div></div>
+                                    <span class="chart-label">{point.label}</span>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                    <template if:false={hasTrendData}>
+                        <div class="empty-state"><span class="empty-icon">↗</span><p>No recorded collections in the last 12 months.</p><small>Once contributions are recorded as paid, monthly totals will appear here.</small></div>
+                    </template>
+                </section>
+
+                <section class="panel">
+                    <div class="section-heading">
+                        <div><p class="eyebrow">Your portfolio</p><h2>Groups under your administration</h2></div>
+                        <span class="scope-label">All figures include recorded cycles</span>
+                    </div>
                     <template if:true={hasGroups}>
-                        <div class="table-wrap">
-                            <table class="data-table">
-                                <thead>
-                                    <tr>
-                                        <th>Group</th>
-                                        <th>Type</th>
-                                        <th>Status</th>
-                                        <th>Contribution</th>
-                                        <th>Frequency</th>
-                                        <th>Members</th>
-                                        <th>Active Cycles</th>
-                                        <th>Pending Contributions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <template for:each={dashboard.groups} for:item="group">
-                                        <tr key={group.groupId}>
-                                            <td>{group.groupName}</td>
-                                            <td>{group.groupType}</td>
-                                            <td>{group.status}</td>
-                                            <td>
-                                                <lightning-formatted-number
-                                                    value={group.contributionAmount}
-                                                    format-style="currency"
-                                                    currency-code="NGN">
-                                                </lightning-formatted-number>
-                                            </td>
-                                            <td>{group.frequency}</td>
-                                            <td>{group.memberCount}</td>
-                                            <td>{group.activeCycleCount}</td>
-                                            <td>{group.pendingContributionCount}</td>
-                                        </tr>
-                                    </template>
-                                </tbody>
-                            </table>
+                        <div class="group-grid">
+                            <template for:each={groupCards} for:item="group">
+                                <article class="group-card" key={group.groupId}>
+                                    <div class="group-card-top">
+                                        <div><p class="group-type">{group.groupType}</p><h3>{group.groupName}</h3></div>
+                                        <span class="status-pill">{group.status}</span>
+                                    </div>
+                                    <div class="group-terms">
+                                        <span><b>Contribution</b><lightning-formatted-number value={group.contributionAmount} format-style="currency" currency-code="NGN"></lightning-formatted-number></span>
+                                        <span><b>Frequency</b>{group.frequency}</span>
+                                    </div>
+                                    <div class="group-stats">
+                                        <span><b>{group.memberCount}</b> active members</span>
+                                        <span><b>{group.activeCycleCount}</b> active cycles</span>
+                                        <span><b>{group.pendingContributionCount}</b> pending or late</span>
+                                    </div>
+                                    <div class="group-financials">
+                                        <span><small>Collected</small><strong>{group.formattedCollected}</strong></span>
+                                        <span><small>Outstanding</small><strong>{group.formattedOutstanding}</strong></span>
+                                        <span><small>Collection</small><strong>{group.collectionRate}</strong></span>
+                                    </div>
+                                    <lightning-button label="Open group dashboard" variant="brand-outline"
+                                        data-group-id={group.groupId} onclick={handleOpenGroup}></lightning-button>
+                                </article>
+                            </template>
                         </div>
                     </template>
                     <template if:false={hasGroups}>
-                        <p class="empty-state">No groups are currently assigned to your administration.</p>
+                        <div class="empty-state"><span class="empty-icon">◎</span><p>No groups are assigned to your administration yet.</p><small>Contact Adashe staff if you believe a group is missing.</small></div>
                     </template>
                 </section>
             </template>
-        </div>
-    </lightning-card>
+
+            <template if:false={isOverview}>
+                <template if:true={sectionLoading}>
+                    <lightning-spinner alternative-text="Loading group dashboard" size="medium"></lightning-spinner>
+                </template>
+                <template if:true={groupDashboard}>
+                <header class="page-heading group-heading">
+                    <div>
+                        <button class="back-link" type="button" onclick={handleBackToOverview}>← Back to portfolio</button>
+                        <p class="eyebrow">Group operations</p>
+                        <h1>{groupDashboard.group.groupName}</h1>
+                        <p class="heading-copy">{groupDashboard.group.groupType} · {groupDashboard.group.status}</p>
+                    </div>
+                    <lightning-button-icon icon-name="utility:refresh" alternative-text="Refresh group dashboard"
+                        title="Refresh group dashboard" onclick={handleRefresh} variant="border-filled"></lightning-button-icon>
+                </header>
+                </template>
+
+                <template if:true={sectionError}><div class="notice notice_error" role="alert"><p>{sectionError}</p><template if:false={groupDashboard}><lightning-button label="Back to portfolio" onclick={handleBackToOverview}></lightning-button></template></div></template>
+                <template if:true={groupDashboard}>
+                    <nav class="tab-bar" aria-label="Group dashboard sections">
+                        <button class={overviewTabClass} data-tab="overview" aria-pressed={showOverview} onclick={handleTab}>Overview</button>
+                        <button class={membersTabClass} data-tab="members" aria-pressed={showMembers} onclick={handleTab}>Members</button>
+                        <button class={contributionsTabClass} data-tab="contributions" aria-pressed={showContributions} onclick={handleTab}>Contributions</button>
+                        <button class={paymentsTabClass} data-tab="payments" aria-pressed={showPayments} onclick={handleTab}>Payment activity</button>
+                        <button class={financialsTabClass} data-tab="financials" aria-pressed={showFinancials} onclick={handleTab}>Financial summary</button>
+                        <button class={cyclesTabClass} data-tab="cycles" aria-pressed={showCycles} onclick={handleTab}>Cycles</button>
+                    </nav>
+
+                    <template if:true={showOverview}>
+                        <section class="kpi-grid group-kpis" aria-label="Selected group summary">
+                            <article class="kpi-card"><span class="kpi-label">Active members</span><strong>{groupDashboard.group.memberCount}</strong></article>
+                            <article class="kpi-card"><span class="kpi-label">Active cycles</span><strong>{groupDashboard.group.activeCycleCount}</strong></article>
+                            <article class="kpi-card"><span class="kpi-label">Pending or late</span><strong>{groupDashboard.group.pendingContributionCount}</strong></article>
+                            <article class="kpi-card kpi-card_accent"><span class="kpi-label">Collected · all cycles</span><strong><lightning-formatted-number value={groupDashboard.financials.totalCollected} format-style="currency" currency-code="NGN"></lightning-formatted-number></strong></article>
+                            <article class="kpi-card kpi-card_warning"><span class="kpi-label">Outstanding · all cycles</span><strong><lightning-formatted-number value={groupDashboard.financials.outstanding} format-style="currency" currency-code="NGN"></lightning-formatted-number></strong></article>
+                            <article class="kpi-card"><span class="kpi-label">Collection performance</span><strong><lightning-formatted-number value={groupDashboard.financials.collectionRatePercent} maximum-fraction-digits="1"></lightning-formatted-number>%</strong></article>
+                        </section>
+                        <section class="panel trend-panel">
+                            <div class="section-heading"><div><p class="eyebrow">Actual receipts</p><h2>Monthly collections</h2></div><span class="scope-label">Last 12 months · payment date</span></div>
+                            <template if:true={hasGroupTrendData}>
+                                <div class="chart" role="img" aria-label="Monthly contribution collections for this group">
+                                    <template for:each={groupTrend} for:item="point">
+                                        <div class="chart-column" key={point.label}>
+                                            <span class="chart-value" title={point.accessibleLabel}>{point.formattedCollected}</span>
+                                            <div class="chart-track"><div class="chart-bar" style={point.style} title={point.accessibleLabel}></div></div>
+                                            <span class="chart-label">{point.label}</span>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                            <template if:false={hasGroupTrendData}><div class="empty-state"><p>No recorded collections in the last 12 months.</p><small>Failed and reversed wallet postings are excluded.</small></div></template>
+                        </section>
+                    </template>
+
+                    <template if:true={showMembers}>
+                        <section class="panel">
+                            <div class="section-heading"><div><p class="eyebrow">Membership</p><h2>Group members</h2></div><span class="scope-label">{memberPageLabel}</span></div>
+                            <template if:true={hasMembers}>
+                                <div class="table-wrap"><table class="data-table"><thead><tr><th>Member</th><th>Status</th><th>Joined</th></tr></thead><tbody>
+                                    <template for:each={memberPage.rows} for:item="row"><tr key={row.membershipId}><td>{row.memberName}</td><td><span class="status-pill">{row.status}</span></td><td><lightning-formatted-date-time value={row.joinDate} year="numeric" month="short" day="2-digit"></lightning-formatted-date-time></td></tr></template>
+                                </tbody></table></div>
+                            </template>
+                            <template if:false={hasMembers}><div class="empty-state"><p>This group has no membership records.</p></div></template>
+                            <div class="pager"><lightning-button label="Previous" data-kind="members" onclick={handlePrevious} disabled={memberPreviousDisabled}></lightning-button><span>{memberPageLabel}</span><lightning-button label="Next" data-kind="members" onclick={handleNext} disabled={memberNextDisabled}></lightning-button></div>
+                        </section>
+                    </template>
+
+                    <template if:true={showContributions}>
+                        <section class="panel">
+                            <div class="section-heading"><div><p class="eyebrow">Obligations</p><h2>Contributions</h2></div><span class="scope-label">{contributionPageLabel}</span></div>
+                            <div class="filter-row"><lightning-combobox class="status-filter" label="Filter by status" value={contributionStatus} options={contributionStatusOptions} onchange={handleContributionStatus}></lightning-combobox></div>
+                            <template if:true={hasContributions}>
+                                <div class="table-wrap"><table class="data-table"><thead><tr><th>Member</th><th>Cycle</th><th>Due date</th><th>Amount due</th><th>Amount received</th><th>Outstanding</th><th>Status</th></tr></thead><tbody>
+                                    <template for:each={contributionPage.rows} for:item="row"><tr key={row.contributionId}><td>{row.memberName}</td><td>{row.cycleName}</td><td><lightning-formatted-date-time value={row.dueDate} year="numeric" month="short" day="2-digit"></lightning-formatted-date-time></td><td><lightning-formatted-number value={row.amountDue} format-style="currency" currency-code="NGN"></lightning-formatted-number></td><td><lightning-formatted-number value={row.amountPaid} format-style="currency" currency-code="NGN"></lightning-formatted-number></td><td><lightning-formatted-number value={row.outstanding} format-style="currency" currency-code="NGN"></lightning-formatted-number></td><td><span class="status-pill">{row.status}</span></td></tr></template>
+                                </tbody></table></div>
+                            </template>
+                            <template if:false={hasContributions}><div class="empty-state"><p>No contributions match this filter.</p></div></template>
+                            <div class="pager"><lightning-button label="Previous" data-kind="contributions" onclick={handlePrevious} disabled={contributionPreviousDisabled}></lightning-button><span>{contributionPageLabel}</span><lightning-button label="Next" data-kind="contributions" onclick={handleNext} disabled={contributionNextDisabled}></lightning-button></div>
+                        </section>
+                    </template>
+
+                    <template if:true={showPayments}>
+                        <section class="panel">
+                            <div class="section-heading"><div><p class="eyebrow">Recorded contribution payments</p><h2>Payment activity</h2></div><span class="scope-label">{paymentPageLabel}</span></div>
+                            <template if:true={hasPayments}>
+                                <div class="table-wrap"><table class="data-table"><thead><tr><th>Payment date</th><th>Member</th><th>Cycle</th><th>Contribution</th><th>Amount recorded</th><th>Status</th></tr></thead><tbody>
+                                    <template for:each={paymentPage.rows} for:item="row"><tr key={row.contributionId}><td><lightning-formatted-date-time value={row.paidDate} year="numeric" month="short" day="2-digit"></lightning-formatted-date-time></td><td>{row.memberName}</td><td>{row.cycleName}</td><td>{row.contributionNumber}</td><td><lightning-formatted-number value={row.amount} format-style="currency" currency-code="NGN"></lightning-formatted-number></td><td><span class="status-pill">{row.status}</span></td></tr></template>
+                                </tbody></table></div>
+                            </template>
+                            <template if:false={hasPayments}><div class="empty-state"><p>No recorded payment activity is available for this group.</p><small>Only contributions with a recorded payment date are included. Reversed payments are identified and excluded from collection totals.</small></div></template>
+                            <div class="pager"><lightning-button label="Previous" data-kind="payments" onclick={handlePrevious} disabled={paymentPreviousDisabled}></lightning-button><span>{paymentPageLabel}</span><lightning-button label="Next" data-kind="payments" onclick={handleNext} disabled={paymentNextDisabled}></lightning-button></div>
+                        </section>
+                    </template>
+
+                    <template if:true={showFinancials}>
+                        <section class="panel">
+                            <div class="section-heading"><div><p class="eyebrow">Reconciled group figures</p><h2>Financial summary</h2></div><span class="scope-label">{groupDashboard.financials.scopeLabel}</span></div>
+                            <div class="financial-grid">
+                                <article class="financial-card"><span>Total contributions due</span><strong><lightning-formatted-number value={groupDashboard.financials.totalDue} format-style="currency" currency-code="NGN"></lightning-formatted-number></strong></article>
+                                <article class="financial-card"><span>Total contributions received</span><strong><lightning-formatted-number value={groupDashboard.financials.totalCollected} format-style="currency" currency-code="NGN"></lightning-formatted-number></strong></article>
+                                <article class="financial-card"><span>Outstanding contributions</span><strong><lightning-formatted-number value={groupDashboard.financials.outstanding} format-style="currency" currency-code="NGN"></lightning-formatted-number></strong></article>
+                                <article class="financial-card"><span>Collection performance</span><strong><lightning-formatted-number value={groupDashboard.financials.collectionRatePercent} maximum-fraction-digits="1"></lightning-formatted-number>%</strong></article>
+                                <article class="financial-card"><span>Payouts recorded as paid</span><strong><lightning-formatted-number value={groupDashboard.financials.payoutsPaid} format-style="currency" currency-code="NGN"></lightning-formatted-number></strong></article>
+                                <article class="financial-card"><span>Pending payouts</span><strong><lightning-formatted-number value={groupDashboard.financials.payoutsPending} format-style="currency" currency-code="NGN"></lightning-formatted-number></strong></article>
+                                <article class="financial-card"><span>Reversed payouts</span><strong><lightning-formatted-number value={groupDashboard.financials.payoutsReversed} format-style="currency" currency-code="NGN"></lightning-formatted-number></strong></article>
+                            </div>
+                            <div class="section-heading payout-heading"><div><p class="eyebrow">Group distributions</p><h2>Recent payouts</h2></div></div>
+                            <template if:true={hasPayouts}><div class="table-wrap"><table class="data-table"><thead><tr><th>Recipient</th><th>Cycle</th><th>Amount</th><th>Status</th><th>Paid date</th></tr></thead><tbody>
+                                <template for:each={groupDashboard.payouts} for:item="payout"><tr key={payout.payoutId}><td>{payout.memberName}</td><td>{payout.cycleName}</td><td><lightning-formatted-number value={payout.amount} format-style="currency" currency-code="NGN"></lightning-formatted-number></td><td><span class="status-pill">{payout.status}</span></td><td><template if:true={payout.paidDate}><lightning-formatted-date-time value={payout.paidDate} year="numeric" month="short" day="2-digit"></lightning-formatted-date-time></template><template if:false={payout.paidDate}>—</template></td></tr></template>
+                            </tbody></table></div></template>
+                            <template if:false={hasPayouts}><div class="empty-state"><p>No payouts are recorded for this group.</p></div></template>
+                        </section>
+                    </template>
+
+                    <template if:true={showCycles}>
+                        <section class="panel"><div class="section-heading"><div><p class="eyebrow">Cycle history</p><h2>Savings cycles</h2></div><span class="scope-label">Terms shown from locked snapshots when available</span></div>
+                            <template if:true={hasCycles}><div class="table-wrap"><table class="data-table"><thead><tr><th>Cycle</th><th>Status</th><th>Start</th><th>End</th><th>Contribution</th><th>Frequency</th><th>Received</th><th>Outstanding</th></tr></thead><tbody>
+                                <template for:each={groupDashboard.cycles} for:item="cycle"><tr key={cycle.cycleId}><td>{cycle.cycleName}</td><td><span class="status-pill">{cycle.status}</span></td><td><lightning-formatted-date-time value={cycle.startDate} year="numeric" month="short" day="2-digit"></lightning-formatted-date-time></td><td><lightning-formatted-date-time value={cycle.endDate} year="numeric" month="short" day="2-digit"></lightning-formatted-date-time></td><td><template if:true={cycle.contributionAmount}><lightning-formatted-number value={cycle.contributionAmount} format-style="currency" currency-code="NGN"></lightning-formatted-number></template><template if:false={cycle.contributionAmount}>—</template></td><td>{cycle.contributionFrequency}</td><td><lightning-formatted-number value={cycle.totalCollected} format-style="currency" currency-code="NGN"></lightning-formatted-number></td><td><lightning-formatted-number value={cycle.outstanding} format-style="currency" currency-code="NGN"></lightning-formatted-number></td></tr></template>
+                            </tbody></table></div></template>
+                            <template if:false={hasCycles}><div class="empty-state"><p>This group has no savings cycles yet.</p></div></template>
+                        </section>
+                    </template>
+                </template>
+            </template>
+        </template>
+    </main>
 </template>

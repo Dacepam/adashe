@@ -43,6 +43,16 @@ public without sharing class MembershipSharingService {
         }
         reconcileGroupShares(groupIds, 'Group_Admin_Access__c',
             adminShares, 'Edit');
+
+        Set<Id> affectedMemberIds = new Set<Id>();
+        for (Membership__c membership : [
+            SELECT Member__c
+            FROM Membership__c
+            WHERE Savings_Group__c IN :groupIds
+        ]) {
+            affectedMemberIds.add(membership.Member__c);
+        }
+        syncChairmanMemberSharesForMembers(affectedMemberIds);
     }
 
     private static void reconcileGroupShares(
@@ -111,5 +121,58 @@ public without sharing class MembershipSharingService {
             SELECT Savings_Group__c FROM Membership__c WHERE Member__c IN :memberIds
         ]) groupIds.add(m.Savings_Group__c);
         syncGroups(groupIds);
+        syncChairmanMemberSharesForMembers(memberIds);
+    }
+
+    public static void syncChairmanMemberSharesForMembers(Set<Id> memberIds) {
+        if (memberIds == null || memberIds.isEmpty()) return;
+
+        Map<String, Member__Share> desired = new Map<String, Member__Share>();
+        for (Membership__c membership : [
+            SELECT Member__c, Member__r.OwnerId, Savings_Group__c,
+                   Savings_Group__r.Admin__c
+            FROM Membership__c
+            WHERE Member__c IN :memberIds
+              AND Status__c = 'Active'
+              AND Savings_Group__r.Admin__c != null
+        ]) {
+            Id chairmanId = membership.Savings_Group__r.Admin__c;
+            if (chairmanId == membership.Member__r.OwnerId) continue;
+            String key = String.valueOf(membership.Member__c) + ':' +
+                String.valueOf(chairmanId);
+            if (!desired.containsKey(key)) {
+                desired.put(key, new Member__Share(
+                    ParentId = membership.Member__c,
+                    UserOrGroupId = chairmanId,
+                    AccessLevel = 'Read',
+                    RowCause = Schema.Member__Share.RowCause.Group_Chairman_Access__c
+                ));
+            }
+        }
+
+        List<Member__Share> existingShares = [
+            SELECT Id, ParentId, UserOrGroupId, AccessLevel
+            FROM Member__Share
+            WHERE ParentId IN :memberIds
+              AND RowCause = 'Group_Chairman_Access__c'
+        ];
+        List<Member__Share> toDelete = new List<Member__Share>();
+        List<Member__Share> toUpdate = new List<Member__Share>();
+        for (Member__Share existing : existingShares) {
+            String key = String.valueOf(existing.ParentId) + ':' +
+                String.valueOf(existing.UserOrGroupId);
+            if (!desired.containsKey(key)) {
+                toDelete.add(existing);
+            } else {
+                desired.remove(key);
+                if (existing.AccessLevel != 'Read') {
+                    existing.AccessLevel = 'Read';
+                    toUpdate.add(existing);
+                }
+            }
+        }
+        if (!toDelete.isEmpty()) delete toDelete;
+        if (!toUpdate.isEmpty()) update toUpdate;
+        if (!desired.isEmpty()) insert desired.values();
     }
 }

@@ -464,3 +464,6 @@
         padding: 24px;
     }
 }
+:host { display: block; }
+.authenticated-home { min-height: 50vh; padding: 1rem; }
+.portal-error { background: #fff1f0; border: 1px solid #f2c7c2; border-radius: .5rem; color: #842c25; margin: 1rem auto; max-width: 900px; padding: 1rem; }

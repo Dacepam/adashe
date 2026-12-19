@@ -166,5 +166,9 @@
         <fullName>Portal_Member_Access__c</fullName>
         <label>Portal Member Access</label>
     </sharingReasons>
+    <sharingReasons>
+        <fullName>Group_Chairman_Access__c</fullName>
+        <label>Group Chairman Access</label>
+    </sharingReasons>
     <visibility>Public</visibility>
 </CustomObject>

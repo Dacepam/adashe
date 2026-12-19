@@ -334,4 +334,35 @@ public with sharing class PortalDashboardController {
 
         return result;
     }
+
+    @AuraEnabled(cacheable=true)
+    public static ChairmanDashboardService.Overview getChairmanOverview() {
+        return ChairmanDashboardService.getOverview();
+    }
+
+    @AuraEnabled(cacheable=true)
+    public static ChairmanDashboardService.GroupDashboard getChairmanGroupDashboard(Id groupId) {
+        return ChairmanDashboardService.getGroupDashboard(groupId);
+    }
+
+    @AuraEnabled(cacheable=true)
+    public static ChairmanDashboardService.MemberPage getChairmanMembers(
+        Id groupId, Integer pageNumber, Integer pageSize
+    ) {
+        return ChairmanDashboardService.getMembers(groupId, pageNumber, pageSize);
+    }
+
+    @AuraEnabled(cacheable=true)
+    public static ChairmanDashboardService.ContributionPage getChairmanContributions(
+        Id groupId, String status, Integer pageNumber, Integer pageSize
+    ) {
+        return ChairmanDashboardService.getContributions(groupId, status, pageNumber, pageSize);
+    }
+
+    @AuraEnabled(cacheable=true)
+    public static ChairmanDashboardService.PaymentPage getChairmanPayments(
+        Id groupId, Integer pageNumber, Integer pageSize
+    ) {
+        return ChairmanDashboardService.getPayments(groupId, pageNumber, pageSize);
+    }
 }

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
-    <apiVersion>65.0</apiVersion>
+    <apiVersion>68.0</apiVersion>
     <isExposed>true</isExposed>
     <masterLabel>Adashe Administrator Dashboard</masterLabel>
-    <description>Administrator overview of savings groups, members, cycles and contributions.</description>
+    <description>Authorized chairman and platform administrator portfolio and group operations dashboard.</description>
     <targets>
         <target>lightningCommunity__Page</target>
         <target>lightningCommunity__Default</target>

@@ -57,6 +57,16 @@ private class MembershipSharingServiceCoverageTest {
         ] > 0;
     }
 
+    private static Boolean hasChairmanMemberShare(Id memberId, Id userId) {
+        return [
+            SELECT COUNT()
+            FROM Member__Share
+            WHERE ParentId = :memberId
+              AND UserOrGroupId = :userId
+              AND RowCause = 'Group_Chairman_Access__c'
+        ] > 0;
+    }
+
     @IsTest
     static void handlesNullAndEmptyInputs() {
         Test.startTest();
@@ -121,6 +131,10 @@ private class MembershipSharingServiceCoverageTest {
             hasMemberShare(member.Id, memberUser.Id),
             'A linked member should receive access to their Member record.'
         );
+        System.assert(
+            hasChairmanMemberShare(member.Id, adminUser.Id),
+            'The group chairman should receive read access to the roster member record.'
+        );
 
         // Verify that reconciliation restores the intended access levels.
         Savings_Group__Share memberShare = [
@@ -157,6 +171,15 @@ private class MembershipSharingServiceCoverageTest {
         System.assertEquals('Read', memberShare.AccessLevel);
         System.assertEquals('Edit', adminShare.AccessLevel);
 
+        User replacementAdmin = createTestUser('share.newadmin');
+        groupRecord.Admin__c = replacementAdmin.Id;
+        update groupRecord;
+        MembershipSharingService.syncGroups(new Set<Id>{groupRecord.Id});
+        System.assertEquals(false, hasChairmanMemberShare(member.Id, adminUser.Id),
+            'Changing the assigned chairman must revoke the prior chairman roster share.');
+        System.assert(hasChairmanMemberShare(member.Id, replacementAdmin.Id),
+            'The newly assigned chairman must receive roster read access.');
+
         // Leaving the group must revoke membership-based group access.
         membership.Status__c = 'Left';
         update membership;
@@ -170,6 +193,8 @@ private class MembershipSharingServiceCoverageTest {
                 'Group_Membership_Access__c'
             )
         );
+        System.assertEquals(false, hasChairmanMemberShare(member.Id, replacementAdmin.Id),
+            'Ending the membership must revoke the chairman roster share.');
 
         // Removing the admin must revoke the admin share.
         groupRecord.Admin__c = null;

@@ -1,4 +1,5 @@
 <template>
+    <template if:true={isGuest}>
     <section class="hero">
         <div class="hero-copy">
             <p class="eyebrow"><span class="eyebrow-dot"></span> COMMUNITY SAVINGS, REIMAGINED</p>
@@ -78,4 +79,16 @@
         </div>
         <a href="/login">Access your Adashe portal <span aria-hidden="true">→</span></a>
     </section>
+    </template>
+
+    <template if:false={isGuest}>
+        <main class="authenticated-home">
+            <template if:true={loading}>
+                <lightning-spinner alternative-text="Loading your Adashe portal" size="medium"></lightning-spinner>
+            </template>
+            <template if:true={error}><div class="portal-error" role="alert">{error}</div></template>
+            <template if:true={chairmanAvailable}><c-admin-portal-dashboard></c-admin-portal-dashboard></template>
+            <template if:true={memberAvailable}><c-member-portal-dashboard></c-member-portal-dashboard></template>
+        </main>
+    </template>
 </template>
