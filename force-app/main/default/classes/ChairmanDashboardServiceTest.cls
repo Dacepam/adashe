@@ -45,7 +45,7 @@ private class ChairmanDashboardServiceTest {
                 Interest_Period_End__c = Date.today().addMonths(1),
                 Interest_Rate__c = 10, Interest_Type__c = 'Simple', Status__c = 'Active'
             );
-            insert cycle;
+            Database.insert(cycle, AccessLevel.SYSTEM_MODE);
             Membership__c membership = new Membership__c(
                 Member__c = memberRecord.Id, Savings_Group__c = groupRecord.Id,
                 Status__c = 'Active', Join_Date__c = Date.today(), Rate_Snapshot__c = 10
