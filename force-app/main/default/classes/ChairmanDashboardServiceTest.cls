@@ -50,7 +50,7 @@ private class ChairmanDashboardServiceTest {
                 Member__c = memberRecord.Id, Savings_Group__c = groupRecord.Id,
                 Status__c = 'Active', Join_Date__c = Date.today(), Rate_Snapshot__c = 10
             );
-            insert membership;
+            Database.insert(membership, AccessLevel.SYSTEM_MODE);
             Contribution__c scheduled = [
                 SELECT Id FROM Contribution__c
                 WHERE Savings_Cycle__c = :cycle.Id AND Membership__c = :membership.Id
