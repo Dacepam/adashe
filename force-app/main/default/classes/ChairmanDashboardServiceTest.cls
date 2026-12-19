@@ -51,11 +51,16 @@ private class ChairmanDashboardServiceTest {
                 Status__c = 'Active', Join_Date__c = Date.today(), Rate_Snapshot__c = 10
             );
             Database.insert(membership, AccessLevel.SYSTEM_MODE);
-            Contribution__c scheduled = [
-                SELECT Id FROM Contribution__c
+            List<Contribution__c> scheduledRecords = [
+                SELECT Id, Due_Date__c FROM Contribution__c
                 WHERE Savings_Cycle__c = :cycle.Id AND Membership__c = :membership.Id
-                LIMIT 1
+                ORDER BY Due_Date__c
             ];
+            System.assertEquals(1, scheduledRecords.size(),
+                'The one-month cycle fixture must generate exactly one monthly obligation.');
+            System.assertEquals(Date.today(), scheduledRecords[0].Due_Date__c,
+                'The obligation must begin on the first scheduled date on or after activation.');
+            Contribution__c scheduled = scheduledRecords[0];
             scheduled.Amount_Paid__c = 1000;
             scheduled.Paid_Date__c = Date.today();
             update scheduled;
@@ -261,6 +266,29 @@ private class ChairmanDashboardServiceTest {
         System.assertEquals(1, newShares.size(),
             'The newly assigned chairman must receive read-only member access.');
         System.assertEquals('Read', newShares[0].AccessLevel);
+    }
+
+    @IsTest
+    static void activeCycleStillLocksGroupOperationalSettings() {
+        Savings_Group__c groupRecord = [
+            SELECT Id, Contribution_Amount__c
+            FROM Savings_Group__c
+            WHERE Name = 'Chairman Dashboard Group'
+            LIMIT 1
+        ];
+        groupRecord.Contribution_Amount__c += 1000;
+
+        Boolean blocked = false;
+        try {
+            update groupRecord;
+        } catch (DmlException error) {
+            blocked = error.getDmlMessage(0).contains(
+                'Group operational and contribution settings cannot change while a savings cycle is Active.'
+            );
+        }
+
+        System.assertEquals(true, blocked,
+            'Active cycles must continue to lock group contribution settings.');
     }
 
     @IsTest
