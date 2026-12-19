@@ -41,8 +41,8 @@ private class ChairmanDashboardServiceTest {
             insert groupRecord;
             Savings_Cycle__c cycle = new Savings_Cycle__c(
                 Name = 'Chairman Dashboard Cycle', Savings_Group__c = groupRecord.Id,
-                Start_Date__c = Date.today(), End_Date__c = Date.today().addMonths(1),
-                Interest_Period_End__c = Date.today().addMonths(1),
+                Start_Date__c = Date.today(), End_Date__c = Date.today(),
+                Interest_Period_End__c = Date.today(),
                 Interest_Rate__c = 10, Interest_Type__c = 'Simple', Status__c = 'Active'
             );
             Database.insert(cycle, AccessLevel.SYSTEM_MODE);
@@ -50,15 +50,7 @@ private class ChairmanDashboardServiceTest {
                 Member__c = memberRecord.Id, Savings_Group__c = groupRecord.Id,
                 Status__c = 'Active', Join_Date__c = Date.today(), Rate_Snapshot__c = 10
             );
-            try {
-                Database.insert(membership, AccessLevel.SYSTEM_MODE);
-            } catch (DmlException error) {
-                System.debug(LoggingLevel.ERROR, 'MEMBERSHIP DML MESSAGE: ' + error.getMessage());
-                System.debug(LoggingLevel.ERROR, 'MEMBERSHIP DML FIELDS: ' + error.getDmlFields(0));
-                System.debug(LoggingLevel.ERROR, 'MEMBERSHIP DML DETAIL: ' + error.getDmlMessage(0));
-                System.debug(LoggingLevel.ERROR, 'MEMBERSHIP DML STACK: ' + error.getStackTraceString());
-                throw error;
-            }
+            Database.insert(membership, AccessLevel.SYSTEM_MODE);
             Contribution__c scheduled = [
                 SELECT Id FROM Contribution__c
                 WHERE Savings_Cycle__c = :cycle.Id AND Membership__c = :membership.Id
