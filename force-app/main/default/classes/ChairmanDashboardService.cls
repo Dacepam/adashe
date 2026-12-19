@@ -98,12 +98,16 @@ public without sharing class ChairmanDashboardService {
     }
 
     public class PaymentRow {
+        @AuraEnabled public String rowKey { get; set; }
+        @AuraEnabled public Id ledgerEntryId { get; set; }
         @AuraEnabled public Id contributionId { get; set; }
         @AuraEnabled public String contributionNumber { get; set; }
         @AuraEnabled public String memberName { get; set; }
         @AuraEnabled public String cycleName { get; set; }
-        @AuraEnabled public Date paidDate { get; set; }
+        @AuraEnabled public DateTime transactionDate { get; set; }
         @AuraEnabled public Decimal amount { get; set; }
+        @AuraEnabled public String entryType { get; set; }
+        @AuraEnabled public String narration { get; set; }
         @AuraEnabled public String status { get; set; }
     }
 
@@ -145,6 +149,7 @@ public without sharing class ChairmanDashboardService {
     }
 
     public static Overview getOverview() {
+        requireChairmanDashboardAccess();
         requireDashboardReadAccess();
         Boolean platformAdmin = FeatureManagement.checkPermission('Adashe_Platform_Admin');
         List<Savings_Group__c> groups;
@@ -183,7 +188,6 @@ public without sharing class ChairmanDashboardService {
 
         Set<Id> groupIds = new Set<Id>();
         Map<Id, GroupSummary> summaries = new Map<Id, GroupSummary>();
-        Map<Id, Set<Id>> activeMembersByGroup = new Map<Id, Set<Id>>();
         for (Savings_Group__c groupRecord : groups) {
             groupIds.add(groupRecord.Id);
             GroupSummary summary = new GroupSummary();
@@ -202,7 +206,6 @@ public without sharing class ChairmanDashboardService {
             summary.collectionRatePercent = 0;
             summaries.put(groupRecord.Id, summary);
             result.groups.add(summary);
-            activeMembersByGroup.put(groupRecord.Id, new Set<Id>());
             if (groupRecord.Status__c == 'Active') result.activeGroupCount++;
         }
         if (groupIds.isEmpty()) return result;
@@ -214,37 +217,49 @@ public without sharing class ChairmanDashboardService {
             WITH SYSTEM_MODE
         ];
         Set<Id> cycleIds = new Set<Id>();
-        Map<Id, Id> groupByCycleId = new Map<Id, Id>();
         for (Savings_Cycle__c cycle : cycles) {
             cycleIds.add(cycle.Id);
-            groupByCycleId.put(cycle.Id, cycle.Savings_Group__c);
             if (cycle.Status__c == 'Active') {
                 summaries.get(cycle.Savings_Group__c).activeCycleCount++;
                 result.activeCycleCount++;
             }
         }
 
-        for (Membership__c membership : [
-            SELECT Member__c, Savings_Group__c
+        for (AggregateResult memberAggregate : [
+            SELECT Savings_Group__c groupId,
+                   COUNT_DISTINCT(Member__c) memberCount
             FROM Membership__c
             WHERE Savings_Group__c IN :groupIds
               AND Status__c = 'Active'
             WITH SYSTEM_MODE
+            GROUP BY Savings_Group__c
         ]) {
-            activeMembersByGroup.get(membership.Savings_Group__c).add(membership.Member__c);
+            Id groupId = (Id)memberAggregate.get('groupId');
+            summaries.get(groupId).memberCount =
+                (Integer)memberAggregate.get('memberCount');
         }
-        Set<Id> allActiveMemberIds = new Set<Id>();
-        for (Id groupId : activeMembersByGroup.keySet()) {
-            summaries.get(groupId).memberCount = activeMembersByGroup.get(groupId).size();
-            allActiveMemberIds.addAll(activeMembersByGroup.get(groupId));
-        }
-        result.memberCount = allActiveMemberIds.size();
+        result.memberCount = [
+            SELECT COUNT_DISTINCT(Member__c)
+            FROM Membership__c
+            WHERE Savings_Group__c IN :groupIds
+              AND Status__c = 'Active'
+            WITH SYSTEM_MODE
+        ];
 
-        List<Contribution__c> contributions = getContributionFacts(cycleIds);
-        Set<Id> reversedContributionIds = findReversedContributionIds(contributions);
-        Map<Id, Totals> totalsByGroup = accumulateContributionTotals(
-            contributions, groupByCycleId, reversedContributionIds
-        );
+        Map<Id, Totals> totalsByCycle = getContributionTotalsByCycle(cycleIds);
+        Map<Id, Totals> totalsByGroup = new Map<Id, Totals>();
+        for (Savings_Cycle__c cycle : cycles) {
+            Totals cycleTotals = totalsByCycle.get(cycle.Id);
+            if (cycleTotals == null) continue;
+            if (!totalsByGroup.containsKey(cycle.Savings_Group__c)) {
+                totalsByGroup.put(cycle.Savings_Group__c, new Totals());
+            }
+            Totals groupTotals = totalsByGroup.get(cycle.Savings_Group__c);
+            groupTotals.due += cycleTotals.due;
+            groupTotals.collected += cycleTotals.collected;
+            groupTotals.outstanding += cycleTotals.outstanding;
+            groupTotals.pendingCount += cycleTotals.pendingCount;
+        }
         for (Id groupId : groupIds) {
             Totals totals = totalsByGroup.get(groupId);
             if (totals == null) continue;
@@ -260,7 +275,7 @@ public without sharing class ChairmanDashboardService {
             result.pendingContributionCount += totals.pendingCount;
         }
         result.collectionRatePercent = percentage(result.totalCollected, result.totalDue);
-        result.trend = makeTrend(contributions, reversedContributionIds);
+        result.trend = makeTrend(cycleIds);
         return result;
     }
 
@@ -269,21 +284,25 @@ public without sharing class ChairmanDashboardService {
         Set<Id> groupIds = new Set<Id>{ groupRecord.Id };
         List<Savings_Cycle__c> cycles = getCyclesForGroups(groupIds);
         Set<Id> cycleIds = new Set<Id>();
-        Map<Id, Id> groupByCycleId = new Map<Id, Id>();
         for (Savings_Cycle__c cycle : cycles) {
             cycleIds.add(cycle.Id);
-            groupByCycleId.put(cycle.Id, groupRecord.Id);
         }
-        List<Contribution__c> contributions = getContributionFacts(cycleIds);
-        Set<Id> reversed = findReversedContributionIds(contributions);
-        Totals totals = accumulateContributionTotals(contributions, groupByCycleId, reversed).get(groupRecord.Id);
-        if (totals == null) totals = new Totals();
+        Map<Id, Totals> totalsByCycle = getContributionTotalsByCycle(cycleIds);
+        Totals totals = new Totals();
+        for (Id cycleId : cycleIds) {
+            Totals cycleTotals = totalsByCycle.get(cycleId);
+            if (cycleTotals == null) continue;
+            totals.due += cycleTotals.due;
+            totals.collected += cycleTotals.collected;
+            totals.outstanding += cycleTotals.outstanding;
+            totals.pendingCount += cycleTotals.pendingCount;
+        }
 
         GroupDashboard result = new GroupDashboard();
         result.group = makeGroupSummary(groupRecord, cycles, totals);
         result.financials = makeFinancialSummary(cycles, totals);
-        result.trend = makeTrend(contributions, reversed);
-        result.cycles = makeCycleRows(cycles, contributions, reversed);
+        result.trend = makeTrend(cycleIds);
+        result.cycles = makeCycleRows(cycles, totalsByCycle);
         result.payouts = getPayoutRows(groupIds);
         return result;
     }
@@ -357,7 +376,7 @@ public without sharing class ChairmanDashboardService {
             statusClause + ' WITH SYSTEM_MODE ORDER BY Due_Date__c DESC, Id ' +
             'LIMIT ' + pageSize + ' OFFSET ' + rowOffset;
         List<Contribution__c> records = Database.query(queryText);
-        Set<Id> reversed = findReversedContributionIds(records);
+        Map<Id, Decimal> reversed = findReversedContributionAmounts(records);
         for (Contribution__c contribution : records) {
             ContributionRow row = new ContributionRow();
             row.contributionId = contribution.Id;
@@ -371,8 +390,14 @@ public without sharing class ChairmanDashboardService {
             row.amountPaid = recordedPaidAmount(contribution, reversed);
             row.outstanding = contribution.Status__c == 'Waived'
                 ? 0 : Math.max(row.amountDue - row.amountPaid, 0);
-            row.status = reversed.contains(contribution.Id)
-                ? 'Reversed payment' : contribution.Status__c;
+            Decimal reversedAmount = nz(reversed.get(contribution.Id));
+            if (reversedAmount > 0 && row.amountPaid <= 0) {
+                row.status = 'Reversed';
+            } else if (reversedAmount > 0) {
+                row.status = 'Partially reversed';
+            } else {
+                row.status = contribution.Status__c;
+            }
             result.rows.add(row);
         }
         return result;
@@ -383,45 +408,128 @@ public without sharing class ChairmanDashboardService {
         Integer pageSize = safePageSize(requestedSize);
         Integer pageNumber = safePage(requestedPage, pageSize);
         Integer rowOffset = pageNumber * pageSize;
+        Integer fetchLimit = rowOffset + pageSize;
         Set<Id> cycleIds = cycleIdsForGroup(groupId);
         PaymentPage result = new PaymentPage();
         result.rows = new List<PaymentRow>();
         result.pageNumber = pageNumber;
         result.pageSize = pageSize;
-        result.totalRows = countPaymentContributions(cycleIds);
-        if (cycleIds.isEmpty()) return result;
+        if (cycleIds.isEmpty()) {
+            result.totalRows = 0;
+            return result;
+        }
 
-        List<Contribution__c> records = [
-            SELECT Id, Name, Membership__r.Member__r.Name,
-                   Savings_Cycle__r.Name, Paid_Date__c, Amount_Paid__c,
-                   Status__c
+        Integer ledgerCount = [
+            SELECT COUNT()
+            FROM Ledger_Entry__c
+            WHERE Contribution__r.Savings_Cycle__c IN :cycleIds
+              AND Contribution__c != null
+              AND Category__c IN ('Contribution', 'Reversal')
+            WITH SYSTEM_MODE
+        ];
+        Integer manualCount = [
+            SELECT COUNT()
             FROM Contribution__c
             WHERE Savings_Cycle__c IN :cycleIds
+              AND Status__c != 'Waived'
               AND Amount_Paid__c > 0
               AND Paid_Date__c != null
+              AND Id NOT IN (
+                  SELECT Contribution__c FROM Ledger_Entry__c
+                  WHERE Contribution__c != null AND Category__c = 'Contribution'
+              )
+            WITH SYSTEM_MODE
+        ];
+        result.totalRows = ledgerCount + manualCount;
+
+        List<PaymentRow> ledgerRows = new List<PaymentRow>();
+        for (Ledger_Entry__c entry : [
+            SELECT Id, Contribution__c, Contribution__r.Name,
+                   Contribution__r.Membership__r.Member__r.Name,
+                   Contribution__r.Savings_Cycle__r.Name,
+                   CreatedDate, Amount__c, Entry_Type__c, Category__c,
+                   Narration__c
+            FROM Ledger_Entry__c
+            WHERE Contribution__r.Savings_Cycle__c IN :cycleIds
+              AND Contribution__c != null
+              AND Category__c IN ('Contribution', 'Reversal')
+            WITH SYSTEM_MODE
+            ORDER BY CreatedDate DESC, Id DESC
+            LIMIT :fetchLimit
+        ]) {
+            PaymentRow row = new PaymentRow();
+            row.rowKey = 'LEDGER-' + String.valueOf(entry.Id);
+            row.ledgerEntryId = entry.Id;
+            row.contributionId = entry.Contribution__c;
+            row.contributionNumber = entry.Contribution__r.Name;
+            row.memberName = entry.Contribution__r.Membership__r.Member__r.Name;
+            row.cycleName = entry.Contribution__r.Savings_Cycle__r.Name;
+            row.transactionDate = entry.CreatedDate;
+            row.amount = entry.Category__c == 'Reversal'
+                ? -nz(entry.Amount__c) : nz(entry.Amount__c);
+            row.entryType = entry.Entry_Type__c;
+            row.narration = entry.Narration__c;
+            row.status = entry.Category__c == 'Reversal' ? 'Reversal' : 'Recorded';
+            ledgerRows.add(row);
+        }
+
+        List<PaymentRow> manualRows = new List<PaymentRow>();
+        for (Contribution__c contribution : [
+            SELECT Id, Name, Membership__r.Member__r.Name,
+                   Savings_Cycle__r.Name, Paid_Date__c, Amount_Paid__c
+            FROM Contribution__c
+            WHERE Savings_Cycle__c IN :cycleIds
               AND Status__c != 'Waived'
+              AND Amount_Paid__c > 0
+              AND Paid_Date__c != null
+              AND Id NOT IN (
+                  SELECT Contribution__c FROM Ledger_Entry__c
+                  WHERE Contribution__c != null AND Category__c = 'Contribution'
+              )
             WITH SYSTEM_MODE
             ORDER BY Paid_Date__c DESC, Id DESC
-            LIMIT :pageSize OFFSET :rowOffset
-        ];
-        Set<Id> reversed = findReversedContributionIds(records);
-        for (Contribution__c contribution : records) {
+            LIMIT :fetchLimit
+        ]) {
             PaymentRow row = new PaymentRow();
+            row.rowKey = 'MANUAL-' + String.valueOf(contribution.Id);
             row.contributionId = contribution.Id;
             row.contributionNumber = contribution.Name;
-            row.memberName = contribution.Membership__r == null || contribution.Membership__r.Member__r == null
-                ? 'Member unavailable' : contribution.Membership__r.Member__r.Name;
+            row.memberName = contribution.Membership__r.Member__r.Name;
             row.cycleName = contribution.Savings_Cycle__r.Name;
-            row.paidDate = contribution.Paid_Date__c;
-            row.amount = recordedPaidAmount(contribution, reversed);
-            row.status = reversed.contains(contribution.Id)
-                ? 'Reversed payment' : contribution.Status__c;
-            result.rows.add(row);
+            row.transactionDate = DateTime.newInstance(
+                contribution.Paid_Date__c, Time.newInstance(23, 59, 59, 999)
+            );
+            row.amount = nz(contribution.Amount_Paid__c);
+            row.entryType = 'Contribution record';
+            row.narration = 'Payment date and amount recorded on the contribution';
+            row.status = 'Recorded';
+            manualRows.add(row);
+        }
+
+        Integer ledgerIndex = 0;
+        Integer manualIndex = 0;
+        Integer combinedIndex = 0;
+        while ((ledgerIndex < ledgerRows.size() || manualIndex < manualRows.size()) &&
+               result.rows.size() < pageSize) {
+            PaymentRow nextRow;
+            if (manualIndex >= manualRows.size()) {
+                nextRow = ledgerRows[ledgerIndex++];
+            } else if (ledgerIndex >= ledgerRows.size()) {
+                nextRow = manualRows[manualIndex++];
+            } else if (ledgerRows[ledgerIndex].transactionDate >=
+                       manualRows[manualIndex].transactionDate) {
+                nextRow = ledgerRows[ledgerIndex++];
+            } else {
+                nextRow = manualRows[manualIndex++];
+            }
+            if (combinedIndex >= rowOffset) result.rows.add(nextRow);
+            combinedIndex++;
         }
         return result;
     }
 
     private static Savings_Group__c authorizeAndGetGroup(Id groupId) {
+        requireChairmanDashboardAccess();
         requireDashboardReadAccess();
         GroupOperationAuthorization.requireAdministrator(groupId);
         List<Savings_Group__c> groups = [
@@ -434,6 +542,13 @@ public without sharing class ChairmanDashboardService {
         ];
         if (groups.isEmpty()) throw handled('This savings group is unavailable.');
         return groups[0];
+    }
+
+    private static void requireChairmanDashboardAccess() {
+        if (!FeatureManagement.checkPermission('Adashe_Chairman_Dashboard') &&
+            !FeatureManagement.checkPermission('Adashe_Platform_Admin')) {
+            throw handled('You are not authorized to access the chairman dashboard.');
+        }
     }
 
     private static void requireDashboardReadAccess() {
@@ -503,42 +618,96 @@ public without sharing class ChairmanDashboardService {
         return result;
     }
 
-    private static List<Contribution__c> getContributionFacts(Set<Id> cycleIds) {
-        if (cycleIds.isEmpty()) return new List<Contribution__c>();
-        return [
-            SELECT Id, Savings_Cycle__c, Status__c, Amount_Due__c,
-                   Amount_Paid__c, Due_Date__c, Paid_Date__c
+    private static Map<Id, Totals> getContributionTotalsByCycle(Set<Id> cycleIds) {
+        Map<Id, Totals> result = new Map<Id, Totals>();
+        if (cycleIds == null || cycleIds.isEmpty()) return result;
+
+        for (AggregateResult row : [
+            SELECT Savings_Cycle__c cycleId,
+                   SUM(Amount_Due__c) dueAmount,
+                   COUNT(Id) rowCount
             FROM Contribution__c
             WHERE Savings_Cycle__c IN :cycleIds
+              AND Status__c != 'Waived'
             WITH SYSTEM_MODE
-        ];
-    }
-
-    private static Map<Id, Totals> accumulateContributionTotals(
-        List<Contribution__c> contributions,
-        Map<Id, Id> groupByCycleId,
-        Set<Id> reversed
-    ) {
-        Map<Id, Totals> result = new Map<Id, Totals>();
-        for (Contribution__c contribution : contributions) {
-            Id groupId = groupByCycleId.get(contribution.Savings_Cycle__c);
-            if (groupId == null) continue;
-            if (!result.containsKey(groupId)) result.put(groupId, new Totals());
-            if (contribution.Status__c == 'Waived') continue;
-            Totals totals = result.get(groupId);
-            Decimal due = nz(contribution.Amount_Due__c);
-            Decimal paid = recordedPaidAmount(contribution, reversed);
-            totals.due += due;
-            totals.collected += paid;
-            totals.outstanding += Math.max(due - paid, 0);
-            if (contribution.Status__c == 'Pending' || contribution.Status__c == 'Late' ||
-                reversed.contains(contribution.Id)) totals.pendingCount++;
+            GROUP BY Savings_Cycle__c
+        ]) {
+            Id cycleId = (Id)row.get('cycleId');
+            if (!result.containsKey(cycleId)) result.put(cycleId, new Totals());
+            Totals totals = result.get(cycleId);
+            totals.due = nz((Decimal)row.get('dueAmount'));
         }
+        for (AggregateResult row : [
+            SELECT Savings_Cycle__c cycleId,
+                   SUM(Amount_Paid__c) paidAmount
+            FROM Contribution__c
+            WHERE Savings_Cycle__c IN :cycleIds
+              AND Paid_Date__c != null
+              AND Status__c != 'Waived'
+            WITH SYSTEM_MODE
+            GROUP BY Savings_Cycle__c
+        ]) {
+            Id cycleId = (Id)row.get('cycleId');
+            if (!result.containsKey(cycleId)) result.put(cycleId, new Totals());
+            result.get(cycleId).collected = nz((Decimal)row.get('paidAmount'));
+        }
+        for (AggregateResult row : [
+            SELECT Savings_Cycle__c cycleId, Status__c statusValue,
+                   COUNT(Id) rowCount
+            FROM Contribution__c
+            WHERE Savings_Cycle__c IN :cycleIds
+              AND Status__c IN ('Pending', 'Late')
+            WITH SYSTEM_MODE
+            GROUP BY Savings_Cycle__c, Status__c
+        ]) {
+            Id cycleId = (Id)row.get('cycleId');
+            if (!result.containsKey(cycleId)) result.put(cycleId, new Totals());
+            result.get(cycleId).pendingCount += (Integer)row.get('rowCount');
+        }
+        for (Totals totals : result.values()) {
+            totals.outstanding = Math.max(totals.due - totals.collected, 0);
+        }
+
+        for (AggregateResult row : [
+            SELECT Contribution__r.Savings_Cycle__c cycleId,
+                   SUM(Amount__c) reversedAmount
+            FROM Ledger_Entry__c
+            WHERE Contribution__r.Savings_Cycle__c IN :cycleIds
+              AND Contribution__c != null
+              AND Category__c = 'Reversal'
+            WITH SYSTEM_MODE
+            GROUP BY Contribution__r.Savings_Cycle__c
+        ]) {
+            Id cycleId = (Id)row.get('cycleId');
+            if (!result.containsKey(cycleId)) result.put(cycleId, new Totals());
+            Totals totals = result.get(cycleId);
+            Decimal reversedAmount = nz((Decimal)row.get('reversedAmount'));
+            totals.collected = Math.max(totals.collected - reversedAmount, 0);
+            totals.outstanding += reversedAmount;
+        }
+        for (AggregateResult row : [
+            SELECT Contribution__r.Savings_Cycle__c cycleId,
+                   COUNT_DISTINCT(Contribution__c) reversedCount
+            FROM Ledger_Entry__c
+            WHERE Contribution__r.Savings_Cycle__c IN :cycleIds
+              AND Contribution__c != null
+              AND Category__c = 'Reversal'
+              AND Contribution__r.Status__c NOT IN ('Pending', 'Late')
+            WITH SYSTEM_MODE
+            GROUP BY Contribution__r.Savings_Cycle__c
+        ]) {
+            Id cycleId = (Id)row.get('cycleId');
+            if (!result.containsKey(cycleId)) result.put(cycleId, new Totals());
+            result.get(cycleId).pendingCount += (Integer)row.get('reversedCount');
+        }
+
         return result;
     }
 
-    private static Set<Id> findReversedContributionIds(List<Contribution__c> contributions) {
-        Set<Id> result = new Set<Id>();
+    private static Map<Id, Decimal> findReversedContributionAmounts(
+        List<Contribution__c> contributions
+    ) {
+        Map<Id, Decimal> result = new Map<Id, Decimal>();
         if (contributions.isEmpty()) return result;
         Map<String, Id> contributionByReference = new Map<String, Id>();
         Set<String> references = new Set<String>();
@@ -561,23 +730,38 @@ public without sharing class ChairmanDashboardService {
         }
         if (originalEntryToContribution.isEmpty()) return result;
         for (Ledger_Entry__c reversal : [
-            SELECT Reversal_Of__c
+            SELECT Reversal_Of__c, Amount__c
             FROM Ledger_Entry__c
             WHERE Reversal_Of__c IN :originalEntryToContribution.keySet()
               AND Category__c = 'Reversal'
             WITH SYSTEM_MODE
         ]) {
             Id contributionId = originalEntryToContribution.get(reversal.Reversal_Of__c);
-            if (contributionId != null) result.add(contributionId);
+            if (contributionId != null) {
+                result.put(contributionId,
+                    nz(result.get(contributionId)) + nz(reversal.Amount__c));
+            }
         }
         return result;
     }
 
+    private static Id contributionIdFromLedgerReference(String reference) {
+        String prefix = 'CONTRIB-';
+        if (String.isBlank(reference) || !reference.startsWith(prefix)) return null;
+        try {
+            return (Id)reference.substring(prefix.length());
+        } catch (Exception invalidReference) {
+            return null;
+        }
+    }
+
     private static Decimal recordedPaidAmount(
-        Contribution__c contribution, Set<Id> reversed
+        Contribution__c contribution, Map<Id, Decimal> reversed
     ) {
-        if (reversed.contains(contribution.Id) || contribution.Paid_Date__c == null) return 0;
-        return nz(contribution.Amount_Paid__c);
+        if (contribution.Paid_Date__c == null) return 0;
+        Decimal netPaid = nz(contribution.Amount_Paid__c) -
+            nz(reversed.get(contribution.Id));
+        return Math.max(netPaid, 0);
     }
 
     private static GroupSummary makeGroupSummary(
@@ -602,13 +786,12 @@ public without sharing class ChairmanDashboardService {
     }
 
     private static Integer activeMemberCount(Id groupId) {
-        Set<Id> memberIds = new Set<Id>();
-        for (Membership__c membership : [
-            SELECT Member__c FROM Membership__c
+        return [
+            SELECT COUNT_DISTINCT(Member__c)
+            FROM Membership__c
             WHERE Savings_Group__c = :groupId AND Status__c = 'Active'
             WITH SYSTEM_MODE
-        ]) memberIds.add(membership.Member__c);
-        return memberIds.size();
+        ];
     }
 
     private static FinancialSummary makeFinancialSummary(
@@ -626,34 +809,25 @@ public without sharing class ChairmanDashboardService {
         Set<Id> cycleIds = new Set<Id>();
         for (Savings_Cycle__c cycle : cycles) cycleIds.add(cycle.Id);
         if (cycleIds.isEmpty()) return result;
-        for (Payout__c payout : [
-            SELECT Status__c, Total__c
+        for (AggregateResult payoutAggregate : [
+            SELECT Status__c statusValue, SUM(Total__c) amountTotal
             FROM Payout__c
             WHERE Savings_Cycle__c IN :cycleIds
             WITH SYSTEM_MODE
+            GROUP BY Status__c
         ]) {
-            if (payout.Status__c == 'Paid') result.payoutsPaid += nz(payout.Total__c);
-            else if (payout.Status__c == 'Pending') result.payoutsPending += nz(payout.Total__c);
-            else if (payout.Status__c == 'Reversed') result.payoutsReversed += nz(payout.Total__c);
+            Decimal amountTotal = nz((Decimal)payoutAggregate.get('amountTotal'));
+            String statusValue = (String)payoutAggregate.get('statusValue');
+            if (statusValue == 'Paid') result.payoutsPaid += amountTotal;
+            else if (statusValue == 'Pending') result.payoutsPending += amountTotal;
+            else if (statusValue == 'Reversed') result.payoutsReversed += amountTotal;
         }
         return result;
     }
 
     private static List<CycleRow> makeCycleRows(
-        List<Savings_Cycle__c> cycles, List<Contribution__c> contributions,
-        Set<Id> reversed
+        List<Savings_Cycle__c> cycles, Map<Id, Totals> totalsByCycle
     ) {
-        Map<Id, Totals> byCycle = new Map<Id, Totals>();
-        for (Contribution__c contribution : contributions) {
-            if (contribution.Status__c == 'Waived') continue;
-            if (!byCycle.containsKey(contribution.Savings_Cycle__c)) byCycle.put(contribution.Savings_Cycle__c, new Totals());
-            Totals totals = byCycle.get(contribution.Savings_Cycle__c);
-            Decimal due = nz(contribution.Amount_Due__c);
-            Decimal paid = recordedPaidAmount(contribution, reversed);
-            totals.due += due;
-            totals.collected += paid;
-            totals.outstanding += Math.max(due - paid, 0);
-        }
         List<CycleRow> rows = new List<CycleRow>();
         for (Savings_Cycle__c cycle : cycles) {
             CycleRow row = new CycleRow();
@@ -664,7 +838,7 @@ public without sharing class ChairmanDashboardService {
             row.endDate = cycle.End_Date__c;
             row.contributionAmount = cycle.Contribution_Amount_Snapshot__c;
             row.contributionFrequency = cycle.Contribution_Frequency_Snapshot__c;
-            Totals totals = byCycle.get(cycle.Id);
+            Totals totals = totalsByCycle.get(cycle.Id);
             row.totalDue = totals == null ? 0 : totals.due;
             row.totalCollected = totals == null ? 0 : totals.collected;
             row.outstanding = totals == null ? 0 : totals.outstanding;
@@ -700,19 +874,48 @@ public without sharing class ChairmanDashboardService {
         return rows;
     }
 
-    private static List<TrendPoint> makeTrend(
-        List<Contribution__c> contributions, Set<Id> reversed
-    ) {
+    private static List<TrendPoint> makeTrend(Set<Id> cycleIds) {
         Date firstMonth = Date.today().toStartOfMonth().addMonths(-11);
+        DateTime firstMonthDateTime = DateTime.newInstance(
+            firstMonth, Time.newInstance(0, 0, 0, 0)
+        );
         Map<String, Decimal> amounts = new Map<String, Decimal>();
-        for (Contribution__c contribution : contributions) {
-            if (contribution.Status__c == 'Waived' || contribution.Paid_Date__c == null ||
-                recordedPaidAmount(contribution, reversed) <= 0 ||
-                contribution.Paid_Date__c < firstMonth) continue;
-            Date paidMonth = contribution.Paid_Date__c.toStartOfMonth();
-            String key = String.valueOf(paidMonth.year()) + '-' + String.valueOf(paidMonth.month());
-            amounts.put(key, nz(amounts.get(key)) + recordedPaidAmount(contribution, reversed));
+        if (cycleIds != null && !cycleIds.isEmpty()) {
+            for (AggregateResult row : [
+                SELECT CALENDAR_YEAR(Paid_Date__c) yearNumber,
+                       CALENDAR_MONTH(Paid_Date__c) monthNumber,
+                       SUM(Amount_Paid__c) collectedAmount
+                FROM Contribution__c
+                WHERE Savings_Cycle__c IN :cycleIds
+                  AND Paid_Date__c >= :firstMonth
+                  AND Status__c != 'Waived'
+                WITH SYSTEM_MODE
+                GROUP BY CALENDAR_YEAR(Paid_Date__c), CALENDAR_MONTH(Paid_Date__c)
+            ]) {
+                String key = String.valueOf(row.get('yearNumber')) + '-' +
+                    String.valueOf(row.get('monthNumber'));
+                amounts.put(key, nz((Decimal)row.get('collectedAmount')));
+            }
+            for (AggregateResult row : [
+                SELECT CALENDAR_YEAR(CreatedDate) yearNumber,
+                       CALENDAR_MONTH(CreatedDate) monthNumber,
+                       SUM(Amount__c) reversedAmount
+                FROM Ledger_Entry__c
+                WHERE Contribution__r.Savings_Cycle__c IN :cycleIds
+                  AND Contribution__c != null
+                  AND Category__c = 'Reversal'
+                  AND CreatedDate >= :firstMonthDateTime
+                WITH SYSTEM_MODE
+                GROUP BY CALENDAR_YEAR(CreatedDate), CALENDAR_MONTH(CreatedDate)
+            ]) {
+                String key = String.valueOf(row.get('yearNumber')) + '-' +
+                    String.valueOf(row.get('monthNumber'));
+                amounts.put(key,
+                    Math.max(nz(amounts.get(key)) - nz((Decimal)row.get('reversedAmount')), 0));
+            }
+
         }
+
         List<TrendPoint> result = new List<TrendPoint>();
         for (Integer i = 0; i < 12; i++) {
             Date monthStart = firstMonth.addMonths(i);
@@ -720,7 +923,9 @@ public without sharing class ChairmanDashboardService {
             point.yearNumber = monthStart.year();
             point.monthNumber = monthStart.month();
             point.label = monthLabel(monthStart);
-            point.collected = amounts.get(String.valueOf(monthStart.year()) + '-' + String.valueOf(monthStart.month()));
+            point.collected = amounts.get(
+                String.valueOf(monthStart.year()) + '-' + String.valueOf(monthStart.month())
+            );
             if (point.collected == null) point.collected = 0;
             result.add(point);
         }
@@ -728,7 +933,7 @@ public without sharing class ChairmanDashboardService {
     }
 
     private static List<TrendPoint> emptyTrend() {
-        return makeTrend(new List<Contribution__c>(), new Set<Id>());
+        return makeTrend(new Set<Id>());
     }
 
     private static String monthLabel(Date monthStart) {

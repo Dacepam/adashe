@@ -23,6 +23,15 @@ private class ChairmanDashboardServiceTest {
     @TestSetup
     static void setupDashboardData() {
         User chairman = createPortalUser('chairman');
+        grantChairmanDashboard(chairman);
+        User staffOwner = [SELECT Id FROM User WHERE Id = :UserInfo.getUserId()];
+        Member__c memberRecord = new Member__c(
+            Name = 'Chairman Dashboard Member',
+            OwnerId = staffOwner.Id
+        );
+        System.runAs(staffOwner) {
+            insert memberRecord;
+        }
         System.runAs(chairman) {
             Savings_Group__c groupRecord = new Savings_Group__c(
                 Name = 'Chairman Dashboard Group', Group_Type__c = 'Savings With Interest',
@@ -37,8 +46,6 @@ private class ChairmanDashboardServiceTest {
                 Interest_Rate__c = 10, Interest_Type__c = 'Simple', Status__c = 'Active'
             );
             insert cycle;
-            Member__c memberRecord = new Member__c(Name = 'Chairman Dashboard Member');
-            insert memberRecord;
             Membership__c membership = new Membership__c(
                 Member__c = memberRecord.Id, Savings_Group__c = groupRecord.Id,
                 Status__c = 'Active', Join_Date__c = Date.today(), Rate_Snapshot__c = 10
@@ -61,6 +68,17 @@ private class ChairmanDashboardServiceTest {
 
     private static User dashboardChairman() {
         return [SELECT Id FROM User WHERE LastName = 'chairman' LIMIT 1];
+    }
+
+    private static void grantChairmanDashboard(User userRecord) {
+        PermissionSet chairmanPermission = [
+            SELECT Id FROM PermissionSet
+            WHERE Name = 'Adashe_Chairman_Dashboard' LIMIT 1
+        ];
+        insert new PermissionSetAssignment(
+            AssigneeId = userRecord.Id,
+            PermissionSetId = chairmanPermission.Id
+        );
     }
 
     private static void grantPlatformAdmin(User userRecord) {
@@ -104,6 +122,7 @@ private class ChairmanDashboardServiceTest {
             System.assertEquals(4000, contributions.rows[0].outstanding);
             System.assertEquals(1, payments.totalRows);
             System.assertEquals(1000, payments.rows[0].amount);
+            System.assertEquals('Contribution record', payments.rows[0].entryType);
             Decimal currentMonthCollections = 0;
             for (ChairmanDashboardService.TrendPoint point : overview.trend) {
                 if (point.yearNumber == Date.today().year() &&
@@ -120,6 +139,8 @@ private class ChairmanDashboardServiceTest {
         Id groupId = dashboardGroupId();
         System.runAs(unrelatedUser) {
             Integer denials = 0;
+            try { ChairmanDashboardService.getOverview(); }
+            catch (Exception error) { denials++; }
             try { ChairmanDashboardService.getGroupDashboard(groupId); }
             catch (Exception error) { denials++; }
             try { ChairmanDashboardService.getMembers(groupId, 0, 25); }
@@ -128,8 +149,8 @@ private class ChairmanDashboardServiceTest {
             catch (Exception error) { denials++; }
             try { ChairmanDashboardService.getPayments(groupId, 0, 25); }
             catch (Exception error) { denials++; }
-            System.assertEquals(4, denials,
-                'Every group detail endpoint must reject users who are not the assigned chairman.');
+            System.assertEquals(5, denials,
+                'Ordinary portal members must be denied chairman overview and all group detail endpoints.');
         }
     }
 
@@ -161,6 +182,7 @@ private class ChairmanDashboardServiceTest {
     @IsTest
     static void chairmanWithoutGroupsGetsAnEmptyOverview() {
         User unrelatedUser = createPortalUser('nogroups');
+        grantChairmanDashboard(unrelatedUser);
         System.runAs(unrelatedUser) {
             ChairmanDashboardService.Overview overview = ChairmanDashboardService.getOverview();
             System.assertEquals(0, overview.groupCount);
@@ -180,6 +202,261 @@ private class ChairmanDashboardServiceTest {
             System.assertEquals(1, overview.groupCount);
             System.assertEquals(1,
                 ChairmanDashboardService.getGroupDashboard(dashboardGroupId()).cycles.size());
+        }
+    }
+
+    @IsTest
+    static void ordinaryMemberCannotInvokeChairmanOverview() {
+        User memberUser = createPortalUser('memberonly');
+        System.runAs(memberUser) {
+            insert new Member__c(
+                Name = 'Ordinary Dashboard Member',
+                User__c = memberUser.Id
+            );
+            Boolean denied = false;
+            try {
+                ChairmanDashboardService.getOverview();
+            } catch (Exception error) {
+                denied = true;
+            }
+            System.assertEquals(true, denied,
+                'Member dashboard permission alone must not grant chairman reporting access.');
+        }
+    }
+
+    @IsTest
+    static void groupAdminReassignmentMovesChairmanMemberShare() {
+        User oldChairman = dashboardChairman();
+        User newChairman = createPortalUser('newchair');
+        grantChairmanDashboard(newChairman);
+        Id groupId = dashboardGroupId();
+        Id memberId = [
+            SELECT Member__c FROM Membership__c
+            WHERE Savings_Group__c = :groupId AND Status__c = 'Active'
+            LIMIT 1
+        ].Member__c;
+
+        System.runAs(oldChairman) {
+            Savings_Group__c groupRecord = [
+                SELECT Id, Admin__c FROM Savings_Group__c WHERE Id = :groupId
+            ];
+            groupRecord.Admin__c = newChairman.Id;
+            update groupRecord;
+        }
+
+        List<Member__Share> oldShares = [
+            SELECT Id FROM Member__Share
+            WHERE ParentId = :memberId
+              AND UserOrGroupId = :oldChairman.Id
+              AND RowCause = 'Group_Chairman_Access__c'
+        ];
+        List<Member__Share> newShares = [
+            SELECT Id, AccessLevel FROM Member__Share
+            WHERE ParentId = :memberId
+              AND UserOrGroupId = :newChairman.Id
+              AND RowCause = 'Group_Chairman_Access__c'
+        ];
+        System.assertEquals(0, oldShares.size(),
+            'The former chairman must lose the member share after reassignment.');
+        System.assertEquals(1, newShares.size(),
+            'The newly assigned chairman must receive read-only member access.');
+        System.assertEquals('Read', newShares[0].AccessLevel);
+    }
+
+    @IsTest
+    static void membershipTerminationRemovesChairmanMemberShare() {
+        Id groupId = dashboardGroupId();
+        Membership__c membership = [
+            SELECT Id, Member__c, Status__c
+            FROM Membership__c
+            WHERE Savings_Group__c = :groupId AND Status__c = 'Active'
+            LIMIT 1
+        ];
+        Id chairmanId = dashboardChairman().Id;
+        membership.Status__c = 'Inactive';
+        update membership;
+
+        List<Member__Share> shares = [
+            SELECT Id FROM Member__Share
+            WHERE ParentId = :membership.Member__c
+              AND UserOrGroupId = :chairmanId
+              AND RowCause = 'Group_Chairman_Access__c'
+        ];
+        System.assertEquals(0, shares.size(),
+            'A chairman must lose member read access when the membership is no longer active.');
+    }
+
+    private static Ledger_Entry__c postDashboardWalletPayment(Id contributionId, Decimal amount) {
+        Contribution__c contribution = [
+            SELECT Id, Membership__r.Member__c
+            FROM Contribution__c WHERE Id = :contributionId
+        ];
+        Wallet__c wallet = [
+            SELECT Id FROM Wallet__c
+            WHERE Member__c = :contribution.Membership__r.Member__c
+            LIMIT 1
+        ];
+        WalletLedgerService.credit(
+            wallet.Id, amount, 'Top-up',
+            'DASH-TOPUP-' + String.valueOf(contributionId),
+            'Dashboard payment test funding'
+        );
+        return WalletLedgerService.debitContribution(
+            wallet.Id, amount, 'CONTRIB-' + String.valueOf(contributionId),
+            'Dashboard payment test', contributionId
+        );
+    }
+
+    @IsTest
+    static void paymentActivityListsLedgerPaymentAndReversalSeparately() {
+        User chairman = dashboardChairman();
+        Id contributionId = [
+            SELECT Id FROM Contribution__c
+            WHERE Savings_Cycle__r.Savings_Group__c = :dashboardGroupId()
+            LIMIT 1
+        ].Id;
+        System.runAs(chairman) {
+            Ledger_Entry__c payment = postDashboardWalletPayment(contributionId, 1000);
+            Ledger_Entry__c reversal = LedgerReversalService.reverseEntry(
+                payment.Id, 'Dashboard reversal test'
+            );
+            ChairmanDashboardService.PaymentPage page =
+                ChairmanDashboardService.getPayments(dashboardGroupId(), 0, 25);
+            System.assertEquals(2, page.totalRows,
+                'The original ledger payment and its reversal must be separate activity rows.');
+            System.assertEquals(2, page.rows.size());
+            System.assertEquals(true,
+                page.rows[0].ledgerEntryId == reversal.Id ||
+                page.rows[1].ledgerEntryId == reversal.Id);
+            System.assertEquals(true,
+                page.rows[0].ledgerEntryId == payment.Id ||
+                page.rows[1].ledgerEntryId == payment.Id);
+            Boolean reversalShownAsNegative = false;
+            for (ChairmanDashboardService.PaymentRow row : page.rows) {
+                if (row.ledgerEntryId == reversal.Id) {
+                    System.assertEquals(-1000, row.amount);
+                    reversalShownAsNegative = true;
+                }
+            }
+            System.assertEquals(true, reversalShownAsNegative);
+            ChairmanDashboardService.Overview overview =
+                ChairmanDashboardService.getOverview();
+            System.assertEquals(0, overview.totalCollected,
+                'A full reversal must remove the original receipt from net collections.');
+            System.assertEquals(1, overview.pendingContributionCount,
+                'A reversed obligation must be counted once, not once as pending and again as reversed.');
+        }
+    }
+
+    @IsTest
+    static void partialReversalReducesOnlyTheReversedAmount() {
+        User chairman = dashboardChairman();
+        Id contributionId = [
+            SELECT Id FROM Contribution__c
+            WHERE Savings_Cycle__r.Savings_Group__c = :dashboardGroupId()
+            LIMIT 1
+        ].Id;
+        System.runAs(chairman) {
+            Ledger_Entry__c payment = postDashboardWalletPayment(contributionId, 1000);
+            WalletLedgerService.postEntry(
+                payment.Wallet__c, 'Credit', 'Reversal', 400,
+                'DASH-PARTIAL-REV-' + String.valueOf(contributionId),
+                'Partial reversal test', payment.Id, contributionId
+            );
+            ChairmanDashboardService.Overview overview =
+                ChairmanDashboardService.getOverview();
+            ChairmanDashboardService.ContributionPage contributions =
+                ChairmanDashboardService.getContributions(dashboardGroupId(), 'All', 0, 25);
+            System.assertEquals(600, overview.totalCollected,
+                'A partial reversal must not erase the unreversed portion of a receipt.');
+            System.assertEquals(4400, overview.outstandingAmount);
+            System.assertEquals(1, overview.pendingContributionCount,
+                'A partially reversed pending obligation must not be double-counted.');
+            System.assertEquals('Partially reversed', contributions.rows[0].status);
+            Decimal currentMonthCollections = 0;
+            for (ChairmanDashboardService.TrendPoint point : overview.trend) {
+                if (point.yearNumber == Date.today().year() &&
+                    point.monthNumber == Date.today().month()) currentMonthCollections = point.collected;
+            }
+            System.assertEquals(600, currentMonthCollections,
+                'The collection trend must net the partial reversal in its posting month.');
+            ChairmanDashboardService.GroupDashboard groupDashboard =
+                ChairmanDashboardService.getGroupDashboard(dashboardGroupId());
+            System.assertEquals(600, groupDashboard.financials.totalCollected);
+        }
+    }
+
+    @IsTest
+    static void chairmanCannotReadAnotherChairmansGroup() {
+        User otherChairman = createPortalUser('otherchair');
+        grantChairmanDashboard(otherChairman);
+        Id otherGroupId;
+        System.runAs(otherChairman) {
+            Savings_Group__c otherGroup = new Savings_Group__c(
+                Name = 'Other Chairman Group',
+                Group_Type__c = 'Fixed Savings',
+                Status__c = 'Active',
+                Contribution_Amount__c = 2000,
+                Frequency__c = 'Monthly',
+                Admin__c = otherChairman.Id
+            );
+            insert otherGroup;
+            otherGroupId = otherGroup.Id;
+        }
+
+        System.runAs(dashboardChairman()) {
+            Boolean denied = false;
+            try {
+                ChairmanDashboardService.getGroupDashboard(otherGroupId);
+            } catch (Exception error) {
+                denied = true;
+            }
+            System.assertEquals(true, denied,
+                'A chairman must not read another chairman group by changing the requested group ID.');
+        }
+    }
+
+    @IsTest
+    static void legacyContributionDetailResolvesReversalByReference() {
+        User chairman = dashboardChairman();
+        Id contributionId = [
+            SELECT Id FROM Contribution__c
+            WHERE Savings_Cycle__r.Savings_Group__c = :dashboardGroupId()
+            LIMIT 1
+        ].Id;
+        System.runAs(chairman) {
+            Contribution__c contribution = [
+                SELECT Id, Membership__r.Member__c
+                FROM Contribution__c WHERE Id = :contributionId
+            ];
+            Wallet__c wallet = [
+                SELECT Id FROM Wallet__c
+                WHERE Member__c = :contribution.Membership__r.Member__c
+                LIMIT 1
+            ];
+            WalletLedgerService.credit(
+                wallet.Id, 1000, 'Top-up',
+                'LEGACY-DASH-FUND-' + String.valueOf(contributionId),
+                'Legacy payment test funding'
+            );
+            Ledger_Entry__c legacyPayment = WalletLedgerService.debit(
+                wallet.Id, 1000, 'Contribution',
+                'CONTRIB-' + String.valueOf(contributionId),
+                'Legacy contribution payment'
+            );
+            System.assertEquals(null, legacyPayment.Contribution__c);
+            LedgerReversalService.reverseEntry(legacyPayment.Id, 'Legacy reversal test');
+
+            ChairmanDashboardService.ContributionPage page =
+                ChairmanDashboardService.getContributions(dashboardGroupId(), 'All', 0, 25);
+            ChairmanDashboardService.PaymentPage paymentPage =
+                ChairmanDashboardService.getPayments(dashboardGroupId(), 0, 25);
+            System.assertEquals(1, paymentPage.totalRows,
+                'Legacy ledger entries without the contribution lookup use the contribution-record fallback.');
+            System.assertEquals('Contribution record', paymentPage.rows[0].entryType);
+            System.assertEquals(0, page.rows[0].amountPaid,
+                'The paged contribution detail must resolve an older reversal by its deterministic reference.');
+            System.assertEquals('Reversed', page.rows[0].status);
         }
     }
 }

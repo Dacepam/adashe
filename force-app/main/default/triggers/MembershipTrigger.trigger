@@ -50,7 +50,5 @@ trigger MembershipTrigger on Membership__c (
 
     affectedGroupIds.remove(null);
 
-    MembershipSharingService.syncGroups(affectedGroupIds);
-    affectedMemberIds.remove(null);
-    MembershipSharingService.syncChairmanMemberSharesForMembers(affectedMemberIds);
+    MembershipSharingService.syncGroups(affectedGroupIds, affectedMemberIds);
 }

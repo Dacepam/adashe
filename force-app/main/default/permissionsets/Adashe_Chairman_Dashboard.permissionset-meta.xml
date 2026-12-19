@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Adashe Chairman Dashboard</label>
+    <description>Grants the chairman dashboard role permission. Assign only to provisioned group chairmen; platform administrators are separately authorized.</description>
+    <classAccesses>
+        <apexClass>ChairmanDashboardService</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <customPermissions>
+        <enabled>true</enabled>
+        <name>Adashe_Chairman_Dashboard</name>
+    </customPermissions>
+</PermissionSet>

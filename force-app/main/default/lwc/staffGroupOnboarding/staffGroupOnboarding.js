@@ -30,7 +30,7 @@ export default class StaffGroupOnboarding extends LightningElement {
                 groupName: this.groupName, description: this.description, groupType: this.groupType,
                 contributionAmount: Number(this.contributionAmount), frequency: this.frequency, chairmanId: this.chairmanId
             });
-            this.message = 'Group created. Continue by uploading its member CSV.';
+            this.message = 'Group created. Upload the member CSV. A platform admin must assign Adashe_Portal_Dashboard and Adashe_Chairman_Dashboard to the selected chairman before portal access.';
         } catch (error) { this.errorMessage = error?.body?.message || 'Group creation failed.'; }
         finally { this.isLoading = false; }
     }

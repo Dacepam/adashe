@@ -69,6 +69,28 @@ public with sharing class WalletLedgerService {
         String narration,
         Id reversalOfId
     ) {
+        return postEntry(walletId, entryType, category, amount,
+            reference, narration, reversalOfId, null);
+    }
+
+    public static Ledger_Entry__c debitContribution(
+        Id walletId, Decimal amount, String reference,
+        String narration, Id contributionId
+    ) {
+        return postEntry(walletId, 'Debit', 'Contribution', amount,
+            reference, narration, null, contributionId);
+    }
+
+    public static Ledger_Entry__c postEntry(
+        Id walletId,
+        String entryType,
+        String category,
+        Decimal amount,
+        String reference,
+        String narration,
+        Id reversalOfId,
+        Id contributionId
+    ) {
         if (walletId == null) {
             throw new AuraHandledException('A wallet is required.');
         }
@@ -97,8 +119,8 @@ public with sharing class WalletLedgerService {
 
         // Fast idempotency check.
         List<Ledger_Entry__c> existing = [
-            SELECT Id, Wallet__c, Entry_Type__c, Amount__c,
-                   Category__c, Reference__c, Balance_After__c
+            SELECT Id, Wallet__c, Entry_Type__c, Amount__c, Contribution__c,
+                   Reversal_Of__c, Category__c, Reference__c, Balance_After__c
             FROM Ledger_Entry__c
             WHERE Reference__c = :reference
             LIMIT 1
@@ -107,7 +129,9 @@ public with sharing class WalletLedgerService {
         if (!existing.isEmpty()) {
             if (existing[0].Wallet__c != walletId ||
                 existing[0].Entry_Type__c != entryType ||
-                existing[0].Amount__c != amount) {
+                existing[0].Amount__c != amount ||
+                existing[0].Contribution__c != contributionId ||
+                existing[0].Reversal_Of__c != reversalOfId) {
                 throw new AuraHandledException(
                     'This reference has already been used for a different posting.'
                 );
@@ -133,8 +157,8 @@ public with sharing class WalletLedgerService {
 
         // Recheck after obtaining the lock.
         existing = [
-            SELECT Id, Wallet__c, Entry_Type__c, Amount__c,
-                   Category__c, Reference__c, Balance_After__c
+            SELECT Id, Wallet__c, Entry_Type__c, Amount__c, Contribution__c,
+                   Reversal_Of__c, Category__c, Reference__c, Balance_After__c
             FROM Ledger_Entry__c
             WHERE Reference__c = :reference
             LIMIT 1
@@ -143,7 +167,9 @@ public with sharing class WalletLedgerService {
         if (!existing.isEmpty()) {
             if (existing[0].Wallet__c != walletId ||
                 existing[0].Entry_Type__c != entryType ||
-                existing[0].Amount__c != amount) {
+                existing[0].Amount__c != amount ||
+                existing[0].Contribution__c != contributionId ||
+                existing[0].Reversal_Of__c != reversalOfId) {
                 throw new AuraHandledException(
                     'This reference has already been used for a different posting.'
                 );
@@ -172,6 +198,7 @@ public with sharing class WalletLedgerService {
             Reference__c = reference,
             Narration__c = narration,
             Reversal_Of__c = reversalOfId,
+            Contribution__c = contributionId,
             Balance_After__c = newBalance
         );
 
@@ -190,7 +217,9 @@ public with sharing class WalletLedgerService {
                 if (!duplicateEntries.isEmpty() &&
                     duplicateEntries[0].Wallet__c == walletId &&
                     duplicateEntries[0].Entry_Type__c == entryType &&
-                    duplicateEntries[0].Amount__c == amount) {
+                    duplicateEntries[0].Amount__c == amount &&
+                    duplicateEntries[0].Contribution__c == contributionId &&
+                    duplicateEntries[0].Reversal_Of__c == reversalOfId) {
                     return duplicateEntries[0];
                 }
             }

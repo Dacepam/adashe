@@ -34,7 +34,7 @@
                 <section class="panel trend-panel">
                     <div class="section-heading">
                         <div><p class="eyebrow">Actual receipts</p><h2>Contribution collections</h2></div>
-                        <span class="scope-label">Last 12 months · payment date</span>
+                        <span class="scope-label">Last 12 months · net collections</span>
                     </div>
                     <template if:true={hasTrendData}>
                         <div class="chart" role="img" aria-label="Monthly contribution collections, based on recorded contribution payments">
@@ -174,13 +174,13 @@
 
                     <template if:true={showPayments}>
                         <section class="panel">
-                            <div class="section-heading"><div><p class="eyebrow">Recorded contribution payments</p><h2>Payment activity</h2></div><span class="scope-label">{paymentPageLabel}</span></div>
+                            <div class="section-heading"><div><p class="eyebrow">Payment ledger</p><h2>Payment activity</h2></div><span class="scope-label">{paymentPageLabel}</span></div>
                             <template if:true={hasPayments}>
-                                <div class="table-wrap"><table class="data-table"><thead><tr><th>Payment date</th><th>Member</th><th>Cycle</th><th>Contribution</th><th>Amount recorded</th><th>Status</th></tr></thead><tbody>
-                                    <template for:each={paymentPage.rows} for:item="row"><tr key={row.contributionId}><td><lightning-formatted-date-time value={row.paidDate} year="numeric" month="short" day="2-digit"></lightning-formatted-date-time></td><td>{row.memberName}</td><td>{row.cycleName}</td><td>{row.contributionNumber}</td><td><lightning-formatted-number value={row.amount} format-style="currency" currency-code="NGN"></lightning-formatted-number></td><td><span class="status-pill">{row.status}</span></td></tr></template>
+                                <div class="table-wrap"><table class="data-table"><thead><tr><th>Transaction date</th><th>Member</th><th>Cycle</th><th>Contribution</th><th>Source</th><th>Amount</th><th>Status</th></tr></thead><tbody>
+                                    <template for:each={paymentPage.rows} for:item="row"><tr key={row.rowKey}><td><lightning-formatted-date-time value={row.transactionDate} year="numeric" month="short" day="2-digit" hour="2-digit" minute="2-digit"></lightning-formatted-date-time></td><td>{row.memberName}</td><td>{row.cycleName}</td><td>{row.contributionNumber}</td><td>{row.entryType}</td><td><lightning-formatted-number value={row.amount} format-style="currency" currency-code="NGN"></lightning-formatted-number></td><td><span class="status-pill">{row.status}</span></td></tr></template>
                                 </tbody></table></div>
                             </template>
-                            <template if:false={hasPayments}><div class="empty-state"><p>No recorded payment activity is available for this group.</p><small>Only contributions with a recorded payment date are included. Reversed payments are identified and excluded from collection totals.</small></div></template>
+                            <template if:false={hasPayments}><div class="empty-state"><p>No recorded payment activity is available for this group.</p><small>Wallet ledger postings and reversals are shown as separate transactions. Manually recorded contribution payments are included from their contribution records.</small></div></template>
                             <div class="pager"><lightning-button label="Previous" data-kind="payments" onclick={handlePrevious} disabled={paymentPreviousDisabled}></lightning-button><span>{paymentPageLabel}</span><lightning-button label="Next" data-kind="payments" onclick={handleNext} disabled={paymentNextDisabled}></lightning-button></div>
                         </section>
                     </template>

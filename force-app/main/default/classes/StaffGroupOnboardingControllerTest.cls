@@ -55,6 +55,9 @@ private class StaffGroupOnboardingControllerTest {
             insert existing;
             Id firstGroup = StaffGroupOnboardingController.createGroup('First Group', null, 'Fixed Savings', 250, 'Weekly', staff.Id);
             Id secondGroup = StaffGroupOnboardingController.createGroup('Second Group', null, 'Rotating', 500, 'Monthly', staff.Id);
+            System.assertEquals(staff.Id, [
+                SELECT Admin__c FROM Savings_Group__c WHERE Id = :firstGroup
+            ].Admin__c, 'Staff group creation must persist the selected chairman in Admin__c.');
             String csv = 'First Name,Last Name,Email,Phone\nAda,Member,multi@example.org,08000000000';
             List<StaffGroupOnboardingController.PreviewRow> preview = StaffGroupOnboardingController.previewCsv(firstGroup, csv);
             System.assertEquals(true, preview[0].valid);

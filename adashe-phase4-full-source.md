@@ -1,5 +1,7 @@
-# Phase 4 full source review bundle
-Complete final contents of each created or modified file. No deployment or commit was performed.
+# Phase 4 initial Codex source snapshot
+
+This bundle preserves Codex's initial Phase 4 checkpoint as of commit `e035ea976e733e70446adb149e9966c7a8eedfb4`. It is a historical review reference, not the current implementation. The authoritative, subsequently hardened source is in the repository files on branch `phase-4-chairman-dashboard-hardening`.
+
 ## `force-app/main/default/classes/ChairmanDashboardService.cls`
 
 ```apex

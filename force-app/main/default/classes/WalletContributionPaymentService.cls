@@ -79,12 +79,12 @@ public with sharing class WalletContributionPaymentService {
         Savepoint sp = Database.setSavepoint();
 
         try {
-            Ledger_Entry__c entry = WalletLedgerService.debit(
+            Ledger_Entry__c entry = WalletLedgerService.debitContribution(
                 wallet.Id,
                 contribution.Amount_Due__c,
-                'Contribution',
                 reference,
-                'Wallet payment for contribution ' + contribution.Name
+                'Wallet payment for contribution ' + contribution.Name,
+                contribution.Id
             );
 
             // Deterministic failure injection for the rollback regression test.

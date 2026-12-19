@@ -8,7 +8,39 @@ export default class AdasheHome extends LightningElement {
     loading = !isGuest;
     memberAvailable = false;
     chairmanAvailable = false;
+    activeExperience = 'member';
     error;
+
+    get showRoleSwitcher() {
+        return this.memberAvailable && this.chairmanAvailable;
+    }
+
+    get showMemberDashboard() {
+        return this.memberAvailable &&
+            (!this.chairmanAvailable || this.activeExperience === 'member');
+    }
+
+    get showChairmanDashboard() {
+        return this.chairmanAvailable &&
+            (!this.memberAvailable || this.activeExperience === 'chairman');
+    }
+
+    get memberSwitchClass() {
+        return this.activeExperience === 'member'
+            ? 'experience-switch experience-switch_active' : 'experience-switch';
+    }
+
+    get chairmanSwitchClass() {
+        return this.activeExperience === 'chairman'
+            ? 'experience-switch experience-switch_active' : 'experience-switch';
+    }
+
+    handleExperienceChange(event) {
+        const experience = event.currentTarget.dataset.experience;
+        if (experience === 'member' || experience === 'chairman') {
+            this.activeExperience = experience;
+        }
+    }
 
     connectedCallback() {
         if (this.isGuest) return;
@@ -16,8 +48,10 @@ export default class AdasheHome extends LightningElement {
             .then(([memberResult, chairmanResult]) => {
                 if (memberResult.status === 'fulfilled') this.memberAvailable = true;
                 if (chairmanResult.status === 'fulfilled') {
-                    const overview = chairmanResult.value;
-                    this.chairmanAvailable = Boolean(overview.isPlatformAdmin || overview.groupCount > 0);
+                    this.chairmanAvailable = true;
+                }
+                if (!this.memberAvailable && this.chairmanAvailable) {
+                    this.activeExperience = 'chairman';
                 }
                 if (!this.memberAvailable && !this.chairmanAvailable) {
                     this.error = 'Your portal access is not linked to an Adashe member or administered group. Contact Adashe staff.';

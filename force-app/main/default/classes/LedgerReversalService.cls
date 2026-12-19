@@ -13,7 +13,7 @@ public with sharing class LedgerReversalService {
         // Lock the original entry so concurrent reversal requests serialize.
         Ledger_Entry__c original = [
             SELECT Id, Wallet__c, Entry_Type__c, Category__c,
-                   Amount__c, Reference__c
+                   Amount__c, Reference__c, Contribution__c
             FROM Ledger_Entry__c
             WHERE Id = :originalEntryId
             LIMIT 1
@@ -48,7 +48,8 @@ public with sharing class LedgerReversalService {
             reversalReference,
             'Reversal of ' + original.Reference__c +
                 '. Reason: ' + reason,
-            original.Id
+            original.Id,
+            original.Contribution__c
         );
 
         markLinkedPayoutReversed(original.Reference__c);

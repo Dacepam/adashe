@@ -258,6 +258,8 @@ private class WalletLedgerServiceTest {
 
         System.assertEquals('Debit', payment.Entry_Type__c);
         System.assertEquals('Contribution', payment.Category__c);
+        System.assertEquals(contribution.Id, payment.Contribution__c,
+            'The immutable wallet payment must retain its contribution relationship.');
         System.assertEquals(
             0,
             WalletLedgerService.calculateBalance(wallet.Id)

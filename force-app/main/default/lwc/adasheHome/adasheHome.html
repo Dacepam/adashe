@@ -87,8 +87,24 @@
                 <lightning-spinner alternative-text="Loading your Adashe portal" size="medium"></lightning-spinner>
             </template>
             <template if:true={error}><div class="portal-error" role="alert">{error}</div></template>
-            <template if:true={chairmanAvailable}><c-admin-portal-dashboard></c-admin-portal-dashboard></template>
-            <template if:true={memberAvailable}><c-member-portal-dashboard></c-member-portal-dashboard></template>
+            <template if:true={showRoleSwitcher}>
+                <div class="experience-switcher" role="group" aria-label="Choose portal experience">
+                    <button type="button" class={memberSwitchClass}
+                        data-experience="member" onclick={handleExperienceChange}>
+                        Member dashboard
+                    </button>
+                    <button type="button" class={chairmanSwitchClass}
+                        data-experience="chairman" onclick={handleExperienceChange}>
+                        Chairman dashboard
+                    </button>
+                </div>
+            </template>
+            <template if:true={showChairmanDashboard}>
+                <c-admin-portal-dashboard></c-admin-portal-dashboard>
+            </template>
+            <template if:true={showMemberDashboard}>
+                <c-member-portal-dashboard></c-member-portal-dashboard>
+            </template>
         </main>
     </template>
 </template>

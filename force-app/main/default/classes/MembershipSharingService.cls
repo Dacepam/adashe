@@ -1,6 +1,15 @@
 public without sharing class MembershipSharingService {
     public static void syncGroups(Set<Id> groupIds) {
-        if (groupIds == null || groupIds.isEmpty()) return;
+        syncGroups(groupIds, new Set<Id>());
+    }
+
+    public static void syncGroups(Set<Id> groupIds, Set<Id> additionalMemberIds) {
+        if (groupIds == null) groupIds = new Set<Id>();
+        if (additionalMemberIds == null) additionalMemberIds = new Set<Id>();
+        if (groupIds.isEmpty()) {
+            syncChairmanMemberSharesForMembers(additionalMemberIds);
+            return;
+        }
 
         Map<String, Savings_Group__Share> memberShares =
             new Map<String, Savings_Group__Share>();
@@ -45,6 +54,7 @@ public without sharing class MembershipSharingService {
             adminShares, 'Edit');
 
         Set<Id> affectedMemberIds = new Set<Id>();
+        affectedMemberIds.addAll(additionalMemberIds);
         for (Membership__c membership : [
             SELECT Member__c
             FROM Membership__c
@@ -120,8 +130,7 @@ public without sharing class MembershipSharingService {
         for (Membership__c m : [
             SELECT Savings_Group__c FROM Membership__c WHERE Member__c IN :memberIds
         ]) groupIds.add(m.Savings_Group__c);
-        syncGroups(groupIds);
-        syncChairmanMemberSharesForMembers(memberIds);
+        syncGroups(groupIds, memberIds);
     }
 
     public static void syncChairmanMemberSharesForMembers(Set<Id> memberIds) {
