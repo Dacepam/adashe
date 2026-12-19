@@ -70,7 +70,7 @@ public without sharing class ChairmanDashboardService {
     }
 
     public class GroupDashboard {
-        @AuraEnabled public GroupSummary group { get; set; }
+        @AuraEnabled public GroupSummary groupSummary { get; set; }
         @AuraEnabled public FinancialSummary financials { get; set; }
         @AuraEnabled public List<TrendPoint> trend { get; set; }
         @AuraEnabled public List<CycleRow> cycles { get; set; }
@@ -238,13 +238,15 @@ public without sharing class ChairmanDashboardService {
             summaries.get(groupId).memberCount =
                 (Integer)memberAggregate.get('memberCount');
         }
-        result.memberCount = [
-            SELECT COUNT_DISTINCT(Member__c)
+        List<AggregateResult> portfolioMemberAggregate = [
+            SELECT COUNT_DISTINCT(Member__c) memberCount
             FROM Membership__c
             WHERE Savings_Group__c IN :groupIds
               AND Status__c = 'Active'
             WITH SYSTEM_MODE
         ];
+        result.memberCount = portfolioMemberAggregate.isEmpty()
+            ? 0 : (Integer)portfolioMemberAggregate[0].get('memberCount');
 
         Map<Id, Totals> totalsByCycle = getContributionTotalsByCycle(cycleIds);
         Map<Id, Totals> totalsByGroup = new Map<Id, Totals>();
@@ -299,7 +301,7 @@ public without sharing class ChairmanDashboardService {
         }
 
         GroupDashboard result = new GroupDashboard();
-        result.group = makeGroupSummary(groupRecord, cycles, totals);
+        result.groupSummary = makeGroupSummary(groupRecord, cycles, totals);
         result.financials = makeFinancialSummary(cycles, totals);
         result.trend = makeTrend(cycleIds);
         result.cycles = makeCycleRows(cycles, totalsByCycle);
@@ -786,12 +788,14 @@ public without sharing class ChairmanDashboardService {
     }
 
     private static Integer activeMemberCount(Id groupId) {
-        return [
-            SELECT COUNT_DISTINCT(Member__c)
+        List<AggregateResult> memberAggregate = [
+            SELECT COUNT_DISTINCT(Member__c) memberCount
             FROM Membership__c
             WHERE Savings_Group__c = :groupId AND Status__c = 'Active'
             WITH SYSTEM_MODE
         ];
+        return memberAggregate.isEmpty()
+            ? 0 : (Integer)memberAggregate[0].get('memberCount');
     }
 
     private static FinancialSummary makeFinancialSummary(
