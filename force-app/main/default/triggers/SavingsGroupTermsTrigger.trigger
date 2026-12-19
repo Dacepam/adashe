@@ -6,8 +6,7 @@ trigger SavingsGroupTermsTrigger on Savings_Group__c (before update) {
         if (current.Group_Type__c != prior.Group_Type__c
             || current.Frequency__c != prior.Frequency__c
             || current.Contribution_Amount__c != prior.Contribution_Amount__c
-            || current.Status__c != prior.Status__c
-            || current.Admin__c != prior.Admin__c) {
+            || current.Status__c != prior.Status__c) {
             changedGroups.add(current.Id);
         }
     }
@@ -35,8 +34,7 @@ trigger SavingsGroupTermsTrigger on Savings_Group__c (before update) {
         if (current.Group_Type__c != prior.Group_Type__c
             || current.Frequency__c != prior.Frequency__c
             || current.Contribution_Amount__c != prior.Contribution_Amount__c
-            || current.Status__c != prior.Status__c
-            || current.Admin__c != prior.Admin__c) {
+            || current.Status__c != prior.Status__c) {
             current.addError(
                 'Group operational and contribution settings cannot change while a savings cycle is Active.'
             );
