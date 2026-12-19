@@ -100,8 +100,8 @@
                     <div>
                         <button class="back-link" type="button" onclick={handleBackToOverview}>← Back to portfolio</button>
                         <p class="eyebrow">Group operations</p>
-                        <h1>{groupDashboard.group.groupName}</h1>
-                        <p class="heading-copy">{groupDashboard.group.groupType} · {groupDashboard.group.status}</p>
+                        <h1>{groupDashboard.groupSummary.groupName}</h1>
+                        <p class="heading-copy">{groupDashboard.groupSummary.groupType} · {groupDashboard.groupSummary.status}</p>
                     </div>
                     <lightning-button-icon icon-name="utility:refresh" alternative-text="Refresh group dashboard"
                         title="Refresh group dashboard" onclick={handleRefresh} variant="border-filled"></lightning-button-icon>
@@ -121,9 +121,9 @@
 
                     <template if:true={showOverview}>
                         <section class="kpi-grid group-kpis" aria-label="Selected group summary">
-                            <article class="kpi-card"><span class="kpi-label">Active members</span><strong>{groupDashboard.group.memberCount}</strong></article>
-                            <article class="kpi-card"><span class="kpi-label">Active cycles</span><strong>{groupDashboard.group.activeCycleCount}</strong></article>
-                            <article class="kpi-card"><span class="kpi-label">Pending or late</span><strong>{groupDashboard.group.pendingContributionCount}</strong></article>
+                            <article class="kpi-card"><span class="kpi-label">Active members</span><strong>{groupDashboard.groupSummary.memberCount}</strong></article>
+                            <article class="kpi-card"><span class="kpi-label">Active cycles</span><strong>{groupDashboard.groupSummary.activeCycleCount}</strong></article>
+                            <article class="kpi-card"><span class="kpi-label">Pending or late</span><strong>{groupDashboard.groupSummary.pendingContributionCount}</strong></article>
                             <article class="kpi-card kpi-card_accent"><span class="kpi-label">Collected · all cycles</span><strong><lightning-formatted-number value={groupDashboard.financials.totalCollected} format-style="currency" currency-code="NGN"></lightning-formatted-number></strong></article>
                             <article class="kpi-card kpi-card_warning"><span class="kpi-label">Outstanding · all cycles</span><strong><lightning-formatted-number value={groupDashboard.financials.outstanding} format-style="currency" currency-code="NGN"></lightning-formatted-number></strong></article>
                             <article class="kpi-card"><span class="kpi-label">Collection performance</span><strong><lightning-formatted-number value={groupDashboard.financials.collectionRatePercent} maximum-fraction-digits="1"></lightning-formatted-number>%</strong></article>
