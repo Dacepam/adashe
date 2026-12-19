@@ -166,12 +166,7 @@
         <field>Savings_Cycle__c.Contribution_Frequency_Snapshot__c</field>
         <readable>true</readable>
     </fieldPermissions>
-    <fieldPermissions>
-        <editable>false</editable>
-        <field>Contribution__c.Savings_Cycle__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
+<fieldPermissions>
         <editable>false</editable>
         <field>Contribution__c.Membership__c</field>
         <readable>true</readable>
