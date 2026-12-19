@@ -23,3 +23,10 @@ Product and Build/Adashe Product and Build Document - v1.docx
 # Local archives and private reports
 *.zip
 Product and Build/Adashe_Salesforce_Implementation_Progress_Report.docx
+
+# Local-only worktrees, exports, and recovery backups
+adashe-phase3-hardening/
+adashe-sprint7-local-backup-*/
+Product and Build/EmailLog_*.csv
+force-app/main/default/classes/*.phase3-backup
+force-app/main/default/classes/*.phase3-reactivation-backup
