@@ -37,6 +37,7 @@ public with sharing class WalletLedgerService {
             SELECT Entry_Type__c, Amount__c
             FROM Ledger_Entry__c
             WHERE Wallet__c = :walletId
+            WITH SYSTEM_MODE
         ]) {
             if (entry.Entry_Type__c == 'Credit') {
                 balance += entry.Amount__c;
@@ -123,6 +124,7 @@ public with sharing class WalletLedgerService {
                    Reversal_Of__c, Category__c, Reference__c, Balance_After__c
             FROM Ledger_Entry__c
             WHERE Reference__c = :reference
+            WITH SYSTEM_MODE
             LIMIT 1
         ];
 
@@ -145,6 +147,7 @@ public with sharing class WalletLedgerService {
             SELECT Id, Status__c, Balance__c
             FROM Wallet__c
             WHERE Id = :walletId
+            WITH SYSTEM_MODE
             LIMIT 1
             FOR UPDATE
         ];
@@ -161,6 +164,7 @@ public with sharing class WalletLedgerService {
                    Reversal_Of__c, Category__c, Reference__c, Balance_After__c
             FROM Ledger_Entry__c
             WHERE Reference__c = :reference
+            WITH SYSTEM_MODE
             LIMIT 1
         ];
 
@@ -208,9 +212,11 @@ public with sharing class WalletLedgerService {
             if (ex.getDmlStatusCode(0) == 'DUPLICATE_VALUE') {
                 List<Ledger_Entry__c> duplicateEntries = [
                     SELECT Id, Wallet__c, Entry_Type__c, Amount__c,
+                           Contribution__c, Reversal_Of__c,
                            Category__c, Reference__c, Balance_After__c
                     FROM Ledger_Entry__c
                     WHERE Reference__c = :reference
+                    WITH SYSTEM_MODE
                     LIMIT 1
                 ];
 

@@ -16,6 +16,7 @@ public with sharing class LedgerReversalService {
                    Amount__c, Reference__c, Contribution__c
             FROM Ledger_Entry__c
             WHERE Id = :originalEntryId
+            WITH SYSTEM_MODE
             LIMIT 1
             FOR UPDATE
         ];
@@ -28,6 +29,7 @@ public with sharing class LedgerReversalService {
                    Reference__c, Balance_After__c
             FROM Ledger_Entry__c
             WHERE Reference__c = :reversalReference
+            WITH SYSTEM_MODE
             LIMIT 1
         ];
 
