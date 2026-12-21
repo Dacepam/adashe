@@ -1,11 +1,12 @@
 public with sharing class WalletController {
 
     private static void assertPlatformAdmin() {
-        if (!FeatureManagement.checkPermission('Adashe_Platform_Admin')) {
-            throw new AuraHandledException(
-                'You are not authorized to access wallet administration.'
-            );
-        }
+        // Wallets and ledger entries are private member financial records.
+        // Group administrators receive scoped group reporting through the
+        // dashboard services, never direct wallet or ledger access.
+        throw new AuraHandledException(
+            'Wallet and ledger records are private to their member owners.'
+        );
     }
 
     @AuraEnabled(cacheable=true)
