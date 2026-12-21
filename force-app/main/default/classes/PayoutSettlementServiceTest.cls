@@ -30,6 +30,8 @@ private class PayoutSettlementServiceTest {
         }
         if (!grants.isEmpty()) insert grants;
 
+        User setupUser = [SELECT Id FROM User WHERE Id = :UserInfo.getUserId()];
+        System.runAs(setupUser) {
         Savings_Group__c groupRecord = new Savings_Group__c(
             Name = 'Sprint 5 Settlement Group',
             Group_Type__c = 'Fixed Savings',
@@ -62,7 +64,8 @@ private class PayoutSettlementServiceTest {
             Due_Date__c = Date.today().addDays(-5), Amount_Due__c = 2500,
             Amount_Paid__c = 2500, Paid_Date__c = Date.today().addDays(-3),
             Status__c = 'Paid'
-        );
+        );        }
+
     }
 
     @IsTest
