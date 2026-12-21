@@ -79,12 +79,13 @@ public without sharing class MembershipSharingService {
                 String platformShareKey = String.valueOf(membership.Member__c)
                     + ':' + String.valueOf(platformAdministratorId);
                 if (!desiredPlatformAdminMemberShares.containsKey(platformShareKey)) {
-                    desiredPlatformAdminMemberShares.put(platformShareKey, new Member__Share(
+                    Member__Share platformShare = new Member__Share(
                         ParentId = membership.Member__c,
                         UserOrGroupId = platformAdministratorId,
-                        AccessLevel = 'Read',
-                        RowCause = Schema.Member__Share.RowCause.Group_Platform_Admin_Access__c
-                    ));
+                        AccessLevel = 'Read'
+                    );
+                    platformShare.put('RowCause', 'Group_Platform_Admin_Access__c');
+                    desiredPlatformAdminMemberShares.put(platformShareKey, platformShare);
                 }
             }
         }
@@ -118,12 +119,13 @@ public without sharing class MembershipSharingService {
                 && groupRecord.Platform_Administrator__c != groupRecord.OwnerId) {
                 String platformKey = String.valueOf(groupRecord.Id) + ':'
                     + String.valueOf(groupRecord.Platform_Administrator__c);
-                desiredPlatformAdminShares.put(platformKey, new Savings_Group__Share(
+                Savings_Group__Share platformShare = new Savings_Group__Share(
                     ParentId = groupRecord.Id,
                     UserOrGroupId = groupRecord.Platform_Administrator__c,
-                    AccessLevel = 'Read',
-                    RowCause = Schema.Savings_Group__Share.RowCause.Group_Platform_Admin_Access__c
-                ));
+                    AccessLevel = 'Read'
+                );
+                platformShare.put('RowCause', 'Group_Platform_Admin_Access__c');
+                desiredPlatformAdminShares.put(platformKey, platformShare);
             }
         }
         reconcileGroupShares(
