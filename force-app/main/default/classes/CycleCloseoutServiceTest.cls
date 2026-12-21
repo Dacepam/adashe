@@ -12,6 +12,30 @@ private class CycleCloseoutServiceTest {
 
     @TestSetup
     static void setupData() {
+        Set<String> requiredPermissionNames = new Set<String>{
+            'Adashe_Chairman_Dashboard', 'Adashe_Portal_Dashboard'
+        };
+        Set<Id> requiredPermissionIds = new Set<Id>();
+        for (PermissionSet permissionRecord : [
+            SELECT Id FROM PermissionSet WHERE Name IN :requiredPermissionNames
+        ]) requiredPermissionIds.add(permissionRecord.Id);
+        Set<Id> assignedPermissionIds = new Set<Id>();
+        for (PermissionSetAssignment assignment : [
+            SELECT PermissionSetId FROM PermissionSetAssignment
+            WHERE AssigneeId = :UserInfo.getUserId()
+              AND PermissionSetId IN :requiredPermissionIds
+        ]) assignedPermissionIds.add(assignment.PermissionSetId);
+        List<PermissionSetAssignment> grants = new List<PermissionSetAssignment>();
+        for (Id permissionId : requiredPermissionIds) {
+            if (!assignedPermissionIds.contains(permissionId)) {
+                grants.add(new PermissionSetAssignment(
+                    AssigneeId = UserInfo.getUserId(),
+                    PermissionSetId = permissionId
+                ));
+            }
+        }
+        if (!grants.isEmpty()) insert grants;
+
         Savings_Group__c groupRecord = new Savings_Group__c(
             Name = 'Sprint 5 Closeout Group',
             Group_Type__c = 'Fixed Savings',
