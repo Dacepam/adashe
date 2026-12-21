@@ -1,13 +1,13 @@
-public without sharing class SavingsGroupAdministratorDeactivationHandler implements Queueable {
+public without sharing class GroupAdminDeactivationHandler implements Queueable {
     private Set<Id> deactivatedUserIds;
 
-    public SavingsGroupAdministratorDeactivationHandler(Set<Id> userIds) {
+    public GroupAdminDeactivationHandler(Set<Id> userIds) {
         deactivatedUserIds = userIds == null ? new Set<Id>() : userIds.clone();
     }
 
     public static void clearAssignments(Set<Id> userIds) {
         if (userIds == null || userIds.isEmpty()) return;
-        System.enqueueJob(new SavingsGroupAdministratorDeactivationHandler(userIds));
+        System.enqueueJob(new GroupAdminDeactivationHandler(userIds));
     }
 
     public void execute(QueueableContext context) {
