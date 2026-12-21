@@ -26,12 +26,13 @@ public without sharing class PlatformAdministratorSharingService {
                 }
                 String key = String.valueOf(groupRecord.Id) + ':' +
                     String.valueOf(administratorId);
-                desiredGroupShares.put(key, new Savings_Group__Share(
+                Savings_Group__Share groupShare = new Savings_Group__Share(
                     ParentId = groupRecord.Id,
                     UserOrGroupId = administratorId,
-                    AccessLevel = 'Read',
-                    RowCause = Schema.Savings_Group__Share.RowCause.Group_Platform_Admin_Access__c
-                ));
+                    AccessLevel = 'Read'
+                );
+                groupShare.put('RowCause', 'Group_Platform_Admin_Access__c');
+                desiredGroupShares.put(key, groupShare);
             }
             reconcileGroupShares(scopedGroupIds, desiredGroupShares);
         }
@@ -61,12 +62,13 @@ public without sharing class PlatformAdministratorSharingService {
                 String key = String.valueOf(membership.Member__c) + ':' +
                     String.valueOf(administratorId);
                 if (!desiredMemberShares.containsKey(key)) {
-                    desiredMemberShares.put(key, new Member__Share(
+                    Member__Share memberShare = new Member__Share(
                         ParentId = membership.Member__c,
                         UserOrGroupId = administratorId,
-                        AccessLevel = 'Read',
-                        RowCause = Schema.Member__Share.RowCause.Group_Platform_Admin_Access__c
-                    ));
+                        AccessLevel = 'Read'
+                    );
+                    memberShare.put('RowCause', 'Group_Platform_Admin_Access__c');
+                    desiredMemberShares.put(key, memberShare);
                 }
             }
         }
