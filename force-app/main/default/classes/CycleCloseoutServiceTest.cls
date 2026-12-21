@@ -87,8 +87,8 @@ private class CycleCloseoutServiceTest {
                 Amount_Paid__c = 1500, Paid_Date__c = Date.today().addDays(-3),
                 Status__c = 'Paid'
             )
-        };        }
-
+        };
+        }
     }
 
     @IsTest
