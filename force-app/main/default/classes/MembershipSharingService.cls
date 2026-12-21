@@ -251,7 +251,12 @@ public without sharing class MembershipSharingService {
                 groupIds.add(membership.Savings_Group__c);
             }
         }
-        syncGroups(groupIds, memberIds);
+        // A newly created Member without a linked User and without memberships
+        // has no group or administrator shares to reconcile. Avoid the empty-scope
+        // path, which otherwise repeats chairman/platform-admin share queries.
+        if (!groupIds.isEmpty()) {
+            syncGroups(groupIds, memberIds);
+        }
     }
 
     public static void syncChairmanMemberSharesForMembers(Set<Id> memberIds) {
