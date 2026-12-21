@@ -7,7 +7,12 @@ trigger MemberTrigger on Member__c (before insert, before update, after insert, 
     }
     Set<Id> memberIds = new Set<Id>();
     if (Trigger.isInsert || Trigger.isUndelete) {
-        for (Member__c m : Trigger.new) memberIds.add(m.Id);
+        // Only linked portal Members need a User share. Unlinked Member rows
+        // cannot yet produce portal/group access and should not trigger a
+        // membership-sharing reconciliation.
+        for (Member__c m : Trigger.new) {
+            if (m.User__c != null) memberIds.add(m.Id);
+        }
     }
     if (Trigger.isUpdate) {
         for (Integer i = 0; i < Trigger.new.size(); i++) {
