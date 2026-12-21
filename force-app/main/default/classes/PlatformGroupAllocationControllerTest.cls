@@ -183,7 +183,7 @@ private class PlatformGroupAllocationControllerTest {
         }
 
         Test.startTest();
-        SavingsGroupAdministratorDeactivationHandler.clearAssignments(
+        GroupAdminDeactivationHandler.clearAssignments(
             new Set<Id>{ platformAdmin.Id }
         );
         Test.stopTest();
