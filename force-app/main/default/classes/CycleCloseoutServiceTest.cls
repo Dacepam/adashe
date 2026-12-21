@@ -36,6 +36,8 @@ private class CycleCloseoutServiceTest {
         }
         if (!grants.isEmpty()) insert grants;
 
+        User setupUser = [SELECT Id FROM User WHERE Id = :UserInfo.getUserId()];
+        System.runAs(setupUser) {
         Savings_Group__c groupRecord = new Savings_Group__c(
             Name = 'Sprint 5 Closeout Group',
             Group_Type__c = 'Fixed Savings',
@@ -85,7 +87,8 @@ private class CycleCloseoutServiceTest {
                 Amount_Paid__c = 1500, Paid_Date__c = Date.today().addDays(-3),
                 Status__c = 'Paid'
             )
-        };
+        };        }
+
     }
 
     @IsTest
