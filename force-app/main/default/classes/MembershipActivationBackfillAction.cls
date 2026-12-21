@@ -24,7 +24,10 @@ public without sharing class MembershipActivationBackfillAction {
     )
     public static List<Result> backfill(List<Request> requests) {
 
-        if (!FeatureManagement.checkPermission('Adashe_Platform_Admin')) {
+        Boolean platformAdmin =
+            FeatureManagement.checkPermission('Adashe_Platform_Admin');
+        Boolean platformSuperAdmin = isAuthorizedPlatformSuperAdmin();
+        if (!platformAdmin && !platformSuperAdmin) {
             throw new AuraHandledException(
                 'Adashe Platform Admin permission is required.'
             );
@@ -46,9 +49,10 @@ public without sharing class MembershipActivationBackfillAction {
 
         Map<Id, Membership__c> memberships =
             new Map<Id, Membership__c>([
-                SELECT Id, Status__c, Activation_Date__c
+                SELECT Id, Savings_Group__c, Status__c, Activation_Date__c
                 FROM Membership__c
                 WHERE Id IN :membershipIds
+                WITH SYSTEM_MODE
                 FOR UPDATE
             ]);
 
@@ -74,6 +78,12 @@ public without sharing class MembershipActivationBackfillAction {
 
             } else if (!memberships.containsKey(request.membershipId)) {
                 errorMessage = 'Membership was not found.';
+
+            } else if (!platformSuperAdmin &&
+                !isAuthorizedForGroup(
+                    memberships.get(request.membershipId).Savings_Group__c
+                )) {
+                errorMessage = 'You are not authorized to backfill activation dates for this group.';
 
             } else if (
                 memberships.get(request.membershipId).Status__c != 'Active'
@@ -159,5 +169,30 @@ public without sharing class MembershipActivationBackfillAction {
         }
 
         return results;
+    }
+    
+    private static Boolean isAuthorizedPlatformSuperAdmin() {
+        if (!FeatureManagement.checkPermission('Adashe_Platform_Super_Admin')) {
+            return false;
+        }
+        List<User> currentUsers = [
+            SELECT IsActive, UserType
+            FROM User
+            WHERE Id = :UserInfo.getUserId()
+            WITH SYSTEM_MODE
+            LIMIT 1
+        ];
+        return !currentUsers.isEmpty() &&
+            currentUsers[0].IsActive &&
+            currentUsers[0].UserType == 'Standard';
+    }
+
+    private static Boolean isAuthorizedForGroup(Id groupId) {
+        try {
+            GroupOperationAuthorization.requireAdministrator(groupId);
+            return true;
+        } catch (AuraHandledException unauthorized) {
+            return false;
+        }
     }
 }

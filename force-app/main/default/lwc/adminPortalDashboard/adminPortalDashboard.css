@@ -25,8 +25,10 @@
 .chart { align-items: flex-end; border-bottom: 1px solid #d9e4e2; display: grid; gap: .5rem; grid-template-columns: repeat(12, minmax(34px, 1fr)); min-height: 220px; overflow-x: auto; padding: 1rem 0 0; }
 .chart-column { align-items: center; display: flex; flex-direction: column; gap: .45rem; min-width: 34px; }
 .chart-value { color: #506b79; font-size: .63rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chart-track { align-items: flex-end; background: #edf4f2; border-radius: .35rem .35rem 0 0; display: flex; height: 135px; justify-content: center; overflow: hidden; width: min(100%, 42px); }
-.chart-bar { background: linear-gradient(180deg, #27a88d, #11745f); border-radius: .3rem .3rem 0 0; min-height: 0; width: 100%; }
+.chart-track { align-items: center; background: #edf4f2; border-radius: .35rem; display: flex; height: 135px; justify-content: center; overflow: hidden; position: relative; width: min(100%, 42px); }
+.chart-track::after { border-top: 1px dashed #9aacae; content: ""; left: 0; position: absolute; right: 0; top: 50%; }
+.chart-bar { background: linear-gradient(180deg, #27a88d, #11745f); border-radius: .3rem .3rem 0 0; bottom: 50%; left: 0; min-height: 0; position: absolute; width: 100%; }
+.chart-bar_negative { background: linear-gradient(180deg, #d68b69, #a64f36); border-radius: 0 0 .3rem .3rem; bottom: auto; top: 50%; }
 .chart-label { color: #526c79; font-size: .67rem; text-align: center; }
 .group-grid { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .group-card { padding: 1.1rem; }

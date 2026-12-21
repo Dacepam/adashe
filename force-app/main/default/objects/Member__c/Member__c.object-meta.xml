@@ -170,5 +170,9 @@
         <fullName>Group_Chairman_Access__c</fullName>
         <label>Group Chairman Access</label>
     </sharingReasons>
+    <sharingReasons>
+        <fullName>Group_Platform_Admin_Access__c</fullName>
+        <label>Group Platform Administrator Access</label>
+    </sharingReasons>
     <visibility>Public</visibility>
 </CustomObject>

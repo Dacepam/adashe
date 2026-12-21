@@ -41,7 +41,7 @@
                             <template for:each={overviewTrend} for:item="point">
                                 <div class="chart-column" key={point.label}>
                                     <span class="chart-value" title={point.accessibleLabel}>{point.formattedCollected}</span>
-                                    <div class="chart-track"><div class="chart-bar" style={point.style} title={point.accessibleLabel}></div></div>
+                                    <div class="chart-track"><div class={point.barClass} style={point.style} title={point.accessibleLabel}></div></div>
                                     <span class="chart-label">{point.label}</span>
                                 </div>
                             </template>
@@ -135,7 +135,7 @@
                                     <template for:each={groupTrend} for:item="point">
                                         <div class="chart-column" key={point.label}>
                                             <span class="chart-value" title={point.accessibleLabel}>{point.formattedCollected}</span>
-                                            <div class="chart-track"><div class="chart-bar" style={point.style} title={point.accessibleLabel}></div></div>
+                                            <div class="chart-track"><div class={point.barClass} style={point.style} title={point.accessibleLabel}></div></div>
                                             <span class="chart-label">{point.label}</span>
                                         </div>
                                     </template>
@@ -195,6 +195,7 @@
                                 <article class="financial-card"><span>Collection performance</span><strong><lightning-formatted-number value={groupDashboard.financials.collectionRatePercent} maximum-fraction-digits="1"></lightning-formatted-number>%</strong></article>
                                 <article class="financial-card"><span>Payouts recorded as paid</span><strong><lightning-formatted-number value={groupDashboard.financials.payoutsPaid} format-style="currency" currency-code="NGN"></lightning-formatted-number></strong></article>
                                 <article class="financial-card"><span>Pending payouts</span><strong><lightning-formatted-number value={groupDashboard.financials.payoutsPending} format-style="currency" currency-code="NGN"></lightning-formatted-number></strong></article>
+                                <article class="financial-card"><span>Failed payouts</span><strong><lightning-formatted-number value={groupDashboard.financials.payoutsFailed} format-style="currency" currency-code="NGN"></lightning-formatted-number></strong></article>
                                 <article class="financial-card"><span>Reversed payouts</span><strong><lightning-formatted-number value={groupDashboard.financials.payoutsReversed} format-style="currency" currency-code="NGN"></lightning-formatted-number></strong></article>
                             </div>
                             <div class="section-heading payout-heading"><div><p class="eyebrow">Group distributions</p><h2>Recent payouts</h2></div></div>

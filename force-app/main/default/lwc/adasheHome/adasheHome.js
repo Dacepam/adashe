@@ -9,6 +9,7 @@ export default class AdasheHome extends LightningElement {
     memberAvailable = false;
     chairmanAvailable = false;
     activeExperience = 'member';
+    chairmanDashboardLabel = 'Chairman dashboard';
     error;
 
     get showRoleSwitcher() {
@@ -49,9 +50,15 @@ export default class AdasheHome extends LightningElement {
                 if (memberResult.status === 'fulfilled') this.memberAvailable = true;
                 if (chairmanResult.status === 'fulfilled') {
                     this.chairmanAvailable = true;
+                    this.chairmanDashboardLabel =
+                        chairmanResult.value?.isPlatformAdmin
+                            ? 'Platform administrator dashboard'
+                            : 'Chairman dashboard';
                 }
-                if (!this.memberAvailable && this.chairmanAvailable) {
+                if (this.chairmanAvailable) {
                     this.activeExperience = 'chairman';
+                } else if (this.memberAvailable) {
+                    this.activeExperience = 'member';
                 }
                 if (!this.memberAvailable && !this.chairmanAvailable) {
                     this.error = 'Your portal access is not linked to an Adashe member or administered group. Contact Adashe staff.';

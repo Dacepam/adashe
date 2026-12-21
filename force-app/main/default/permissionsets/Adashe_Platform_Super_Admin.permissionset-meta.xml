@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <classAccesses>
+        <apexClass>PlatformGroupAllocationController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>MembershipActivationBackfillAction</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>AdasheMemberInvitationService</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <customPermissions>
+        <enabled>true</enabled>
+        <name>Adashe_Platform_Super_Admin</name>
+    </customPermissions>
+    <description>Restricted internal permission set for group allocation. Read-only setup visibility is included solely to query eligible platform-admin assignments; no user-management, wallet, or ledger access is granted.</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>Adashe Platform Super Admin</label>
+    <tabSettings>
+        <tab>Platform_Group_Allocation</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <userPermissions>
+        <enabled>true</enabled>
+        <name>ViewRoles</name>
+    </userPermissions>
+    <userPermissions>
+        <enabled>true</enabled>
+        <name>ViewSetup</name>
+    </userPermissions>
+</PermissionSet>

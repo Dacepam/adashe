@@ -6,49 +6,84 @@ private class CycleOperationsControllerTest {
 
     @TestSetup
     static void setupData() {
-        Savings_Group__c groupRecord = new Savings_Group__c(
-            Name = 'Sprint 5 Controller Group',
-            Group_Type__c = 'Fixed Savings',
-            Status__c = 'Active',
-            Contribution_Amount__c = 1000,
-            Frequency__c = 'Monthly',
-            Admin__c = UserInfo.getUserId()
-        );
-        insert groupRecord;
+        PermissionSet chairmanPermission = [
+            SELECT Id FROM PermissionSet
+            WHERE Name = 'Adashe_Chairman_Dashboard' LIMIT 1
+        ];
+        PermissionSet portalDashboardPermission = [
+            SELECT Id FROM PermissionSet
+            WHERE Name = 'Adashe_Portal_Dashboard' LIMIT 1
+        ];
+        Set<Id> requiredPermissionIds = new Set<Id>{
+            chairmanPermission.Id, portalDashboardPermission.Id
+        };
+        Set<Id> assignedPermissionIds = new Set<Id>();
+        for (PermissionSetAssignment assignment : [
+            SELECT PermissionSetId
+            FROM PermissionSetAssignment
+            WHERE AssigneeId = :UserInfo.getUserId()
+              AND PermissionSetId IN :requiredPermissionIds
+        ]) {
+            assignedPermissionIds.add(assignment.PermissionSetId);
+        }
+        List<PermissionSetAssignment> grants =
+            new List<PermissionSetAssignment>();
+        for (Id permissionId : requiredPermissionIds) {
+            if (!assignedPermissionIds.contains(permissionId)) {
+                grants.add(new PermissionSetAssignment(
+                    AssigneeId = UserInfo.getUserId(),
+                    PermissionSetId = permissionId
+                ));
+            }
+        }
+        if (!grants.isEmpty()) insert grants;
+        User currentUser = [
+            SELECT Id FROM User WHERE Id = :UserInfo.getUserId()
+        ];
+        System.runAs(currentUser) {
+            Savings_Group__c groupRecord = new Savings_Group__c(
+                Name = 'Sprint 5 Controller Group',
+                Group_Type__c = 'Fixed Savings',
+                Status__c = 'Active',
+                Contribution_Amount__c = 1000,
+                Frequency__c = 'Monthly',
+                Admin__c = UserInfo.getUserId()
+            );
+            insert groupRecord;
 
-        Savings_Cycle__c cycle = new Savings_Cycle__c(
-            Name = 'Sprint 5 Controller Cycle',
-            Savings_Group__c = groupRecord.Id,
-            Start_Date__c = Date.today().addMonths(-2),
-            End_Date__c = Date.today().addDays(-1),
-            Status__c = 'Active'
-        );
-        insert cycle;
+            Savings_Cycle__c cycle = new Savings_Cycle__c(
+                Name = 'Sprint 5 Controller Cycle',
+                Savings_Group__c = groupRecord.Id,
+                Start_Date__c = Date.today().addMonths(-2),
+                End_Date__c = Date.today().addDays(-1),
+                Status__c = 'Active'
+            );
+            insert cycle;
 
-        Member__c member = new Member__c(
-            Name = 'Controller Test Member',
-            Email__c = 'controller-test@example.com'
-        );
-        insert member;
-        Membership__c membership = new Membership__c(
-            Member__c = member.Id,
-            Savings_Group__c = groupRecord.Id,
-            Status__c = 'Active',
-            Join_Date__c = Date.today().addMonths(-2)
-        );
-        insert membership;
+            Member__c member = new Member__c(
+                Name = 'Controller Test Member',
+                Email__c = 'controller-test@example.com'
+            );
+            insert member;
+            Membership__c membership = new Membership__c(
+                Member__c = member.Id,
+                Savings_Group__c = groupRecord.Id,
+                Status__c = 'Active',
+                Join_Date__c = Date.today().addMonths(-2)
+            );
+            insert membership;
 
-        insert new Contribution__c(
-            Savings_Cycle__c = cycle.Id,
-            Membership__c = membership.Id,
-            Due_Date__c = Date.today().addDays(-5),
-            Amount_Due__c = 1000,
-            Amount_Paid__c = 1000,
-            Paid_Date__c = Date.today().addDays(-3),
-            Status__c = 'Paid'
-        );
+            insert new Contribution__c(
+                Savings_Cycle__c = cycle.Id,
+                Membership__c = membership.Id,
+                Due_Date__c = Date.today().addDays(-5),
+                Amount_Due__c = 1000,
+                Amount_Paid__c = 1000,
+                Paid_Date__c = Date.today().addDays(-3),
+                Status__c = 'Paid'
+            );
+        }
     }
-
     @IsTest
     static void groupAdminCanCloseAndReadCycleSummary() {
         Test.startTest();

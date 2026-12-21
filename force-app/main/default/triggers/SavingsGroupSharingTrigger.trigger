@@ -6,7 +6,9 @@ trigger SavingsGroupSharingTrigger on Savings_Group__c
     }
     if (Trigger.isUpdate) {
         for (Integer i = 0; i < Trigger.new.size(); i++) {
-            if (Trigger.new[i].Admin__c != Trigger.old[i].Admin__c) {
+            if (Trigger.new[i].Admin__c != Trigger.old[i].Admin__c
+                || Trigger.new[i].Platform_Administrator__c
+                    != Trigger.old[i].Platform_Administrator__c) {
                 groupIds.add(Trigger.new[i].Id);
             }
         }

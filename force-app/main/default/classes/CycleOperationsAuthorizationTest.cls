@@ -10,22 +10,42 @@ private class CycleOperationsAuthorizationTest {
         // Use a dedicated non-platform-admin user. The developer org's running user
         // may have Adashe_Platform_Admin assigned for combined admin testing.
         User ownerAdmin = makeUser('owneradmin');
-        Savings_Group__c groupRecord = new Savings_Group__c(
-            Name = 'Authorization Owner Group',
-            Group_Type__c = 'Fixed Savings',
-            Status__c = 'Active',
-            Contribution_Amount__c = 1000,
-            Frequency__c = 'Monthly',
-            Admin__c = ownerAdmin.Id
-        );
-        insert groupRecord;
-        insert new Savings_Cycle__c(
-            Name = 'Authorization Owner Cycle',
-            Savings_Group__c = groupRecord.Id,
-            Start_Date__c = Date.today().addMonths(-2),
-            End_Date__c = Date.today().addDays(-1),
-            Status__c = 'Active'
-        );
+        PermissionSet chairmanPermission = [
+            SELECT Id FROM PermissionSet
+            WHERE Name = 'Adashe_Chairman_Dashboard' LIMIT 1
+        ];
+        PermissionSet portalDashboardPermission = [
+            SELECT Id FROM PermissionSet
+            WHERE Name = 'Adashe_Portal_Dashboard' LIMIT 1
+        ];
+        insert new List<PermissionSetAssignment>{
+            new PermissionSetAssignment(
+                AssigneeId = ownerAdmin.Id,
+                PermissionSetId = chairmanPermission.Id
+            ),
+            new PermissionSetAssignment(
+                AssigneeId = ownerAdmin.Id,
+                PermissionSetId = portalDashboardPermission.Id
+            )
+        };
+        System.runAs(ownerAdmin) {
+            Savings_Group__c groupRecord = new Savings_Group__c(
+                Name = 'Authorization Owner Group',
+                Group_Type__c = 'Fixed Savings',
+                Status__c = 'Active',
+                Contribution_Amount__c = 1000,
+                Frequency__c = 'Monthly',
+                Admin__c = ownerAdmin.Id
+            );
+            insert groupRecord;
+            insert new Savings_Cycle__c(
+                Name = 'Authorization Owner Cycle',
+                Savings_Group__c = groupRecord.Id,
+                Start_Date__c = Date.today().addMonths(-2),
+                End_Date__c = Date.today().addDays(-1),
+                Status__c = 'Active'
+            );
+        }
     }
 
     private static User makeUser(String suffix) {
@@ -51,15 +71,27 @@ private class CycleOperationsAuthorizationTest {
         context.actor = makeUser(suffix);
         User actualGroupAdmin = platformAdmin ? makeUser(suffix + 'owner') : context.actor;
 
-        if (platformAdmin) {
-            PermissionSet platformPermission = [
-                SELECT Id FROM PermissionSet WHERE Name = 'Adashe_Platform_Admin' LIMIT 1
-            ];
-            insert new PermissionSetAssignment(
+        String rolePermissionName = platformAdmin
+            ? 'Adashe_Platform_Admin' : 'Adashe_Chairman_Dashboard';
+        PermissionSet rolePermission = [
+            SELECT Id FROM PermissionSet
+            WHERE Name = :rolePermissionName
+            LIMIT 1
+        ];
+        PermissionSet portalDashboardPermission = [
+            SELECT Id FROM PermissionSet
+            WHERE Name = 'Adashe_Portal_Dashboard' LIMIT 1
+        ];
+        insert new List<PermissionSetAssignment>{
+            new PermissionSetAssignment(
                 AssigneeId = context.actor.Id,
-                PermissionSetId = platformPermission.Id
-            );
-        }
+                PermissionSetId = rolePermission.Id
+            ),
+            new PermissionSetAssignment(
+                AssigneeId = context.actor.Id,
+                PermissionSetId = portalDashboardPermission.Id
+            )
+        };
 
         System.runAs(context.actor) {
             Savings_Group__c foreignGroup = new Savings_Group__c(
@@ -68,7 +100,8 @@ private class CycleOperationsAuthorizationTest {
                 Status__c = 'Active',
                 Contribution_Amount__c = 1000,
                 Frequency__c = 'Monthly',
-                Admin__c = actualGroupAdmin.Id
+                Admin__c = actualGroupAdmin.Id,
+                Platform_Administrator__c = platformAdmin ? context.actor.Id : null
             );
             insert foreignGroup;
             Savings_Cycle__c foreignCycle = new Savings_Cycle__c(

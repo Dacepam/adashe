@@ -21,5 +21,6 @@
     <tabs>Ledger_Entry__c</tabs>
     <tabs>Transaction__c</tabs>
     <tabs>Payout__c</tabs>
+    <tabs>Platform_Group_Allocation</tabs>
     <uiType>Lightning</uiType>
 </CustomApplication>

@@ -16,15 +16,14 @@ public without sharing class AdasheMemberInvitationService {
 
     @AuraEnabled
     public static InvitationResult inviteMember(Id memberId) {
-        if (!isPlatformAdmin()) {
-            throw new AuraHandledException('You are not authorized to issue member invitations.');
-        }
+        requireMemberInvitationAccess(memberId);
         return issueInvitation(memberId);
     }
 
     // Server-side entry point for the group onboarding workflow.
     // It is deliberately not AuraEnabled and independently enforces scope.
     public static InvitationResult inviteMemberForGroup(Id memberId, Id groupId) {
+        requireInvitationManagementRole();
         requireGroupInvitationAccess(groupId, memberId);
         return issueInvitation(memberId);
     }
@@ -146,28 +145,94 @@ public without sharing class AdasheMemberInvitationService {
 
     @AuraEnabled
     public static void revokeInvitation(Id invitationId) {
-        if (!isPlatformAdmin()) {
-            throw new AuraHandledException('You are not authorized to revoke member invitations.');
-        }
+        requireInvitationRevocationRole();
         if (invitationId == null) {
             throw new AuraHandledException('An invitation ID is required.');
         }
-        Member_Invitation__c invitation = [
-            SELECT Id, Status__c
+        List<Member_Invitation__c> invitations = [
+            SELECT Id, Member__c, Status__c
             FROM Member_Invitation__c
             WHERE Id = :invitationId
+            WITH SYSTEM_MODE
             LIMIT 1
             FOR UPDATE
         ];
+        if (invitations.isEmpty()) {
+            throw new AuraHandledException('The requested invitation is unavailable.');
+        }
+        Member_Invitation__c invitation = invitations[0];
+        requireMemberInvitationAccess(invitation.Member__c);
         if (invitation.Status__c != 'Pending') {
             throw new AuraHandledException('Only pending invitations can be revoked.');
         }
         invitation.Status__c = 'Revoked';
-        update invitation;
+        update as system invitation;
     }
 
-    private static Boolean isPlatformAdmin() {
-        return FeatureManagement.checkPermission('Adashe_Platform_Admin');
+    private static Boolean isSuperAdmin() {
+        if (!FeatureManagement.checkPermission('Adashe_Platform_Super_Admin')) {
+            return false;
+        }
+        List<User> currentUsers = [
+            SELECT IsActive, UserType
+            FROM User
+            WHERE Id = :UserInfo.getUserId()
+            WITH SYSTEM_MODE
+            LIMIT 1
+        ];
+        return !currentUsers.isEmpty() &&
+            currentUsers[0].IsActive &&
+            currentUsers[0].UserType == 'Standard';
+    }
+
+    private static void requireInvitationRevocationRole() {
+        if (!isSuperAdmin() &&
+            !FeatureManagement.checkPermission('Adashe_Platform_Admin')) {
+            throw new AuraHandledException(
+                'Only an authorized platform administrator can revoke invitations.'
+            );
+        }
+    }
+
+    private static void requireInvitationManagementRole() {
+        if (!isSuperAdmin() &&
+            !FeatureManagement.checkPermission('Adashe_Platform_Admin')) {
+            throw new AuraHandledException(
+                'You are not authorized to manage member invitations.'
+            );
+        }
+    }
+
+    private static void requireMemberInvitationAccess(Id memberId) {
+        if (memberId == null) {
+            throw new AuraHandledException('Select a member before issuing or revoking an invitation.');
+        }
+        if (isSuperAdmin()) return;
+
+        requireInvitationManagementRole();
+
+        Set<Id> groupIds = new Set<Id>();
+        for (Membership__c membership : [
+            SELECT Savings_Group__c
+            FROM Membership__c
+            WHERE Member__c = :memberId
+            WITH SYSTEM_MODE
+        ]) {
+            if (membership.Savings_Group__c != null) {
+                groupIds.add(membership.Savings_Group__c);
+            }
+        }
+        for (Id groupId : groupIds) {
+            try {
+                GroupOperationAuthorization.requireAdministrator(groupId);
+                return;
+            } catch (AuraHandledException unauthorized) {
+                // A member can belong to several groups; test each assignment.
+            }
+        }
+        throw new AuraHandledException(
+            'You are not authorized to manage invitations for this member in any assigned group.'
+        );
     }
 
     private static void requireGroupInvitationAccess(Id groupId, Id memberId) {
@@ -176,20 +241,25 @@ public without sharing class AdasheMemberInvitationService {
         }
 
         List<Savings_Group__c> groups = [
-            SELECT Id, OwnerId
+            SELECT Id, Admin__c, Platform_Administrator__c
             FROM Savings_Group__c
             WHERE Id = :groupId
             WITH SYSTEM_MODE
             LIMIT 1
         ];
-
         if (groups.isEmpty()) {
             throw new AuraHandledException('The selected group is unavailable.');
         }
 
-        Boolean authorized = isPlatformAdmin() ||
-            groups[0].OwnerId == UserInfo.getUserId();
-
+        Boolean authorized = isSuperAdmin();
+        if (!authorized) {
+            try {
+                GroupOperationAuthorization.requireAdministrator(groupId);
+                authorized = true;
+            } catch (AuraHandledException unauthorized) {
+                authorized = false;
+            }
+        }
         if (!authorized) {
             throw new AuraHandledException(
                 'You are not authorized to issue invitations for this group.'
@@ -204,7 +274,6 @@ public without sharing class AdasheMemberInvitationService {
             WITH SYSTEM_MODE
             LIMIT 1
         ];
-
         if (memberships.isEmpty()) {
             throw new AuraHandledException(
                 'The member must belong to the selected group before an invitation can be issued.'

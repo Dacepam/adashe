@@ -27,7 +27,8 @@ private class MembershipActivationBackfillActionTest {
             Group_Type__c = 'Fixed Savings',
             Status__c = 'Active',
             Contribution_Amount__c = 100,
-            Frequency__c = 'Monthly'
+            Frequency__c = 'Monthly',
+            Platform_Administrator__c = UserInfo.getUserId()
         );
         insert g;
 
@@ -159,10 +160,57 @@ private class MembershipActivationBackfillActionTest {
             List<MembershipActivationBackfillAction.Result> result=MembershipActivationBackfillAction.backfill(new List<MembershipActivationBackfillAction.Request>{a,b});
             System.assertEquals(2,result.size());System.assertEquals(true,result[0].success);System.assertEquals(true,result[1].success);
         }
-        System.assertEquals(2,[SELECT count() FROM Membership_Activation_Audit__c WHERE Membership__c IN :new Set<Id>{one.Id,two.Id}]);
-        Map<Id,Membership__c> saved=new Map<Id,Membership__c>([SELECT Id,Activation_Date__c FROM Membership__c WHERE Id IN :new Set<Id>{one.Id,two.Id}]);
+        Set<Id> membershipIds = new Set<Id>{one.Id, two.Id};
+        System.assertEquals(2, [
+            SELECT COUNT()
+            FROM Membership_Activation_Audit__c
+            WHERE Membership__c IN :membershipIds
+        ]);
+        Map<Id, Membership__c> saved = new Map<Id, Membership__c>([
+            SELECT Id, Activation_Date__c
+            FROM Membership__c
+            WHERE Id IN :membershipIds
+        ]);
         System.assertEquals(Date.today().addDays(-3),saved.get(one.Id).Activation_Date__c);System.assertEquals(Date.today().addDays(-7),saved.get(two.Id).Activation_Date__c);
     }
+    @IsTest
+    static void rejectsBackfillForUnassignedGroup() {
+        User administrator = adminUser();
+        Membership__c membershipRecord = membership('Active', administrator);
+        Id unrelatedUserId = UserInfo.getUserId();
+
+        System.runAs(administrator) {
+            Savings_Group__c groupRecord = [
+                SELECT Id, Platform_Administrator__c
+                FROM Savings_Group__c
+                WHERE Id = :membershipRecord.Savings_Group__c
+            ];
+            groupRecord.Platform_Administrator__c = unrelatedUserId;
+            update groupRecord;
+
+            MembershipActivationBackfillAction.Request request =
+                new MembershipActivationBackfillAction.Request();
+            request.membershipId = membershipRecord.Id;
+            request.verifiedActivationDate = Date.today().addDays(-2);
+            request.reason = 'Must be rejected outside assigned group';
+
+            List<MembershipActivationBackfillAction.Result> results =
+                MembershipActivationBackfillAction.backfill(
+                    new List<MembershipActivationBackfillAction.Request>{ request }
+                );
+            System.assertEquals(false, results[0].success);
+            System.assert(
+                results[0].message.contains('not authorized'),
+                'The rejection must identify the group authorization boundary.'
+            );
+        }
+        System.assertEquals(null, [
+            SELECT Activation_Date__c
+            FROM Membership__c
+            WHERE Id = :membershipRecord.Id
+        ].Activation_Date__c);
+    }
+
     @IsTest static void rejectsOverlongReasonWithoutChanges() {
         User u=adminUser(); Membership__c ms=membership('Active', u);
         System.runAs(u) {

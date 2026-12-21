@@ -53,6 +53,7 @@ public without sharing class ChairmanDashboardService {
         @AuraEnabled public Decimal collectionRatePercent { get; set; }
         @AuraEnabled public Decimal payoutsPaid { get; set; }
         @AuraEnabled public Decimal payoutsPending { get; set; }
+        @AuraEnabled public Decimal payoutsFailed { get; set; }
         @AuraEnabled public Decimal payoutsReversed { get; set; }
     }
 
@@ -152,12 +153,24 @@ public without sharing class ChairmanDashboardService {
         requireChairmanDashboardAccess();
         requireDashboardReadAccess();
         Boolean platformAdmin = FeatureManagement.checkPermission('Adashe_Platform_Admin');
+        Boolean chairman = FeatureManagement.checkPermission('Adashe_Chairman_Dashboard');
         List<Savings_Group__c> groups;
-        if (platformAdmin) {
+        if (platformAdmin && chairman) {
             groups = [
                 SELECT Id, Name, Group_Type__c, Status__c,
                        Contribution_Amount__c, Frequency__c
                 FROM Savings_Group__c
+                WHERE Platform_Administrator__c = :UserInfo.getUserId()
+                   OR Admin__c = :UserInfo.getUserId()
+                WITH SYSTEM_MODE
+                ORDER BY Name
+            ];
+        } else if (platformAdmin) {
+            groups = [
+                SELECT Id, Name, Group_Type__c, Status__c,
+                       Contribution_Amount__c, Frequency__c
+                FROM Savings_Group__c
+                WHERE Platform_Administrator__c = :UserInfo.getUserId()
                 WITH SYSTEM_MODE
                 ORDER BY Name
             ];
@@ -435,7 +448,6 @@ public without sharing class ChairmanDashboardService {
             WHERE Savings_Cycle__c IN :cycleIds
               AND Status__c != 'Waived'
               AND Amount_Paid__c > 0
-              AND Paid_Date__c != null
               AND Id NOT IN (
                   SELECT Contribution__c FROM Ledger_Entry__c
                   WHERE Contribution__c != null AND Category__c = 'Contribution'
@@ -476,35 +488,47 @@ public without sharing class ChairmanDashboardService {
         }
 
         List<PaymentRow> manualRows = new List<PaymentRow>();
-        for (Contribution__c contribution : [
+        List<Contribution__c> manualContributions = [
             SELECT Id, Name, Membership__r.Member__r.Name,
-                   Savings_Cycle__r.Name, Paid_Date__c, Amount_Paid__c
+                   Savings_Cycle__r.Name, Paid_Date__c, Amount_Paid__c,
+                   LastModifiedDate
             FROM Contribution__c
             WHERE Savings_Cycle__c IN :cycleIds
               AND Status__c != 'Waived'
               AND Amount_Paid__c > 0
-              AND Paid_Date__c != null
               AND Id NOT IN (
                   SELECT Contribution__c FROM Ledger_Entry__c
                   WHERE Contribution__c != null AND Category__c = 'Contribution'
               )
             WITH SYSTEM_MODE
-            ORDER BY Paid_Date__c DESC, Id DESC
+            ORDER BY Paid_Date__c DESC NULLS LAST, LastModifiedDate DESC, Id DESC
             LIMIT :fetchLimit
-        ]) {
+        ];
+        Map<Id, Decimal> manualReversedAmounts =
+            findReversedContributionAmounts(manualContributions);
+        for (Contribution__c contribution : manualContributions) {
+            Decimal paidAmount = nz(contribution.Amount_Paid__c);
+            Decimal reversedAmount = nz(manualReversedAmounts.get(contribution.Id));
+            Decimal netPaidAmount = Math.max(paidAmount - reversedAmount, 0);
             PaymentRow row = new PaymentRow();
             row.rowKey = 'MANUAL-' + String.valueOf(contribution.Id);
             row.contributionId = contribution.Id;
             row.contributionNumber = contribution.Name;
             row.memberName = contribution.Membership__r.Member__r.Name;
             row.cycleName = contribution.Savings_Cycle__r.Name;
-            row.transactionDate = DateTime.newInstance(
-                contribution.Paid_Date__c, Time.newInstance(23, 59, 59, 999)
-            );
-            row.amount = nz(contribution.Amount_Paid__c);
+            row.transactionDate = contribution.Paid_Date__c == null
+                ? contribution.LastModifiedDate
+                : DateTime.newInstance(
+                    contribution.Paid_Date__c, Time.newInstance(23, 59, 59, 999)
+                );
+            row.amount = netPaidAmount;
             row.entryType = 'Contribution record';
-            row.narration = 'Payment date and amount recorded on the contribution';
-            row.status = 'Recorded';
+            row.narration = reversedAmount > 0
+                ? 'Contribution amount net of legacy ledger reversals'
+                : 'Payment date and amount recorded on the contribution';
+            row.status = reversedAmount > 0 && netPaidAmount == 0
+                ? 'Reversed'
+                : (reversedAmount > 0 ? 'Partially reversed' : 'Recorded');
             manualRows.add(row);
         }
 
@@ -644,7 +668,6 @@ public without sharing class ChairmanDashboardService {
                    SUM(Amount_Paid__c) paidAmount
             FROM Contribution__c
             WHERE Savings_Cycle__c IN :cycleIds
-              AND Paid_Date__c != null
               AND Status__c != 'Waived'
             WITH SYSTEM_MODE
             GROUP BY Savings_Cycle__c
@@ -703,6 +726,79 @@ public without sharing class ChairmanDashboardService {
             result.get(cycleId).pendingCount += (Integer)row.get('reversedCount');
         }
 
+        List<Contribution__c> legacyPaidContributions = [
+            SELECT Id, Savings_Cycle__c, Status__c
+            FROM Contribution__c
+            WHERE Savings_Cycle__c IN :cycleIds
+              AND Amount_Paid__c > 0
+              AND Status__c != 'Waived'
+            WITH SYSTEM_MODE
+        ];
+        Map<Id, Id> legacyOriginals =
+            findLegacyOriginalEntryContributions(legacyPaidContributions);
+        if (!legacyOriginals.isEmpty()) {
+            Map<Id, Decimal> legacyReversedByContribution =
+                new Map<Id, Decimal>();
+            for (Ledger_Entry__c reversal : [
+                SELECT Reversal_Of__c, Amount__c
+                FROM Ledger_Entry__c
+                WHERE Reversal_Of__c IN :legacyOriginals.keySet()
+                  AND Category__c = 'Reversal'
+                  AND Contribution__c = null
+                WITH SYSTEM_MODE
+            ]) {
+                Id contributionId = legacyOriginals.get(reversal.Reversal_Of__c);
+                legacyReversedByContribution.put(
+                    contributionId,
+                    nz(legacyReversedByContribution.get(contributionId)) +
+                        nz(reversal.Amount__c)
+                );
+            }
+            for (Contribution__c contribution : legacyPaidContributions) {
+                Decimal reversedAmount =
+                    nz(legacyReversedByContribution.get(contribution.Id));
+                if (reversedAmount <= 0) continue;
+                Totals totals = result.get(contribution.Savings_Cycle__c);
+                if (totals == null) {
+                    totals = new Totals();
+                    result.put(contribution.Savings_Cycle__c, totals);
+                }
+                totals.collected = Math.max(totals.collected - reversedAmount, 0);
+                totals.outstanding += reversedAmount;
+                if (contribution.Status__c != 'Pending' &&
+                    contribution.Status__c != 'Late') {
+                    totals.pendingCount++;
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private static Map<Id, Id> findLegacyOriginalEntryContributions(
+        List<Contribution__c> contributions
+    ) {
+        Map<Id, Id> result = new Map<Id, Id>();
+        if (contributions == null || contributions.isEmpty()) return result;
+        Map<String, Id> contributionByReference = new Map<String, Id>();
+        Set<String> references = new Set<String>();
+        for (Contribution__c contribution : contributions) {
+            String reference = 'CONTRIB-' + String.valueOf(contribution.Id);
+            references.add(reference);
+            contributionByReference.put(reference, contribution.Id);
+        }
+        for (Ledger_Entry__c entry : [
+            SELECT Id, Reference__c
+            FROM Ledger_Entry__c
+            WHERE Reference__c IN :references
+              AND Category__c = 'Contribution'
+              AND Entry_Type__c = 'Debit'
+              AND Contribution__c = null
+            WITH SYSTEM_MODE
+        ]) {
+            Id contributionId = contributionByReference.get(entry.Reference__c);
+            if (contributionId != null) result.put(entry.Id, contributionId);
+        }
         return result;
     }
 
@@ -760,7 +856,6 @@ public without sharing class ChairmanDashboardService {
     private static Decimal recordedPaidAmount(
         Contribution__c contribution, Map<Id, Decimal> reversed
     ) {
-        if (contribution.Paid_Date__c == null) return 0;
         Decimal netPaid = nz(contribution.Amount_Paid__c) -
             nz(reversed.get(contribution.Id));
         return Math.max(netPaid, 0);
@@ -809,6 +904,7 @@ public without sharing class ChairmanDashboardService {
         result.collectionRatePercent = percentage(totals.collected, totals.due);
         result.payoutsPaid = 0;
         result.payoutsPending = 0;
+        result.payoutsFailed = 0;
         result.payoutsReversed = 0;
         Set<Id> cycleIds = new Set<Id>();
         for (Savings_Cycle__c cycle : cycles) cycleIds.add(cycle.Id);
@@ -824,6 +920,7 @@ public without sharing class ChairmanDashboardService {
             String statusValue = (String)payoutAggregate.get('statusValue');
             if (statusValue == 'Paid') result.payoutsPaid += amountTotal;
             else if (statusValue == 'Pending') result.payoutsPending += amountTotal;
+            else if (statusValue == 'Failed') result.payoutsFailed += amountTotal;
             else if (statusValue == 'Reversed') result.payoutsReversed += amountTotal;
         }
         return result;
@@ -915,9 +1012,39 @@ public without sharing class ChairmanDashboardService {
                 String key = String.valueOf(row.get('yearNumber')) + '-' +
                     String.valueOf(row.get('monthNumber'));
                 amounts.put(key,
-                    Math.max(nz(amounts.get(key)) - nz((Decimal)row.get('reversedAmount')), 0));
+                    nz(amounts.get(key)) - nz((Decimal)row.get('reversedAmount')));
             }
 
+            List<Contribution__c> legacyPaidContributions = [
+                SELECT Id, Savings_Cycle__c
+                FROM Contribution__c
+                WHERE Savings_Cycle__c IN :cycleIds
+                  AND Paid_Date__c != null
+                  AND Amount_Paid__c > 0
+                  AND Status__c != 'Waived'
+                WITH SYSTEM_MODE
+            ];
+            Map<Id, Id> legacyOriginals =
+                findLegacyOriginalEntryContributions(legacyPaidContributions);
+            if (!legacyOriginals.isEmpty()) {
+                for (AggregateResult row : [
+                    SELECT CALENDAR_YEAR(CreatedDate) yearNumber,
+                           CALENDAR_MONTH(CreatedDate) monthNumber,
+                           SUM(Amount__c) reversedAmount
+                    FROM Ledger_Entry__c
+                    WHERE Reversal_Of__c IN :legacyOriginals.keySet()
+                      AND Category__c = 'Reversal'
+                      AND Contribution__c = null
+                      AND CreatedDate >= :firstMonthDateTime
+                    WITH SYSTEM_MODE
+                    GROUP BY CALENDAR_YEAR(CreatedDate), CALENDAR_MONTH(CreatedDate)
+                ]) {
+                    String key = String.valueOf(row.get('yearNumber')) + '-' +
+                        String.valueOf(row.get('monthNumber'));
+                    amounts.put(key,
+                        nz(amounts.get(key)) - nz((Decimal)row.get('reversedAmount')));
+                }
+            }
         }
 
         List<TrendPoint> result = new List<TrendPoint>();

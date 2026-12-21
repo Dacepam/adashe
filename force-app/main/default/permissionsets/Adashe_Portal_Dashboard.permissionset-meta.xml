@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
     <label>Adashe Portal Dashboard</label>
-    <description>Base read access required by the Adashe member dashboard. Assign this together with Adashe_Chairman_Dashboard for a group chairman.</description>
+    <description>Base read access required by Adashe portal dashboards. Assign this with Adashe_Chairman_Dashboard for chairmen and Adashe_Platform_Admin for assigned platform administrators.</description>
 
     <classAccesses>
         <apexClass>PortalDashboardController</apexClass>

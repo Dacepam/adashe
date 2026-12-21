@@ -198,15 +198,24 @@ private class ChairmanDashboardServiceTest {
     }
 
     @IsTest
-    static void platformAdminCanReadGroupsTheyDoNotAdminister() {
+    static void platformAdminCanReadOnlyGroupsAssignedToThem() {
         User platformUser = createPortalUser('platform');
         grantPlatformAdmin(platformUser);
+        Savings_Group__c assignedGroup = [
+            SELECT Id, Platform_Administrator__c
+            FROM Savings_Group__c
+            WHERE Name = 'Chairman Dashboard Group'
+            LIMIT 1
+        ];
+        assignedGroup.Platform_Administrator__c = platformUser.Id;
+        Database.update(assignedGroup, AccessLevel.SYSTEM_MODE);
         System.runAs(platformUser) {
             ChairmanDashboardService.Overview overview = ChairmanDashboardService.getOverview();
             System.assertEquals(true, overview.isPlatformAdmin);
             System.assertEquals(1, overview.groupCount);
+            System.assertEquals(assignedGroup.Id, overview.groups[0].groupId);
             System.assertEquals(1,
-                ChairmanDashboardService.getGroupDashboard(dashboardGroupId()).cycles.size());
+                ChairmanDashboardService.getGroupDashboard(assignedGroup.Id).cycles.size());
         }
     }
 
@@ -445,6 +454,84 @@ private class ChairmanDashboardServiceTest {
     }
 
     @IsTest
+    static void partialPaymentsWithoutPaidDateRemainVisible() {
+        User chairman = dashboardChairman();
+        Id contributionId = [
+            SELECT Id FROM Contribution__c
+            WHERE Savings_Cycle__r.Savings_Group__c = :dashboardGroupId()
+            LIMIT 1
+        ].Id;
+        System.runAs(chairman) {
+            Contribution__c contribution = [
+                SELECT Id, Paid_Date__c
+                FROM Contribution__c
+                WHERE Id = :contributionId
+            ];
+            contribution.Paid_Date__c = null;
+            update contribution;
+
+            ChairmanDashboardService.Overview overview =
+                ChairmanDashboardService.getOverview();
+            ChairmanDashboardService.ContributionPage contributionPage =
+                ChairmanDashboardService.getContributions(
+                    dashboardGroupId(), 'All', 0, 25
+                );
+            ChairmanDashboardService.PaymentPage paymentPage =
+                ChairmanDashboardService.getPayments(dashboardGroupId(), 0, 25);
+
+            System.assertEquals(1000, overview.totalCollected);
+            System.assertEquals(4000, overview.outstandingAmount);
+            System.assertEquals(1000, contributionPage.rows[0].amountPaid);
+            System.assertEquals(1, paymentPage.totalRows);
+            System.assertEquals(1000, paymentPage.rows[0].amount);
+        }
+    }
+
+    @IsTest
+    static void reversalIsRecordedAsNegativeCashFlowInItsPostingMonth() {
+        User chairman = dashboardChairman();
+        Id contributionId = [
+            SELECT Id FROM Contribution__c
+            WHERE Savings_Cycle__r.Savings_Group__c = :dashboardGroupId()
+            LIMIT 1
+        ].Id;
+        System.runAs(chairman) {
+            Contribution__c contribution = [
+                SELECT Id, Paid_Date__c
+                FROM Contribution__c
+                WHERE Id = :contributionId
+            ];
+            contribution.Paid_Date__c = Date.today().addMonths(-1);
+            update contribution;
+
+            Ledger_Entry__c payment =
+                postDashboardWalletPayment(contributionId, 1000);
+            LedgerReversalService.reverseEntry(
+                payment.Id, 'Cross-month reversal trend test'
+            );
+
+            ChairmanDashboardService.Overview overview =
+                ChairmanDashboardService.getOverview();
+            Decimal priorMonthCollections = 0;
+            Decimal currentMonthCollections = 0;
+            Date priorMonth = Date.today().addMonths(-1);
+            for (ChairmanDashboardService.TrendPoint point : overview.trend) {
+                if (point.yearNumber == priorMonth.year() &&
+                    point.monthNumber == priorMonth.month()) {
+                    priorMonthCollections = point.collected;
+                }
+                if (point.yearNumber == Date.today().year() &&
+                    point.monthNumber == Date.today().month()) {
+                    currentMonthCollections = point.collected;
+                }
+            }
+            System.assertEquals(1000, priorMonthCollections);
+            System.assertEquals(-1000, currentMonthCollections,
+                'A reversal must be represented as negative cash flow in its posting month.');
+        }
+    }
+
+    @IsTest
     static void legacyContributionDetailResolvesReversalByReference() {
         User chairman = dashboardChairman();
         Id contributionId = [
@@ -482,9 +569,27 @@ private class ChairmanDashboardServiceTest {
             System.assertEquals(1, paymentPage.totalRows,
                 'Legacy ledger entries without the contribution lookup use the contribution-record fallback.');
             System.assertEquals('Contribution record', paymentPage.rows[0].entryType);
+            System.assertEquals(0, paymentPage.rows[0].amount);
+            System.assertEquals('Reversed', paymentPage.rows[0].status);
             System.assertEquals(0, page.rows[0].amountPaid,
                 'The paged contribution detail must resolve an older reversal by its deterministic reference.');
             System.assertEquals('Reversed', page.rows[0].status);
+
+            ChairmanDashboardService.Overview overview =
+                ChairmanDashboardService.getOverview();
+            System.assertEquals(0, overview.totalCollected,
+                'A legacy reference-only reversal must reduce portfolio net collections.');
+            System.assertEquals(5000, overview.outstandingAmount,
+                'A legacy reversal must restore the reversed amount to outstanding.');
+            Decimal currentMonthCollections = 0;
+            for (ChairmanDashboardService.TrendPoint point : overview.trend) {
+                if (point.yearNumber == Date.today().year() &&
+                    point.monthNumber == Date.today().month()) {
+                    currentMonthCollections = point.collected;
+                }
+            }
+            System.assertEquals(0, currentMonthCollections,
+                'The legacy reversal must be netted in its ledger posting month.');
         }
     }
 }

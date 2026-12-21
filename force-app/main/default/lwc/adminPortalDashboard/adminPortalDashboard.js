@@ -98,11 +98,11 @@ export default class AdminPortalDashboard extends LightningElement {
     }
 
     get hasTrendData() {
-        return this.overviewTrend.some((point) => point.collected > 0);
+        return this.overviewTrend.some((point) => point.collected !== 0);
     }
 
     get hasGroupTrendData() {
-        return this.groupTrend.some((point) => point.collected > 0);
+        return this.groupTrend.some((point) => point.collected !== 0);
     }
 
     get showOverview() { return this.activeTab === 'overview'; }
@@ -192,10 +192,14 @@ export default class AdminPortalDashboard extends LightningElement {
     async handleRefresh() {
         this.sectionError = undefined;
         if (this.selectedGroupId) {
-            await this.handleOpenGroup({ currentTarget: { dataset: { groupId: this.selectedGroupId } } });
-            if (this.activeTab === 'members') await this.loadMembers(this.memberPageNumber);
-            if (this.activeTab === 'contributions') await this.loadContributions(this.contributionPageNumber);
-            if (this.activeTab === 'payments') await this.loadPayments(this.paymentPageNumber);
+            const activeTab = this.activeTab;
+            await this.handleOpenGroup({
+                currentTarget: { dataset: { groupId: this.selectedGroupId } }
+            });
+            this.activeTab = activeTab;
+            if (activeTab === 'members') await this.loadMembers(this.memberPageNumber);
+            if (activeTab === 'contributions') await this.loadContributions(this.contributionPageNumber);
+            if (activeTab === 'payments') await this.loadPayments(this.paymentPageNumber);
         } else {
             await this.refreshOverview();
         }
@@ -281,16 +285,21 @@ export default class AdminPortalDashboard extends LightningElement {
     }
 
     toChartPoints(points) {
-        const max = Math.max(0, ...points.map((point) => point.collected || 0));
+        const maxAbsolute = Math.max(
+            0, ...points.map((point) => Math.abs(Number(point.collected) || 0))
+        );
         return points.map((point) => {
             const collected = Number(point.collected) || 0;
-            const height = max > 0 ? Math.max(4, (collected / max) * 100) : 0;
+            const height = maxAbsolute > 0
+                ? Math.max(4, (Math.abs(collected) / maxAbsolute) * 48) : 0;
             return {
                 ...point,
                 collected,
                 formattedCollected: this.currency(collected),
+                barClass: collected < 0
+                    ? 'chart-bar chart-bar_negative' : 'chart-bar',
                 style: `height:${height}%;`,
-                accessibleLabel: `${point.label}: ${this.currency(collected)} collected`
+                accessibleLabel: `${point.label}: ${this.currency(collected)} net collections`
             };
         });
     }

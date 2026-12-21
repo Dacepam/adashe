@@ -12,12 +12,17 @@ public without sharing class MembershipSharingService {
 
         if (scopedGroupIds.isEmpty()) {
             syncChairmanMemberSharesForMembers(affectedMemberIds);
+            PlatformAdministratorSharingService.syncGroups(
+                scopedGroupIds, affectedMemberIds
+            );
             return;
         }
 
         Map<String, Savings_Group__Share> desiredMemberGroupShares =
             new Map<String, Savings_Group__Share>();
         Map<String, Member__Share> desiredChairmanMemberShares =
+            new Map<String, Member__Share>();
+        Map<String, Member__Share> desiredPlatformAdminMemberShares =
             new Map<String, Member__Share>();
 
         // One membership read supplies both group-member shares and chairman
@@ -26,7 +31,8 @@ public without sharing class MembershipSharingService {
         for (Membership__c membership : [
             SELECT Member__c, Status__c, Savings_Group__c,
                    Member__r.User__c, Member__r.OwnerId,
-                   Savings_Group__r.Admin__c
+                   Savings_Group__r.Admin__c,
+                   Savings_Group__r.Platform_Administrator__c
             FROM Membership__c
             WHERE Savings_Group__c IN :scopedGroupIds
                OR Member__c IN :affectedMemberIds
@@ -64,6 +70,23 @@ public without sharing class MembershipSharingService {
                     ));
                 }
             }
+
+            Id platformAdministratorId =
+                membership.Savings_Group__r.Platform_Administrator__c;
+            if (membership.Status__c == 'Active'
+                && platformAdministratorId != null
+                && platformAdministratorId != membership.Member__r.OwnerId) {
+                String platformShareKey = String.valueOf(membership.Member__c)
+                    + ':' + String.valueOf(platformAdministratorId);
+                if (!desiredPlatformAdminMemberShares.containsKey(platformShareKey)) {
+                    desiredPlatformAdminMemberShares.put(platformShareKey, new Member__Share(
+                        ParentId = membership.Member__c,
+                        UserOrGroupId = platformAdministratorId,
+                        AccessLevel = 'Read',
+                        RowCause = Schema.Member__Share.RowCause.Group_Platform_Admin_Access__c
+                    ));
+                }
+            }
         }
 
         reconcileGroupShares(
@@ -73,32 +96,51 @@ public without sharing class MembershipSharingService {
 
         Map<String, Savings_Group__Share> desiredAdminShares =
             new Map<String, Savings_Group__Share>();
+        Map<String, Savings_Group__Share> desiredPlatformAdminShares =
+            new Map<String, Savings_Group__Share>();
         for (Savings_Group__c groupRecord : [
-            SELECT Id, Admin__c, OwnerId
+            SELECT Id, Admin__c, Platform_Administrator__c, OwnerId
             FROM Savings_Group__c
             WHERE Id IN :scopedGroupIds
         ]) {
-            if (groupRecord.Admin__c == null
-                || groupRecord.Admin__c == groupRecord.OwnerId) {
-                continue;
+            if (groupRecord.Admin__c != null
+                && groupRecord.Admin__c != groupRecord.OwnerId) {
+                String chairmanKey = String.valueOf(groupRecord.Id) + ':'
+                    + String.valueOf(groupRecord.Admin__c);
+                desiredAdminShares.put(chairmanKey, new Savings_Group__Share(
+                    ParentId = groupRecord.Id,
+                    UserOrGroupId = groupRecord.Admin__c,
+                    AccessLevel = 'Edit',
+                    RowCause = Schema.Savings_Group__Share.RowCause.Group_Admin_Access__c
+                ));
             }
-            String key = String.valueOf(groupRecord.Id) + ':'
-                + String.valueOf(groupRecord.Admin__c);
-            desiredAdminShares.put(key, new Savings_Group__Share(
-                ParentId = groupRecord.Id,
-                UserOrGroupId = groupRecord.Admin__c,
-                AccessLevel = 'Edit',
-                RowCause = Schema.Savings_Group__Share.RowCause.Group_Admin_Access__c
-            ));
+            if (groupRecord.Platform_Administrator__c != null
+                && groupRecord.Platform_Administrator__c != groupRecord.OwnerId) {
+                String platformKey = String.valueOf(groupRecord.Id) + ':'
+                    + String.valueOf(groupRecord.Platform_Administrator__c);
+                desiredPlatformAdminShares.put(platformKey, new Savings_Group__Share(
+                    ParentId = groupRecord.Id,
+                    UserOrGroupId = groupRecord.Platform_Administrator__c,
+                    AccessLevel = 'Read',
+                    RowCause = Schema.Savings_Group__Share.RowCause.Group_Platform_Admin_Access__c
+                ));
+            }
         }
         reconcileGroupShares(
             scopedGroupIds, 'Group_Admin_Access__c',
             desiredAdminShares, 'Edit'
         );
+        reconcileGroupShares(
+            scopedGroupIds, 'Group_Platform_Admin_Access__c',
+            desiredPlatformAdminShares, 'Read'
+        );
 
         if (!affectedMemberIds.isEmpty()) {
             reconcileChairmanMemberShares(
                 affectedMemberIds, desiredChairmanMemberShares
+            );
+            reconcilePlatformAdministratorMemberShares(
+                affectedMemberIds, desiredPlatformAdminMemberShares
             );
         }
     }
@@ -122,6 +164,34 @@ public without sharing class MembershipSharingService {
                 desired.remove(key);
                 if (existing.AccessLevel != accessLevel) {
                     existing.AccessLevel = accessLevel;
+                    toUpdate.add(existing);
+                }
+            }
+        }
+        if (!toDelete.isEmpty()) delete toDelete;
+        if (!toUpdate.isEmpty()) update toUpdate;
+        if (!desired.isEmpty()) insert desired.values();
+    }
+
+    private static void reconcilePlatformAdministratorMemberShares(
+        Set<Id> memberIds, Map<String, Member__Share> desired
+    ) {
+        List<Member__Share> toDelete = new List<Member__Share>();
+        List<Member__Share> toUpdate = new List<Member__Share>();
+        for (Member__Share existing : [
+            SELECT Id, ParentId, UserOrGroupId, AccessLevel
+            FROM Member__Share
+            WHERE ParentId IN :memberIds
+              AND RowCause = 'Group_Platform_Admin_Access__c'
+        ]) {
+            String key = String.valueOf(existing.ParentId) + ':'
+                + String.valueOf(existing.UserOrGroupId);
+            if (!desired.containsKey(key)) {
+                toDelete.add(existing);
+            } else {
+                desired.remove(key);
+                if (existing.AccessLevel != 'Read') {
+                    existing.AccessLevel = 'Read';
                     toUpdate.add(existing);
                 }
             }

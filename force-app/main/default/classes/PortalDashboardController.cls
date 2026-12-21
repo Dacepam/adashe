@@ -141,7 +141,7 @@ public with sharing class PortalDashboardController {
             FROM Savings_Cycle__c
             WHERE Savings_Group__c IN :groupIds
               AND Status__c = 'Active'
-            WITH SYSTEM_MODE
+            WITH USER_MODE
             ORDER BY Start_Date__c DESC
         ];
 
@@ -161,24 +161,33 @@ public with sharing class PortalDashboardController {
         result.activeCycleCount = result.cycles.size();
 
         if (!membershipIds.isEmpty()) {
-            for (Contribution__c contribution : [
+            List<Contribution__c> memberContributions = [
                 SELECT Id, Amount_Due__c, Amount_Paid__c, Status__c
                 FROM Contribution__c
                 WHERE Membership__c IN :membershipIds
                 WITH SYSTEM_MODE
-            ]) {
+            ];
+            Map<Id, Decimal> reversedAmounts =
+                PortalDashboardReversalService.getReversedAmountsByContribution(memberContributions);
+            for (Contribution__c contribution : memberContributions) {
+                if (contribution.Status__c == 'Waived') continue;
                 Decimal due = contribution.Amount_Due__c == null
                     ? 0 : contribution.Amount_Due__c;
                 Decimal paid = contribution.Amount_Paid__c == null
                     ? 0 : contribution.Amount_Paid__c;
+                Decimal reversed = reversedAmounts.containsKey(contribution.Id)
+                    ? reversedAmounts.get(contribution.Id) : 0;
+                Decimal netPaid = Math.max(paid - reversed, 0);
+                Decimal outstanding = Math.max(due - netPaid, 0);
 
                 result.totalDue += due;
-                result.totalPaid += paid;
+                result.totalPaid += netPaid;
 
-                if (contribution.Status__c == 'Pending' ||
-                    contribution.Status__c == 'Late') {
+                if (outstanding > 0 &&
+                    (contribution.Status__c == 'Pending' ||
+                     contribution.Status__c == 'Late' || reversed > 0)) {
                     result.outstandingContributionCount++;
-                    result.outstandingAmount += Math.max(due - paid, 0);
+                    result.outstandingAmount += outstanding;
                 }
             }
 
@@ -213,14 +222,32 @@ public with sharing class PortalDashboardController {
     public static AdminDashboard getAdminDashboard() {
         Boolean platformAdmin =
             FeatureManagement.checkPermission('Adashe_Platform_Admin');
+        Boolean chairman =
+            FeatureManagement.checkPermission('Adashe_Chairman_Dashboard');
+        if (!platformAdmin && !chairman) {
+            throw new AuraHandledException(
+                'You are not authorized to access the administrator dashboard.'
+            );
+        }
 
         List<Savings_Group__c> groupRecords;
-
-        if (platformAdmin) {
+        if (platformAdmin && chairman) {
             groupRecords = [
                 SELECT Id, Name, Group_Type__c, Status__c,
                        Contribution_Amount__c, Frequency__c
                 FROM Savings_Group__c
+                WHERE Platform_Administrator__c = :UserInfo.getUserId()
+                   OR Admin__c = :UserInfo.getUserId()
+                WITH USER_MODE
+                ORDER BY Name
+                LIMIT 200
+            ];
+        } else if (platformAdmin) {
+            groupRecords = [
+                SELECT Id, Name, Group_Type__c, Status__c,
+                       Contribution_Amount__c, Frequency__c
+                FROM Savings_Group__c
+                WHERE Platform_Administrator__c = :UserInfo.getUserId()
                 WITH USER_MODE
                 ORDER BY Name
                 LIMIT 200
@@ -276,20 +303,31 @@ public with sharing class PortalDashboardController {
             return result;
         }
 
+        Map<Id, Set<Id>> memberIdsByGroup = new Map<Id, Set<Id>>();
+        Set<Id> portfolioMemberIds = new Set<Id>();
         for (Membership__c membership : [
-            SELECT Id, Savings_Group__c
+            SELECT Id, Savings_Group__c, Member__c
             FROM Membership__c
             WHERE Savings_Group__c IN :groupIds
               AND Status__c = 'Active'
             WITH USER_MODE
         ]) {
-            rowsByGroup.get(membership.Savings_Group__c).memberCount++;
+            if (!memberIdsByGroup.containsKey(membership.Savings_Group__c)) {
+                memberIdsByGroup.put(
+                    membership.Savings_Group__c, new Set<Id>()
+                );
+            }
+            memberIdsByGroup.get(membership.Savings_Group__c).add(
+                membership.Member__c
+            );
+            portfolioMemberIds.add(membership.Member__c);
         }
 
-        result.memberCount = 0;
-        for (AdminGroupRow row : result.groups) {
-            result.memberCount += row.memberCount;
+        for (Id groupId : memberIdsByGroup.keySet()) {
+            rowsByGroup.get(groupId).memberCount =
+                memberIdsByGroup.get(groupId).size();
         }
+        result.memberCount = portfolioMemberIds.size();
 
         Set<Id> cycleIds = new Set<Id>();
         Map<Id, Id> cycleToGroup = new Map<Id, Id>();
@@ -308,21 +346,32 @@ public with sharing class PortalDashboardController {
         }
 
         if (!cycleIds.isEmpty()) {
-            for (Contribution__c contribution : [
+            List<Contribution__c> activeCycleContributions = [
                 SELECT Id, Savings_Cycle__c, Amount_Due__c,
                        Amount_Paid__c, Status__c
                 FROM Contribution__c
                 WHERE Savings_Cycle__c IN :cycleIds
-                  AND Status__c IN ('Pending', 'Late')
-                WITH SYSTEM_MODE
-            ]) {
+                  AND Status__c != 'Waived'
+                  AND (Status__c IN ('Pending', 'Late') OR Amount_Paid__c > 0)
+                WITH USER_MODE
+            ];
+            Map<Id, Decimal> reversedAmounts =
+                PortalDashboardReversalService.getReversedAmountsByContribution(activeCycleContributions);
+            for (Contribution__c contribution : activeCycleContributions) {
                 Decimal due = contribution.Amount_Due__c == null
                     ? 0 : contribution.Amount_Due__c;
                 Decimal paid = contribution.Amount_Paid__c == null
                     ? 0 : contribution.Amount_Paid__c;
+                Decimal reversed = reversedAmounts.containsKey(contribution.Id)
+                    ? reversedAmounts.get(contribution.Id) : 0;
+                Decimal outstanding = Math.max(due - Math.max(paid - reversed, 0), 0);
+                if (outstanding <= 0 ||
+                    (contribution.Status__c != 'Pending' &&
+                     contribution.Status__c != 'Late' && reversed <= 0)) {
+                    continue;
+                }
 
                 result.pendingContributionCount++;
-                Decimal outstanding = Math.max(due - paid, 0);
                 result.outstandingContributionAmount += outstanding;
 
                 Id groupId = cycleToGroup.get(contribution.Savings_Cycle__c);
