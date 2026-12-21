@@ -21,8 +21,8 @@
         <members>PlatformAdministratorSharingServiceTest</members>
         <members>PlatformGroupAllocationController</members>
         <members>PlatformGroupAllocationControllerTest</members>
-        <members>PlatformAdministratorDashboardSecurityTest</members>
-        <members>SavingsGroupAdministratorDeactivationHandler</members>
+        <members>PlatformAdminDashboardSecTest</members>
+        <members>GroupAdminDeactivationHandler</members>
         <name>ApexClass</name>
     </types>
     <types>
