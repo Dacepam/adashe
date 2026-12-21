@@ -259,7 +259,8 @@ private class ContributionScheduleServiceTest {
                 Group_Type__c = 'Fixed Savings',
                 Status__c = 'Active',
                 Contribution_Amount__c = 5000,
-                Frequency__c = 'Weekly'
+                Frequency__c = 'Weekly',
+                Platform_Administrator__c = admin.Id
             );
             insert groupRecord;
 
