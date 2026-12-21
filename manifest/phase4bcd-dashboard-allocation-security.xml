@@ -16,6 +16,12 @@
         <members>MembershipActivationBackfillActionTest</members>
         <members>GroupOperationAuthorization</members>
         <members>MembershipSharingService</members>
+        <members>ContributionScheduleServiceTest</members>
+        <members>CycleCloseoutServiceTest</members>
+        <members>PayoutSettlementServiceTest</members>
+        <members>CyclePayoutCalculationTest</members>
+        <members>WalletController</members>
+        <members>WalletControllerTest</members>
         <members>MembershipSharingServiceTest</members>
         <members>PlatformAdministratorSharingService</members>
         <members>PlatformAdministratorSharingServiceTest</members>
@@ -28,6 +34,7 @@
     <types>
         <members>PlatformAdministratorUserTrigger</members>
         <members>SavingsGroupSharingTrigger</members>
+        <members>MemberTrigger</members>
         <name>ApexTrigger</name>
     </types>
     <types>
