@@ -1,5 +1,5 @@
 @IsTest
-private class PlatformAdministratorDashboardSecurityTest {
+private class PlatformAdminDashboardSecTest {
     private static User makeUser(String suffix) {
         Profile profileRecord = [
             SELECT Id FROM Profile WHERE UserType = 'Standard' AND PermissionsViewAllData = false AND PermissionsModifyAllData = false ORDER BY Name LIMIT 1
