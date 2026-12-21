@@ -64,8 +64,8 @@ private class PayoutSettlementServiceTest {
             Due_Date__c = Date.today().addDays(-5), Amount_Due__c = 2500,
             Amount_Paid__c = 2500, Paid_Date__c = Date.today().addDays(-3),
             Status__c = 'Paid'
-        );        }
-
+        );
+        }
     }
 
     @IsTest
