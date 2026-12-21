@@ -7,7 +7,7 @@ trigger PlatformAdministratorUserTrigger on User (after update) {
         }
     }
     if (!deactivatedUserIds.isEmpty()) {
-        SavingsGroupAdministratorDeactivationHandler.clearAssignments(
+        GroupAdminDeactivationHandler.clearAssignments(
             deactivatedUserIds
         );
     }
