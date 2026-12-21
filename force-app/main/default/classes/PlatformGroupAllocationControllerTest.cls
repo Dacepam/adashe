@@ -167,6 +167,7 @@ private class PlatformGroupAllocationControllerTest {
         User platformAdmin = makeUser('deactadmin');
         assignPermission(superAdmin, 'Adashe_Platform_Super_Admin');
         assignPermission(platformAdmin, 'Adashe_Platform_Admin');
+        assignPermission(platformAdmin, 'Adashe_Portal_Dashboard');
 
         Savings_Group__c groupRecord = new Savings_Group__c(
             Name = 'Deactivation Reconciliation Group',
