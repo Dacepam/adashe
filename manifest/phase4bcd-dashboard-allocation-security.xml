@@ -32,7 +32,22 @@
     </types>
     <types>
         <members>Savings_Group__c.Platform_Administrator__c</members>
+        <members>Wallet__c.Member__c</members>
         <members>Wallet__c.Balance__c</members>
+        <members>Wallet__c.Status__c</members>
+        <members>Ledger_Entry__c.Wallet__c</members>
+        <members>Ledger_Entry__c.Entry_Type__c</members>
+        <members>Ledger_Entry__c.Category__c</members>
+        <members>Ledger_Entry__c.Amount__c</members>
+        <members>Ledger_Entry__c.Balance_After__c</members>
+        <members>Ledger_Entry__c.Reference__c</members>
+        <members>Ledger_Entry__c.Narration__c</members>
+        <members>Ledger_Entry__c.Reversal_Of__c</members>
+        <members>Member_Invitation__c.Member__c</members>
+        <members>Member_Invitation__c.Email__c</members>
+        <members>Member_Invitation__c.Token_Hash__c</members>
+        <members>Member_Invitation__c.Expires_At__c</members>
+        <members>Member_Invitation__c.Status__c</members>
         <members>Member_Invitation__c.Email_Delivery_Status__c</members>
         <members>Member_Invitation__c.Email_Delivery_Error__c</members>
         <members>Member_Invitation__c.Email_Sent_At__c</members>
@@ -46,6 +61,7 @@
         <members>Member__c</members>
         <members>Member_Invitation__c</members>
         <members>Wallet__c</members>
+        <members>Ledger_Entry__c</members>
         <name>CustomObject</name>
     </types>
     <types>
