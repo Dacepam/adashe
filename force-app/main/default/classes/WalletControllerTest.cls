@@ -85,19 +85,11 @@ private class WalletControllerTest {
     }
 
     @IsTest
-    static void platformAdminCanReadWalletsAndWalletEntries() {
-        Wallet__c wallet = [
-            SELECT Id
-            FROM Wallet__c
-            WHERE Member__r.User__c = :UserInfo.getUserId()
-            LIMIT 1
-        ];
-
+    static void platformAdminCannotReadWalletsOrWalletEntries() {
         User platformAdmin = makeUser('platformadmin');
         PermissionSet adminPermission = [
             SELECT Id FROM PermissionSet WHERE Name = 'Adashe_Platform_Admin' LIMIT 1
         ];
-        // Isolate setup-object DML from subsequent business-record DML.
         System.runAs(new User(Id = UserInfo.getUserId())) {
             insert new PermissionSetAssignment(
                 AssigneeId = platformAdmin.Id,
@@ -105,30 +97,26 @@ private class WalletControllerTest {
             );
         }
 
-        WalletLedgerService.postEntry(
-            wallet.Id,
-            'Credit',
-            'Top-up',
-            300,
-            'WALLET-CONTROLLER-COVERAGE-002',
-            'Admin wallet controller test credit'
-        );
-
-        Test.startTest();
-        List<Wallet__c> wallets;
-        List<Ledger_Entry__c> entries;
-        List<Ledger_Entry__c> nullWalletEntries;
+        Wallet__c wallet = [
+            SELECT Id FROM Wallet__c
+            WHERE Member__r.User__c = :UserInfo.getUserId()
+            LIMIT 1
+        ];
+        Integer denials = 0;
         System.runAs(platformAdmin) {
-            wallets = WalletController.getAdminWallets();
-            entries = WalletController.getEntriesForWallet(wallet.Id);
-            nullWalletEntries = WalletController.getEntriesForWallet(null);
+            try {
+                WalletController.getAdminWallets();
+            } catch (AuraHandledException expected) {
+                denials++;
+            }
+            try {
+                WalletController.getEntriesForWallet(wallet.Id);
+            } catch (AuraHandledException expected) {
+                denials++;
+            }
         }
-        Test.stopTest();
-
-        System.assertEquals(1, wallets.size());
-        System.assertEquals(wallet.Id, wallets[0].Id);
-        System.assertEquals(1, entries.size());
-        System.assertEquals(0, nullWalletEntries.size());
+        System.assertEquals(2, denials,
+            'Platform administrators must not access member wallets or ledger entries.');
     }
 
     @IsTest
