@@ -204,14 +204,44 @@ private class WalletLedgerServiceTest {
         entry.Narration__c = 'Attempted modification';
 
         Database.SaveResult updateResult =
-            Database.update(entry, false);
+            Database.update(entry, false, AccessLevel.SYSTEM_MODE);
 
-        System.assertEquals(false, updateResult.isSuccess());
+        System.assertEquals(
+            false,
+            updateResult.isSuccess(),
+            'Ledger update must be rejected.'
+        );
+        System.assert(
+            !updateResult.getErrors().isEmpty(),
+            'Update rejection must include a trigger error.'
+        );
+        System.assert(
+            updateResult.getErrors()[0].getMessage().contains(
+                'Ledger entries are immutable. Post a reversal instead.'
+            ),
+            'Unexpected update error: ' +
+            updateResult.getErrors()[0].getMessage()
+        );
 
         Database.DeleteResult deleteResult =
-            Database.delete(entry, false);
+            Database.delete(entry, false, AccessLevel.SYSTEM_MODE);
 
-        System.assertEquals(false, deleteResult.isSuccess());
+        System.assertEquals(
+            false,
+            deleteResult.isSuccess(),
+            'Ledger delete must be rejected.'
+        );
+        System.assert(
+            !deleteResult.getErrors().isEmpty(),
+            'Delete rejection must include a trigger error.'
+        );
+        System.assert(
+            deleteResult.getErrors()[0].getMessage().contains(
+                'Ledger entries cannot be deleted. Post a reversal instead.'
+            ),
+            'Unexpected delete error: ' +
+            deleteResult.getErrors()[0].getMessage()
+        );
 
         System.assertEquals(
             1,
@@ -243,6 +273,21 @@ private class WalletLedgerServiceTest {
             );
 
         Test.stopTest();
+
+        Ledger_Entry__c persistedPayment = [
+            SELECT Id, Contribution__c, Wallet__c, Entry_Type__c,
+                   Category__c, Reference__c
+            FROM Ledger_Entry__c
+            WHERE Id = :payment.Id
+            WITH SYSTEM_MODE
+        ];
+
+        System.assertEquals(
+            contribution.Id,
+            persistedPayment.Contribution__c,
+            'DIAGNOSTIC: The persisted ledger entry must retain its contribution relationship.'
+        );
+
 
         contribution = [
             SELECT Status__c, Amount_Paid__c, Paid_Date__c,

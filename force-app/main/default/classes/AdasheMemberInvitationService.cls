@@ -23,7 +23,6 @@ public without sharing class AdasheMemberInvitationService {
     // Server-side entry point for the group onboarding workflow.
     // It is deliberately not AuraEnabled and independently enforces scope.
     public static InvitationResult inviteMemberForGroup(Id memberId, Id groupId) {
-        requireInvitationManagementRole();
         requireGroupInvitationAccess(groupId, memberId);
         return issueInvitation(memberId);
     }
@@ -205,31 +204,42 @@ public without sharing class AdasheMemberInvitationService {
 
     private static void requireMemberInvitationAccess(Id memberId) {
         if (memberId == null) {
-            throw new AuraHandledException('Select a member before issuing or revoking an invitation.');
+            throw new AuraHandledException(
+                'Select a member before issuing or revoking an invitation.'
+            );
         }
-        if (isSuperAdmin()) return;
 
-        requireInvitationManagementRole();
+        if (isSuperAdmin()) {
+            return;
+        }
 
-        Set<Id> groupIds = new Set<Id>();
+        Boolean canOnboardForAssignedGroup =
+            FeatureManagement.checkPermission('Adashe_Member_Onboarding');
+
         for (Membership__c membership : [
-            SELECT Savings_Group__c
+            SELECT Savings_Group__c, Savings_Group__r.Admin__c
             FROM Membership__c
             WHERE Member__c = :memberId
+              AND Savings_Group__c != null
             WITH SYSTEM_MODE
         ]) {
-            if (membership.Savings_Group__c != null) {
-                groupIds.add(membership.Savings_Group__c);
+            if (
+                canOnboardForAssignedGroup &&
+                membership.Savings_Group__r.Admin__c == UserInfo.getUserId()
+            ) {
+                return;
             }
-        }
-        for (Id groupId : groupIds) {
+
             try {
-                GroupOperationAuthorization.requireAdministrator(groupId);
+                GroupOperationAuthorization.requireAdministrator(
+                    membership.Savings_Group__c
+                );
                 return;
             } catch (AuraHandledException unauthorized) {
-                // A member can belong to several groups; test each assignment.
+                // Check the member's next group assignment.
             }
         }
+
         throw new AuraHandledException(
             'You are not authorized to manage invitations for this member in any assigned group.'
         );
@@ -252,6 +262,17 @@ public without sharing class AdasheMemberInvitationService {
         }
 
         Boolean authorized = isSuperAdmin();
+
+        // Group onboarding staff may invite only for a group where they
+        // are the explicitly assigned chairman.
+        if (!authorized) {
+            authorized =
+                FeatureManagement.checkPermission('Adashe_Member_Onboarding')
+                && groups[0].Admin__c == UserInfo.getUserId();
+        }
+
+        // Preserve the existing chairman-dashboard and assigned
+        // platform-administrator authorization paths.
         if (!authorized) {
             try {
                 GroupOperationAuthorization.requireAdministrator(groupId);

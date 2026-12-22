@@ -211,6 +211,4 @@
         <field>Payout__c.Membership__c</field>
         <readable>true</readable>
     </fieldPermissions>
-    
-    
 </PermissionSet>

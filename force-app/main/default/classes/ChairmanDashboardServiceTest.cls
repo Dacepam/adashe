@@ -101,6 +101,7 @@ private class ChairmanDashboardServiceTest {
         System.runAs(chairman) {
             Test.startTest();
             ChairmanDashboardService.Overview overview = ChairmanDashboardService.getOverview();
+
             ChairmanDashboardService.GroupDashboard groupDashboard =
                 ChairmanDashboardService.getGroupDashboard(dashboardGroupId());
             ChairmanDashboardService.MemberPage members =

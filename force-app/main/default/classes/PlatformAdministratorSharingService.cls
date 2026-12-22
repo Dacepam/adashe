@@ -5,27 +5,79 @@
  */
 public without sharing class PlatformAdministratorSharingService {
     public static void syncGroups(Set<Id> groupIds, Set<Id> additionalMemberIds) {
-        Set<Id> scopedGroupIds = groupIds == null ? new Set<Id>() : groupIds.clone();
+        Set<Id> scopedGroupIds = groupIds == null
+            ? new Set<Id>() : groupIds.clone();
         Set<Id> affectedMemberIds = additionalMemberIds == null
             ? new Set<Id>() : additionalMemberIds.clone();
+
         scopedGroupIds.remove(null);
         affectedMemberIds.remove(null);
 
+        List<Savings_Group__c> groupRecords = new List<Savings_Group__c>();
         if (!scopedGroupIds.isEmpty()) {
-            Map<String, Savings_Group__Share> desiredGroupShares =
-                new Map<String, Savings_Group__Share>();
-            for (Savings_Group__c groupRecord : [
+            groupRecords = [
                 SELECT Id, OwnerId, Platform_Administrator__c
                 FROM Savings_Group__c
                 WHERE Id IN :scopedGroupIds
                 WITH SYSTEM_MODE
-            ]) {
+            ];
+        }
+
+        List<Membership__c> memberships = new List<Membership__c>();
+        if (!scopedGroupIds.isEmpty() || !affectedMemberIds.isEmpty()) {
+            memberships = [
+                SELECT Member__c, Status__c, Member__r.OwnerId,
+                       Savings_Group__c,
+                       Savings_Group__r.Platform_Administrator__c
+                FROM Membership__c
+                WHERE Savings_Group__c IN :scopedGroupIds
+                   OR Member__c IN :affectedMemberIds
+                WITH SYSTEM_MODE
+            ];
+        }
+
+        syncGroups(
+            scopedGroupIds,
+            affectedMemberIds,
+            groupRecords,
+            memberships
+        );
+    }
+
+    /**
+     * Reconciles platform-administrator shares using records already loaded
+     * by MembershipSharingService. This avoids repeating group and membership
+     * queries during the normal group-scoped trigger path.
+     */
+    public static void syncGroups(
+        Set<Id> groupIds,
+        Set<Id> additionalMemberIds,
+        List<Savings_Group__c> groupRecords,
+        List<Membership__c> memberships
+    ) {
+        Set<Id> scopedGroupIds = groupIds == null
+            ? new Set<Id>() : groupIds.clone();
+        Set<Id> affectedMemberIds = additionalMemberIds == null
+            ? new Set<Id>() : additionalMemberIds.clone();
+
+        scopedGroupIds.remove(null);
+        affectedMemberIds.remove(null);
+
+        Map<String, Savings_Group__Share> desiredGroupShares =
+            new Map<String, Savings_Group__Share>();
+
+        if (!scopedGroupIds.isEmpty() && groupRecords != null) {
+            for (Savings_Group__c groupRecord : groupRecords) {
                 Id administratorId = groupRecord.Platform_Administrator__c;
-                if (administratorId == null || administratorId == groupRecord.OwnerId) {
+
+                if (administratorId == null ||
+                    administratorId == groupRecord.OwnerId) {
                     continue;
                 }
+
                 String key = String.valueOf(groupRecord.Id) + ':' +
                     String.valueOf(administratorId);
+
                 Savings_Group__Share groupShare = new Savings_Group__Share(
                     ParentId = groupRecord.Id,
                     UserOrGroupId = administratorId,
@@ -34,33 +86,35 @@ public without sharing class PlatformAdministratorSharingService {
                 groupShare.put('RowCause', 'Group_Platform_Admin_Access__c');
                 desiredGroupShares.put(key, groupShare);
             }
+
             reconcileGroupShares(scopedGroupIds, desiredGroupShares);
         }
 
         Map<String, Member__Share> desiredMemberShares =
             new Map<String, Member__Share>();
-        if (!scopedGroupIds.isEmpty() || !affectedMemberIds.isEmpty()) {
-            for (Membership__c membership : [
-                SELECT Member__c, Status__c, Member__r.OwnerId,
-                       Savings_Group__c,
-                       Savings_Group__r.Platform_Administrator__c
-                FROM Membership__c
-                WHERE Savings_Group__c IN :scopedGroupIds
-                   OR Member__c IN :affectedMemberIds
-                WITH SYSTEM_MODE
-            ]) {
+
+        if (memberships != null) {
+            for (Membership__c membership : memberships) {
                 if (scopedGroupIds.contains(membership.Savings_Group__c)) {
                     affectedMemberIds.add(membership.Member__c);
                 }
+
+                if (membership.Savings_Group__r == null) {
+                    continue;
+                }
+
                 Id administratorId =
                     membership.Savings_Group__r.Platform_Administrator__c;
+
                 if (membership.Status__c != 'Active' ||
                     administratorId == null ||
                     administratorId == membership.Member__r.OwnerId) {
                     continue;
                 }
+
                 String key = String.valueOf(membership.Member__c) + ':' +
                     String.valueOf(administratorId);
+
                 if (!desiredMemberShares.containsKey(key)) {
                     Member__Share memberShare = new Member__Share(
                         ParentId = membership.Member__c,
@@ -72,6 +126,7 @@ public without sharing class PlatformAdministratorSharingService {
                 }
             }
         }
+
         reconcileMemberShares(affectedMemberIds, desiredMemberShares);
     }
 

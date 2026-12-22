@@ -461,7 +461,7 @@ public without sharing class ChairmanDashboardService {
             SELECT Id, Contribution__c, Contribution__r.Name,
                    Contribution__r.Membership__r.Member__r.Name,
                    Contribution__r.Savings_Cycle__r.Name,
-                   CreatedDate, Amount__c, Entry_Type__c, Category__c,
+                   CreatedDate, Amount__c, Category__c,
                    Narration__c
             FROM Ledger_Entry__c
             WHERE Contribution__r.Savings_Cycle__c IN :cycleIds
@@ -481,7 +481,7 @@ public without sharing class ChairmanDashboardService {
             row.transactionDate = entry.CreatedDate;
             row.amount = entry.Category__c == 'Reversal'
                 ? -nz(entry.Amount__c) : nz(entry.Amount__c);
-            row.entryType = entry.Entry_Type__c;
+            row.entryType = entry.Category__c == 'Reversal' ? 'Credit' : 'Debit';
             row.narration = entry.Narration__c;
             row.status = entry.Category__c == 'Reversal' ? 'Reversal' : 'Recorded';
             ledgerRows.add(row);
@@ -604,7 +604,6 @@ public without sharing class ChairmanDashboardService {
             !Schema.sObjectType.Savings_Cycle__c.fields.End_Date__c.isAccessible() ||
             !Schema.sObjectType.Savings_Cycle__c.fields.Contribution_Amount_Snapshot__c.isAccessible() ||
             !Schema.sObjectType.Savings_Cycle__c.fields.Contribution_Frequency_Snapshot__c.isAccessible() ||
-            !Schema.sObjectType.Contribution__c.fields.Savings_Cycle__c.isAccessible() ||
             !Schema.sObjectType.Contribution__c.fields.Membership__c.isAccessible() ||
             !Schema.sObjectType.Contribution__c.fields.Amount_Due__c.isAccessible() ||
             !Schema.sObjectType.Contribution__c.fields.Amount_Paid__c.isAccessible() ||
@@ -792,7 +791,6 @@ public without sharing class ChairmanDashboardService {
             FROM Ledger_Entry__c
             WHERE Reference__c IN :references
               AND Category__c = 'Contribution'
-              AND Entry_Type__c = 'Debit'
               AND Contribution__c = null
             WITH SYSTEM_MODE
         ]) {
@@ -820,7 +818,6 @@ public without sharing class ChairmanDashboardService {
             FROM Ledger_Entry__c
             WHERE Reference__c IN :references
               AND Category__c = 'Contribution'
-              AND Entry_Type__c = 'Debit'
             WITH SYSTEM_MODE
         ]) {
             Id contributionId = contributionByReference.get(entry.Reference__c);

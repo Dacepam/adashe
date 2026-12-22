@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <Package xmlns="http://soap.sforce.com/2006/04/metadata">
     <types>
         <members>ChairmanDashboardService</members>
@@ -29,12 +29,31 @@
         <members>PlatformGroupAllocationControllerTest</members>
         <members>PlatformAdminDashboardSecTest</members>
         <members>GroupAdminDeactivationHandler</members>
+        <members>GmailApiEmailQueueable</members>
+        <members>AdasheMemberOnboardingController</members>
+        <members>AdasheMemberOnboardingTest</members>
+        <members>GmailApiEmailServiceTest</members>
+        <members>CycleOperationsController</members>
+        <members>MembershipSharingServiceCoverageTest</members>
+        <members>StaffGroupOnboardingController</members>
+        <members>StaffGroupOnboardingControllerTest</members>
+        <members>CycleTermsRegressionTest</members>
+        <members>WalletLedgerServiceTest</members>
         <name>ApexClass</name>
+        <members>CycleCloseoutService</members>
+        <members>PayoutSettlementService</members>
+        <members>PayoutNotificationJob</members>
+        <members>CycleNotificationServiceTest</members>
+        <members>GroupOnboardingAuditProtectionTest</members>
+        <members>PayoutNotificationJobTest</members>
+        <members>SavingsCycleActivationServiceTest</members>
+        <members>SavingsCycleAutomationTest</members>
     </types>
     <types>
         <members>PlatformAdministratorUserTrigger</members>
         <members>SavingsGroupSharingTrigger</members>
         <members>MemberTrigger</members>
+        <members>MembershipTrigger</members>
         <name>ApexTrigger</name>
     </types>
     <types>
@@ -78,6 +97,9 @@
     </types>
     <types>
         <members>Adashe_Platform_Super_Admin</members>
+        <members>Adashe_Member_Onboarding</members>
+        <members>Adashe_Chairman_Dashboard</members>
+        <members>Adashe_Platform_Admin</members>
         <name>CustomPermission</name>
     </types>
     <types>
@@ -93,7 +115,7 @@
         <members>Adashe_Platform_Super_Admin</members>
         <members>Adashe_Chairman_Dashboard</members>
         <members>Adashe_Portal_Dashboard</members>
-        <name>PermissionSet</name>
+        <members>Adashe_Group_Onboarding</members><name>PermissionSet</name>
     </types>
     <types>
         <members>adminPortalDashboard</members>

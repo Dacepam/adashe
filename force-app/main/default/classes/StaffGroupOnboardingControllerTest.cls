@@ -39,6 +39,25 @@ private class StaffGroupOnboardingControllerTest {
         User admin = makeAdmin();
         Member__c member = new Member__c(Name='Invitation Test', Email__c='invite@example.org');
         System.runAs(new User(Id = UserInfo.getUserId())) { insert member; }
+
+        Savings_Group__c invitationGroup = new Savings_Group__c(
+            Name = 'Staff Invitation Authorization Group',
+            Group_Type__c = 'Fixed Savings',
+            Status__c = 'Active',
+            Contribution_Amount__c = 1000,
+            Frequency__c = 'Monthly',
+            Platform_Administrator__c = admin.Id
+        );
+        insert invitationGroup;
+
+        insert new Membership__c(
+            Member__c = member.Id,
+            Savings_Group__c = invitationGroup.Id,
+            Status__c = 'Active',
+            Join_Date__c = Date.today(),
+            Rate_Snapshot__c = 0
+        );
+
         Test.startTest();
         AdasheMemberInvitationService.InvitationResult result;
         System.runAs(admin) { result = AdasheMemberInvitationService.inviteMember(member.Id); }

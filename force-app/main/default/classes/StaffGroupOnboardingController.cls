@@ -176,7 +176,7 @@ public with sharing class StaffGroupOnboardingController {
         // Narrow system-mode lookup for explicit business authorization.
         // This does not grant general access to the group or related records.
         List<Savings_Group__c> groups = [
-            SELECT Id, OwnerId
+            SELECT Id, Admin__c, Platform_Administrator__c
             FROM Savings_Group__c
             WHERE Id = :groupId
             WITH SYSTEM_MODE
@@ -188,11 +188,14 @@ public with sharing class StaffGroupOnboardingController {
         }
 
         Boolean isPlatformAdmin =
-            FeatureManagement.checkPermission('Adashe_Platform_Admin');
-        Boolean isGroupOwner =
-            groups[0].OwnerId == UserInfo.getUserId();
+            FeatureManagement.checkPermission('Adashe_Platform_Admin')
+            && groups[0].Platform_Administrator__c == UserInfo.getUserId();
 
-        if (!isPlatformAdmin && !isGroupOwner) {
+        Boolean isAssignedChairman =
+            FeatureManagement.checkPermission('Adashe_Member_Onboarding')
+            && groups[0].Admin__c == UserInfo.getUserId();
+
+        if (!isPlatformAdmin && !isAssignedChairman) {
             throw handled('You are not authorized to manage onboarding for this group.');
         }
     }

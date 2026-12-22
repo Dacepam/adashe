@@ -14,5 +14,9 @@
         <members>Ledger_Entry__c.Entry_Type__c</members>
         <name>CustomField</name>
     </types>
+    <types>
+        <members>Adashe_Portal_Dashboard</members>
+        <name>PermissionSet</name>
+    </types>
     <version>65.0</version>
 </Package>

@@ -481,6 +481,24 @@ private class AdasheMemberOnboardingTest {
 
         AdasheMemberInvitationService.InvitationResult result;
 
+        Savings_Group__c invitationGroup = new Savings_Group__c(
+            Name = 'Invitation Authorization Test Group',
+            Group_Type__c = 'Fixed Savings',
+            Status__c = 'Active',
+            Contribution_Amount__c = 1000,
+            Frequency__c = 'Monthly',
+            Platform_Administrator__c = adminUser.Id
+        );
+        insert invitationGroup;
+
+        insert new Membership__c(
+            Member__c = member.Id,
+            Savings_Group__c = invitationGroup.Id,
+            Status__c = 'Active',
+            Join_Date__c = Date.today(),
+            Rate_Snapshot__c = 0
+        );
+
         System.runAs(adminUser) {
             result = AdasheMemberInvitationService.inviteMember(member.Id);
 

@@ -104,10 +104,10 @@ private class MembershipSharingServiceCoverageTest {
         insert membership;
 
         Test.startTest();
+
         MembershipSharingService.syncGroupsForMembers(
             new Set<Id>{member.Id}
         );
-        Test.stopTest();
 
         System.assert(
             hasGroupShare(
@@ -174,7 +174,6 @@ private class MembershipSharingServiceCoverageTest {
         User replacementAdmin = createTestUser('share.newadmin');
         groupRecord.Admin__c = replacementAdmin.Id;
         update groupRecord;
-        MembershipSharingService.syncGroups(new Set<Id>{groupRecord.Id});
         System.assertEquals(false, hasChairmanMemberShare(member.Id, adminUser.Id),
             'Changing the assigned chairman must revoke the prior chairman roster share.');
         System.assert(hasChairmanMemberShare(member.Id, replacementAdmin.Id),
@@ -183,7 +182,6 @@ private class MembershipSharingServiceCoverageTest {
         // Leaving the group must revoke membership-based group access.
         membership.Status__c = 'Left';
         update membership;
-        MembershipSharingService.syncGroups(new Set<Id>{groupRecord.Id});
 
         System.assertEquals(
             false,
@@ -199,7 +197,6 @@ private class MembershipSharingServiceCoverageTest {
         // Removing the admin must revoke the admin share.
         groupRecord.Admin__c = null;
         update groupRecord;
-        MembershipSharingService.syncGroups(new Set<Id>{groupRecord.Id});
 
         System.assertEquals(
             false,
@@ -213,9 +210,10 @@ private class MembershipSharingServiceCoverageTest {
         // Unlinking the member must revoke the Member record share.
         member.User__c = null;
         update member;
-        MembershipSharingService.syncMemberShares(new Set<Id>{member.Id});
 
         System.assertEquals(false, hasMemberShare(member.Id, memberUser.Id));
+
+        Test.stopTest();
     }
 
     @IsTest
