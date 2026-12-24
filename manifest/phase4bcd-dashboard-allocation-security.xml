@@ -30,6 +30,7 @@
         <members>PlatformAdminDashboardSecTest</members>
         <members>GroupAdminDeactivationHandler</members>
         <members>GmailApiEmailQueueable</members>
+        <members>GmailApiEmailService</members>
         <members>AdasheMemberOnboardingController</members>
         <members>AdasheMemberOnboardingTest</members>
         <members>GmailApiEmailServiceTest</members>
@@ -115,7 +116,8 @@
         <members>Adashe_Platform_Super_Admin</members>
         <members>Adashe_Chairman_Dashboard</members>
         <members>Adashe_Portal_Dashboard</members>
-        <members>Adashe_Group_Onboarding</members><name>PermissionSet</name>
+        <members>Adashe_Group_Onboarding</members>
+          <members>Adashe_Admin</members><name>PermissionSet</name>
     </types>
     <types>
         <members>adminPortalDashboard</members>

@@ -153,10 +153,12 @@ private class MembershipActivationBackfillActionTest {
     }
 
     @IsTest static void bulkBackfillUpdatesMultipleMembershipsAndAudits() {
+        Date expectedOne = Date.today().addDays(-3);
+        Date expectedTwo = Date.today().addDays(-7);
         User u=adminUser(); Membership__c one=membership('Active', u); Membership__c two=membership('Active', u);
         System.runAs(u) {
-            MembershipActivationBackfillAction.Request a=new MembershipActivationBackfillAction.Request();a.membershipId=one.Id;a.verifiedActivationDate=Date.today().addDays(-3);a.reason='register A';
-            MembershipActivationBackfillAction.Request b=new MembershipActivationBackfillAction.Request();b.membershipId=two.Id;b.verifiedActivationDate=Date.today().addDays(-7);b.reason='register B';
+            MembershipActivationBackfillAction.Request a=new MembershipActivationBackfillAction.Request();a.membershipId=one.Id;a.verifiedActivationDate=expectedOne;a.reason='register A';
+            MembershipActivationBackfillAction.Request b=new MembershipActivationBackfillAction.Request();b.membershipId=two.Id;b.verifiedActivationDate=expectedTwo;b.reason='register B';
             List<MembershipActivationBackfillAction.Result> result=MembershipActivationBackfillAction.backfill(new List<MembershipActivationBackfillAction.Request>{a,b});
             System.assertEquals(2,result.size());System.assertEquals(true,result[0].success);System.assertEquals(true,result[1].success);
         }
@@ -171,7 +173,8 @@ private class MembershipActivationBackfillActionTest {
             FROM Membership__c
             WHERE Id IN :membershipIds
         ]);
-        System.assertEquals(Date.today().addDays(-3),saved.get(one.Id).Activation_Date__c);System.assertEquals(Date.today().addDays(-7),saved.get(two.Id).Activation_Date__c);
+        System.assertEquals(expectedOne, saved.get(one.Id).Activation_Date__c);
+        System.assertEquals(expectedTwo, saved.get(two.Id).Activation_Date__c);
     }
     @IsTest
     static void rejectsBackfillForUnassignedGroup() {

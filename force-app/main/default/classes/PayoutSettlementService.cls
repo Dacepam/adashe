@@ -9,7 +9,7 @@ public without sharing class PayoutSettlementService {
                    Savings_Cycle__r.Savings_Group__c
             FROM Payout__c WHERE Id = :payoutId LIMIT 1 FOR UPDATE
         ];
-        GroupOperationAuthorization.requireAdministrator(payout.Savings_Cycle__r.Savings_Group__c);
+        GroupOperationAuthorization.requireChairmanFinancialAuthority(payout.Savings_Cycle__r.Savings_Group__c);
         if (payout.Status__c == 'Paid') return payout;
         if (payout.Status__c != 'Pending' && payout.Status__c != 'Failed') {
             throw new AuraHandledException('Only Pending or Failed payouts can be settled.');
@@ -65,7 +65,7 @@ public without sharing class PayoutSettlementService {
             SELECT Savings_Group__c FROM Savings_Cycle__c
             WHERE Id = :cycleId WITH SYSTEM_MODE LIMIT 1
         ];
-        GroupOperationAuthorization.requireAdministrator(cycle.Savings_Group__c);
+        GroupOperationAuthorization.requireChairmanFinancialAuthority(cycle.Savings_Group__c);
         List<Payout__c> pending = [
             SELECT Id FROM Payout__c
             WHERE Savings_Cycle__c = :cycleId AND Status__c IN ('Pending', 'Failed')

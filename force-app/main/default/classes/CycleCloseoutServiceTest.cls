@@ -10,41 +10,55 @@ private class CycleCloseoutServiceTest {
                 ORDER BY CreatedDate];
     }
 
-    @TestSetup
-    static void setupData() {
-        Set<String> requiredPermissionNames = new Set<String>{
+    private static User makeChairman() {
+        Profile p = [SELECT Id FROM Profile WHERE UserType = 'Standard' LIMIT 1];
+        String uniquePart = String.valueOf(DateTime.now().getTime()) + 'closeout';
+        User chairman = new User(
+            Alias = 'chclose',
+            Email = 'phase4d-closeout-' + uniquePart + '@adashe.test',
+            EmailEncodingKey = 'UTF-8',
+            LastName = 'Phase4D Closeout Chairman',
+            LanguageLocaleKey = 'en_US',
+            LocaleSidKey = 'en_US',
+            TimeZoneSidKey = 'Africa/Lagos',
+            ProfileId = p.Id,
+            Username = 'phase4d-closeout-' + uniquePart + '@adashe.test'
+        );
+        insert chairman;
+
+        Set<String> names = new Set<String>{
             'Adashe_Chairman_Dashboard', 'Adashe_Portal_Dashboard'
         };
-        Set<Id> requiredPermissionIds = new Set<Id>();
-        for (PermissionSet permissionRecord : [
-            SELECT Id FROM PermissionSet WHERE Name IN :requiredPermissionNames
-        ]) requiredPermissionIds.add(permissionRecord.Id);
-        Set<Id> assignedPermissionIds = new Set<Id>();
-        for (PermissionSetAssignment assignment : [
-            SELECT PermissionSetId FROM PermissionSetAssignment
-            WHERE AssigneeId = :UserInfo.getUserId()
-              AND PermissionSetId IN :requiredPermissionIds
-        ]) assignedPermissionIds.add(assignment.PermissionSetId);
         List<PermissionSetAssignment> grants = new List<PermissionSetAssignment>();
-        for (Id permissionId : requiredPermissionIds) {
-            if (!assignedPermissionIds.contains(permissionId)) {
-                grants.add(new PermissionSetAssignment(
-                    AssigneeId = UserInfo.getUserId(),
-                    PermissionSetId = permissionId
-                ));
-            }
+        for (PermissionSet ps : [SELECT Id FROM PermissionSet WHERE Name IN :names]) {
+            grants.add(new PermissionSetAssignment(
+                AssigneeId = chairman.Id, PermissionSetId = ps.Id
+            ));
         }
-        if (!grants.isEmpty()) insert grants;
+        System.assertEquals(2, grants.size(), 'Both required permission sets must exist.');
+        insert grants;
+        return chairman;
+    }
 
-        User setupUser = [SELECT Id FROM User WHERE Id = :UserInfo.getUserId()];
-        System.runAs(setupUser) {
+    private static User chairmanUser() {
+        return [
+            SELECT Id FROM User
+            WHERE LastName = 'Phase4D Closeout Chairman'
+            LIMIT 1
+        ];
+    }
+
+    @TestSetup
+    static void setupData() {
+        User chairman = makeChairman();
+        System.runAs(chairman) {
         Savings_Group__c groupRecord = new Savings_Group__c(
             Name = 'Sprint 5 Closeout Group',
             Group_Type__c = 'Fixed Savings',
             Status__c = 'Active',
             Contribution_Amount__c = 1000,
             Frequency__c = 'Monthly',
-            Admin__c = UserInfo.getUserId()
+            Admin__c = chairman.Id
         );
         insert groupRecord;
 
@@ -93,6 +107,8 @@ private class CycleCloseoutServiceTest {
 
     @IsTest
     static void closesCycleAndCreatesMemberPayouts() {
+        System.runAs(chairmanUser()) {
+
         Test.startTest();
         List<Payout__c> payouts = CycleCloseoutService.closeCycle(cycleId());
         Test.stopTest();
@@ -108,10 +124,14 @@ private class CycleCloseoutServiceTest {
         System.assertEquals(2500, total);
         System.assertEquals('Closed',
             [SELECT Status__c FROM Savings_Cycle__c WHERE Id = :cycleId()].Status__c);
+
+        }
     }
 
     @IsTest
     static void closeoutIsIdempotent() {
+        System.runAs(chairmanUser()) {
+
         List<Payout__c> first = CycleCloseoutService.closeCycle(cycleId());
         Test.startTest();
         List<Payout__c> second = CycleCloseoutService.closeCycle(cycleId());
@@ -119,10 +139,14 @@ private class CycleCloseoutServiceTest {
         System.assertEquals(first.size(), second.size());
         System.assertEquals(2,
             [SELECT COUNT() FROM Payout__c WHERE Savings_Cycle__c = :cycleId()]);
+
+        }
     }
 
     @IsTest
     static void rejectsOutstandingContribution() {
+        System.runAs(chairmanUser()) {
+
         List<Membership__c> testMemberships = memberships();
         Membership__c membership = testMemberships[0];
         insert new Contribution__c(
@@ -137,10 +161,14 @@ private class CycleCloseoutServiceTest {
             rejected = true;
         }
         System.assert(rejected, 'Outstanding contribution must block closeout.');
+
+        }
     }
 
     @IsTest
     static void rejectsCycleBeforeEndDate() {
+        System.runAs(chairmanUser()) {
+
         Savings_Group__c groupRecord = [SELECT Id FROM Savings_Group__c WHERE Name = 'Sprint 5 Closeout Group' LIMIT 1];
         Savings_Cycle__c futureCycle = new Savings_Cycle__c(
             Name = 'Sprint 5 Future Cycle', Savings_Group__c = groupRecord.Id,
@@ -155,5 +183,7 @@ private class CycleCloseoutServiceTest {
             rejected = true;
         }
         System.assert(rejected, 'A future-dated cycle must not close.');
+
+        }
     }
 }

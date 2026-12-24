@@ -26,4 +26,29 @@ public without sharing class GroupOperationAuthorization {
             );
         }
     }
+
+    public static void requireChairmanFinancialAuthority(Id groupId) {
+        if (groupId == null) {
+            throw new AuraHandledException('A savings group is required.');
+        }
+
+        List<Savings_Group__c> groups = [
+            SELECT Admin__c
+            FROM Savings_Group__c
+            WHERE Id = :groupId
+            WITH SYSTEM_MODE
+            LIMIT 1
+        ];
+
+        if (groups.isEmpty()) {
+            throw new AuraHandledException('This savings group is unavailable.');
+        }
+
+        if (!FeatureManagement.checkPermission('Adashe_Chairman_Dashboard')
+            || groups[0].Admin__c != UserInfo.getUserId()) {
+            throw new AuraHandledException(
+                'Only the assigned chairman is authorized to perform this financial operation.'
+            );
+        }
+    }
 }

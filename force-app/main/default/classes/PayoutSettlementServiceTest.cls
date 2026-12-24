@@ -4,41 +4,55 @@ private class PayoutSettlementServiceTest {
         return [SELECT Id FROM Savings_Cycle__c WHERE Name = 'Sprint 5 Settlement Cycle' LIMIT 1].Id;
     }
 
-    @TestSetup
-    static void setupData() {
-        Set<String> requiredPermissionNames = new Set<String>{
+    private static User makeChairman() {
+        Profile p = [SELECT Id FROM Profile WHERE UserType = 'Standard' LIMIT 1];
+        String uniquePart = String.valueOf(DateTime.now().getTime()) + 'settlement';
+        User chairman = new User(
+            Alias = 'chsettl',
+            Email = 'phase4d-settlement-' + uniquePart + '@adashe.test',
+            EmailEncodingKey = 'UTF-8',
+            LastName = 'Phase4D Settlement Chairman',
+            LanguageLocaleKey = 'en_US',
+            LocaleSidKey = 'en_US',
+            TimeZoneSidKey = 'Africa/Lagos',
+            ProfileId = p.Id,
+            Username = 'phase4d-settlement-' + uniquePart + '@adashe.test'
+        );
+        insert chairman;
+
+        Set<String> names = new Set<String>{
             'Adashe_Chairman_Dashboard', 'Adashe_Portal_Dashboard'
         };
-        Set<Id> requiredPermissionIds = new Set<Id>();
-        for (PermissionSet permissionRecord : [
-            SELECT Id FROM PermissionSet WHERE Name IN :requiredPermissionNames
-        ]) requiredPermissionIds.add(permissionRecord.Id);
-        Set<Id> assignedPermissionIds = new Set<Id>();
-        for (PermissionSetAssignment assignment : [
-            SELECT PermissionSetId FROM PermissionSetAssignment
-            WHERE AssigneeId = :UserInfo.getUserId()
-              AND PermissionSetId IN :requiredPermissionIds
-        ]) assignedPermissionIds.add(assignment.PermissionSetId);
         List<PermissionSetAssignment> grants = new List<PermissionSetAssignment>();
-        for (Id permissionId : requiredPermissionIds) {
-            if (!assignedPermissionIds.contains(permissionId)) {
-                grants.add(new PermissionSetAssignment(
-                    AssigneeId = UserInfo.getUserId(),
-                    PermissionSetId = permissionId
-                ));
-            }
+        for (PermissionSet ps : [SELECT Id FROM PermissionSet WHERE Name IN :names]) {
+            grants.add(new PermissionSetAssignment(
+                AssigneeId = chairman.Id, PermissionSetId = ps.Id
+            ));
         }
-        if (!grants.isEmpty()) insert grants;
+        System.assertEquals(2, grants.size(), 'Both required permission sets must exist.');
+        insert grants;
+        return chairman;
+    }
 
-        User setupUser = [SELECT Id FROM User WHERE Id = :UserInfo.getUserId()];
-        System.runAs(setupUser) {
+    private static User chairmanUser() {
+        return [
+            SELECT Id FROM User
+            WHERE LastName = 'Phase4D Settlement Chairman'
+            LIMIT 1
+        ];
+    }
+
+    @TestSetup
+    static void setupData() {
+        User chairman = makeChairman();
+        System.runAs(chairman) {
         Savings_Group__c groupRecord = new Savings_Group__c(
             Name = 'Sprint 5 Settlement Group',
             Group_Type__c = 'Fixed Savings',
             Status__c = 'Active',
             Contribution_Amount__c = 1000,
             Frequency__c = 'Monthly',
-            Admin__c = UserInfo.getUserId()
+            Admin__c = chairman.Id
         );
         insert groupRecord;
 
@@ -70,6 +84,8 @@ private class PayoutSettlementServiceTest {
 
     @IsTest
     static void settlementCreditsWalletAndClosesCycleAsPaidOut() {
+        System.runAs(chairmanUser()) {
+
         List<Payout__c> generated = CycleCloseoutService.closeCycle(cycleId());
         Payout__c payout = generated[0];
 
@@ -96,10 +112,14 @@ private class PayoutSettlementServiceTest {
 
         System.assertEquals('Paid Out',
             [SELECT Status__c FROM Savings_Cycle__c WHERE Id = :cycleId()].Status__c);
+
+        }
     }
 
     @IsTest
     static void repeatedSettlementDoesNotDuplicateLedgerEntry() {
+        System.runAs(chairmanUser()) {
+
         List<Payout__c> generated = CycleCloseoutService.closeCycle(cycleId());
         Payout__c payout = generated[0];
         PayoutSettlementService.settle(payout.Id);
@@ -108,10 +128,14 @@ private class PayoutSettlementServiceTest {
         PayoutSettlementService.settle(payout.Id);
         Test.stopTest();
         System.assertEquals(beforeCount, [SELECT COUNT() FROM Ledger_Entry__c]);
+
+        }
     }
 
     @IsTest
     static void rejectsSettlementWhileCycleIsActive() {
+        System.runAs(chairmanUser()) {
+
         Membership__c membership = [
             SELECT Id FROM Membership__c
             WHERE Savings_Group__r.Name = 'Sprint 5 Settlement Group' LIMIT 1
@@ -137,10 +161,14 @@ private class PayoutSettlementServiceTest {
         System.assertEquals('Pending', [
             SELECT Status__c FROM Payout__c WHERE Id = :payout.Id
         ].Status__c);
+
+        }
     }
 
     @IsTest
     static void rejectsNonPositivePayoutTotal() {
+        System.runAs(chairmanUser()) {
+
         Payout__c payout = CycleCloseoutService.closeCycle(cycleId())[0];
         update new Payout__c(Id = payout.Id, Total__c = 0);
 
@@ -154,19 +182,27 @@ private class PayoutSettlementServiceTest {
         System.assertEquals('Pending', [
             SELECT Status__c FROM Payout__c WHERE Id = :payout.Id
         ].Status__c);
+
+        }
     }
 
     @IsTest
     static void settleAllReturnsEmptyWhenCycleHasNoPayouts() {
+        System.runAs(chairmanUser()) {
+
         Test.startTest();
         List<Payout__c> settled = PayoutSettlementService.settleAll(cycleId());
         Test.stopTest();
         System.assertEquals(0, settled.size());
+
+        }
     }
 
 
     @IsTest
     static void payoutReversalReconcilesPayoutLedgerAndWallet() {
+        System.runAs(chairmanUser()) {
+
         Payout__c payout = CycleCloseoutService.closeCycle(cycleId())[0];
         payout = PayoutSettlementService.settle(payout.Id);
 
@@ -225,6 +261,8 @@ private class PayoutSettlementServiceTest {
             WalletLedgerService.calculateBalance(wallet.Id),
             'Wallet snapshot and ledger-derived balance must reconcile after reversal.'
         );
+
+        }
     }
 
 }

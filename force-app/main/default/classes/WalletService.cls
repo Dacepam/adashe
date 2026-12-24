@@ -82,6 +82,13 @@ public without sharing class WalletService {
 
     /**
      * Retrieves an existing wallet or creates one if it does not exist.
+     *
+     * Trusted internal financial workflow only. This method deliberately
+     * uses system mode because callers such as payout settlement must be
+     * able to credit a member wallet without granting the acting Chairman
+     * direct Wallet__c object or field permissions.
+     *
+     * Authorization must be enforced by the calling financial service.
      */
     public static Wallet__c getOrCreateWallet(Id memberId) {
         if (memberId == null) {
@@ -93,6 +100,7 @@ public without sharing class WalletService {
             SELECT Id
             FROM Member__c
             WHERE Id = :memberId
+            WITH SYSTEM_MODE
             LIMIT 1
             FOR UPDATE
         ];
@@ -101,10 +109,18 @@ public without sharing class WalletService {
             throw new AuraHandledException('The specified member does not exist.');
         }
 
-        Wallet__c existingWallet = getWalletForMember(memberId);
+        // Do not call the permission-sensitive public member-facing method.
+        // This private lookup is restricted to this trusted internal workflow.
+        List<Wallet__c> wallets = [
+            SELECT Id, Name, Member__c, Balance__c, Status__c
+            FROM Wallet__c
+            WHERE Member__c = :memberId
+            WITH SYSTEM_MODE
+            LIMIT 1
+        ];
 
-        if (existingWallet != null) {
-            return existingWallet;
+        if (!wallets.isEmpty()) {
+            return wallets[0];
         }
 
         Wallet__c newWallet = new Wallet__c(
@@ -113,7 +129,7 @@ public without sharing class WalletService {
             Status__c = 'Active'
         );
 
-        insert newWallet;
+        Database.insert(newWallet, AccessLevel.SYSTEM_MODE);
 
         return newWallet;
     }

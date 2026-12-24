@@ -117,6 +117,103 @@ private class CycleOperationsAuthorizationTest {
         return context;
     }
 
+
+    private static Id createSecurityPayout(Id cycleId, String suffix) {
+        Savings_Cycle__c cycle = [
+            SELECT Id, Savings_Group__c
+            FROM Savings_Cycle__c
+            WHERE Id = :cycleId
+            LIMIT 1
+        ];
+
+        Member__c payoutMember = new Member__c(
+            Name = 'Authorization payout member ' + suffix
+        );
+        insert payoutMember;
+
+        Membership__c payoutMembership = new Membership__c(
+            Member__c = payoutMember.Id,
+            Savings_Group__c = cycle.Savings_Group__c,
+            Status__c = 'Active',
+            Join_Date__c = Date.today()
+        );
+        insert payoutMembership;
+
+        Payout__c payout = new Payout__c(
+            Savings_Cycle__c = cycleId,
+            Membership__c = payoutMembership.Id,
+            Principal__c = 1,
+            Interest__c = 0,
+            Total__c = 1,
+            Status__c = 'Pending',
+            Payout_Key__c = String.valueOf(cycleId) + ':' + suffix
+        );
+        insert payout;
+        return payout.Id;
+    }
+
+    @IsTest
+    static void assignedPlatformAdministratorCannotPerformFinancialOperations() {
+        ForeignGroupContext context =
+            makeForeignGroup('financialplatform', true);
+        Id payoutId;
+
+        Integer denials = 0;
+        System.runAs(context.actor) {
+            payoutId = createSecurityPayout(
+                context.cycleId, 'PLATFORM_FINANCIAL'
+            );
+
+            try {
+                CycleCloseoutService.closeCycle(context.cycleId);
+            } catch (Exception expected) {
+                denials++;
+            }
+
+            try {
+                PayoutSettlementService.settle(payoutId);
+            } catch (Exception expected) {
+                denials++;
+            }
+        }
+
+        System.assertEquals(
+            2,
+            denials,
+            'An assigned Platform Administrator may report on the group but must not close its cycle or settle its payouts.'
+        );
+    }
+
+    @IsTest
+    static void unassignedUserCannotPerformFinancialOperations() {
+        User unassignedUser = makeUser('unassigned');
+        Id cycleId = ownerCycleId();
+        Id payoutId = createSecurityPayout(
+            cycleId, 'UNASSIGNED_FINANCIAL'
+        );
+
+        Integer denials = 0;
+        System.runAs(unassignedUser) {
+            try {
+                CycleCloseoutService.closeCycle(cycleId);
+            } catch (Exception expected) {
+                denials++;
+            }
+
+            try {
+                PayoutSettlementService.settle(payoutId);
+            } catch (Exception expected) {
+                denials++;
+            }
+        }
+
+        System.assertEquals(
+            2,
+            denials,
+            'A user who is neither the assigned Chairman nor the assigned Platform Administrator must be denied both financial operations.'
+        );
+    }
+
     private static Id ownerCycleId() {
         return [SELECT Id FROM Savings_Cycle__c
                 WHERE Name = 'Authorization Owner Cycle' LIMIT 1].Id;
@@ -228,4 +325,5 @@ private class CycleOperationsAuthorizationTest {
         System.assertEquals(true, rejected,
             'An assigned chairman must not change locked financial terms.');
     }
+
 }

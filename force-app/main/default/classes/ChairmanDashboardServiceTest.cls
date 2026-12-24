@@ -24,6 +24,11 @@ private class ChairmanDashboardServiceTest {
     static void setupDashboardData() {
         User chairman = createPortalUser('chairman');
         grantChairmanDashboard(chairman);
+
+        // Complete setup-object DML before creating non-setup test records.
+        User platformUser = createPortalUser('platform');
+        grantPlatformAdmin(platformUser);
+
         User staffOwner = [SELECT Id FROM User WHERE Id = :UserInfo.getUserId()];
         Member__c memberRecord = new Member__c(
             Name = 'Chairman Dashboard Member',
@@ -36,9 +41,10 @@ private class ChairmanDashboardServiceTest {
             Savings_Group__c groupRecord = new Savings_Group__c(
                 Name = 'Chairman Dashboard Group', Group_Type__c = 'Savings With Interest',
                 Status__c = 'Active', Contribution_Amount__c = 5000,
-                Frequency__c = 'Monthly', Admin__c = chairman.Id
+                Frequency__c = 'Monthly', Admin__c = chairman.Id,
+                Platform_Administrator__c = platformUser.Id
             );
-            insert groupRecord;
+            Database.insert(groupRecord, AccessLevel.SYSTEM_MODE);
             Savings_Cycle__c cycle = new Savings_Cycle__c(
                 Name = 'Chairman Dashboard Cycle', Savings_Group__c = groupRecord.Id,
                 Start_Date__c = Date.today().addMonths(-1), End_Date__c = Date.today(),
@@ -73,6 +79,10 @@ private class ChairmanDashboardServiceTest {
 
     private static User dashboardChairman() {
         return [SELECT Id FROM User WHERE LastName = 'chairman' LIMIT 1];
+    }
+
+    private static User dashboardPlatformAdmin() {
+        return [SELECT Id FROM User WHERE LastName = 'platform' LIMIT 1];
     }
 
     private static void grantChairmanDashboard(User userRecord) {
@@ -200,23 +210,29 @@ private class ChairmanDashboardServiceTest {
 
     @IsTest
     static void platformAdminCanReadOnlyGroupsAssignedToThem() {
-        User platformUser = createPortalUser('platform');
-        grantPlatformAdmin(platformUser);
+        User platformUser = dashboardPlatformAdmin();
         Savings_Group__c assignedGroup = [
-            SELECT Id, Platform_Administrator__c
+            SELECT Id
             FROM Savings_Group__c
             WHERE Name = 'Chairman Dashboard Group'
             LIMIT 1
         ];
-        assignedGroup.Platform_Administrator__c = platformUser.Id;
-        Database.update(assignedGroup, AccessLevel.SYSTEM_MODE);
+
         System.runAs(platformUser) {
-            ChairmanDashboardService.Overview overview = ChairmanDashboardService.getOverview();
+            Test.startTest();
+            ChairmanDashboardService.Overview overview =
+                ChairmanDashboardService.getOverview();
+
             System.assertEquals(true, overview.isPlatformAdmin);
             System.assertEquals(1, overview.groupCount);
             System.assertEquals(assignedGroup.Id, overview.groups[0].groupId);
-            System.assertEquals(1,
-                ChairmanDashboardService.getGroupDashboard(assignedGroup.Id).cycles.size());
+            System.assertEquals(
+                1,
+                ChairmanDashboardService.getGroupDashboard(
+                    assignedGroup.Id
+                ).cycles.size()
+            );
+            Test.stopTest();
         }
     }
 
@@ -401,25 +417,37 @@ private class ChairmanDashboardServiceTest {
                 'DASH-PARTIAL-REV-' + String.valueOf(contributionId),
                 'Partial reversal test', payment.Id, contributionId
             );
+            Id groupId = dashboardGroupId();
+
+            Test.startTest();
+
             ChairmanDashboardService.Overview overview =
                 ChairmanDashboardService.getOverview();
             ChairmanDashboardService.ContributionPage contributions =
-                ChairmanDashboardService.getContributions(dashboardGroupId(), 'All', 0, 25);
+                ChairmanDashboardService.getContributions(groupId, 'All', 0, 25);
+
+            ChairmanDashboardService.GroupDashboard groupDashboard =
+                ChairmanDashboardService.getGroupDashboard(groupId);
+
+            Test.stopTest();
+
             System.assertEquals(600, overview.totalCollected,
                 'A partial reversal must not erase the unreversed portion of a receipt.');
             System.assertEquals(4400, overview.outstandingAmount);
             System.assertEquals(1, overview.pendingContributionCount,
                 'A partially reversed pending obligation must not be double-counted.');
             System.assertEquals('Partially reversed', contributions.rows[0].status);
+
             Decimal currentMonthCollections = 0;
             for (ChairmanDashboardService.TrendPoint point : overview.trend) {
                 if (point.yearNumber == Date.today().year() &&
-                    point.monthNumber == Date.today().month()) currentMonthCollections = point.collected;
+                    point.monthNumber == Date.today().month()) {
+                    currentMonthCollections = point.collected;
+                }
             }
             System.assertEquals(600, currentMonthCollections,
                 'The collection trend must net the partial reversal in its posting month.');
-            ChairmanDashboardService.GroupDashboard groupDashboard =
-                ChairmanDashboardService.getGroupDashboard(dashboardGroupId());
+
             System.assertEquals(600, groupDashboard.financials.totalCollected);
         }
     }

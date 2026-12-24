@@ -318,7 +318,7 @@ public without sharing class ChairmanDashboardService {
         result.financials = makeFinancialSummary(cycles, totals);
         result.trend = makeTrend(cycleIds);
         result.cycles = makeCycleRows(cycles, totalsByCycle);
-        result.payouts = getPayoutRows(groupIds);
+        result.payouts = getPayoutRows(cycles);
         return result;
     }
 
@@ -945,9 +945,9 @@ public without sharing class ChairmanDashboardService {
         return rows;
     }
 
-    private static List<PayoutRow> getPayoutRows(Set<Id> groupIds) {
+    private static List<PayoutRow> getPayoutRows(List<Savings_Cycle__c> cycles) {
         Set<Id> cycleIds = new Set<Id>();
-        for (Savings_Cycle__c cycle : getCyclesForGroups(groupIds)) cycleIds.add(cycle.Id);
+        for (Savings_Cycle__c cycle : cycles) cycleIds.add(cycle.Id);
         List<PayoutRow> rows = new List<PayoutRow>();
         if (cycleIds.isEmpty()) return rows;
         for (Payout__c payout : [
