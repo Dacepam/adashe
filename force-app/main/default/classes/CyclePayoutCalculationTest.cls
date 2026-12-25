@@ -28,6 +28,23 @@ private class CyclePayoutCalculationTest {
 
     }
 
+    private static List<Payout__c> closeCycleAsChairman(Id cycleId) {
+        User chairman = [
+            SELECT Id
+            FROM User
+            WHERE Id = :UserInfo.getUserId()
+            LIMIT 1
+        ];
+
+        List<Payout__c> payouts;
+
+        System.runAs(chairman) {
+            payouts = CycleCloseoutService.closeCycle(cycleId);
+        }
+
+        return payouts;
+    }
+
     @IsTest
     static void rotatingPayoutUsesPaidContributionPoolForMatchingSlotDate() {
         Savings_Group__c groupRecord = new Savings_Group__c(
@@ -84,7 +101,7 @@ private class CyclePayoutCalculationTest {
         };
 
         Test.startTest();
-        List<Payout__c> payouts = CycleCloseoutService.closeCycle(cycle.Id);
+        List<Payout__c> payouts = closeCycleAsChairman(cycle.Id);
         Test.stopTest();
         System.assertEquals(2, payouts.size());
         for (Payout__c payout : payouts) {
@@ -134,7 +151,7 @@ private class CyclePayoutCalculationTest {
         };
 
         Test.startTest();
-        List<Payout__c> payouts = CycleCloseoutService.closeCycle(cycle.Id);
+        List<Payout__c> payouts = closeCycleAsChairman(cycle.Id);
         Test.stopTest();
         System.assertEquals(1, payouts.size());
         System.assertEquals(2000, payouts[0].Principal__c);

@@ -83,12 +83,51 @@ private class CycleReportingServiceTest {
             };
         }
     }
+
+    // Execute reporting calls as the test user who received the required
+    // chairman and portal-dashboard permission-set assignments in setupData().
+    private static CycleReportingService.CycleSummary getSummaryAsTestUser(
+        Id cycleId
+    ) {
+        CycleReportingService.CycleSummary summary;
+        User testUser = [
+            SELECT Id FROM User WHERE Id = :UserInfo.getUserId()
+        ];
+
+        System.runAs(testUser) {
+            summary = CycleReportingService.getCycleSummary(cycleId);
+        }
+
+        return summary;
+    }
+
+    private static ChairmanDashboardService.GroupDashboard
+        getGroupDashboardAsTestUser(Id groupId) {
+
+        ChairmanDashboardService.GroupDashboard dashboard;
+        User testUser = [
+            SELECT Id FROM User WHERE Id = :UserInfo.getUserId()
+        ];
+
+        System.runAs(testUser) {
+            dashboard = ChairmanDashboardService.getGroupDashboard(groupId);
+        }
+
+        return dashboard;
+    }
+
     @IsTest
     static void returnsCycleFinancialTotalsForGroupAdmin() {
-        Id cycleId = [SELECT Id FROM Savings_Cycle__c WHERE Name = 'Sprint 5 Reporting Cycle' LIMIT 1].Id;
+        Id cycleId = [
+            SELECT Id FROM Savings_Cycle__c
+            WHERE Name = 'Sprint 5 Reporting Cycle' LIMIT 1
+        ].Id;
+
         Test.startTest();
-        CycleReportingService.CycleSummary summary = CycleReportingService.getCycleSummary(cycleId);
+        CycleReportingService.CycleSummary summary =
+            getSummaryAsTestUser(cycleId);
         Test.stopTest();
+
         System.assertEquals(cycleId, summary.cycleId);
         System.assertEquals(2, summary.contributionCount);
         System.assertEquals(1000, summary.contributionsPaid);
@@ -103,6 +142,7 @@ private class CycleReportingServiceTest {
             SELECT Id FROM Savings_Cycle__c
             WHERE Name = 'Sprint 5 Reporting Cycle' LIMIT 1
         ].Id;
+
         Contribution__c pendingContribution = [
             SELECT Id, Amount_Paid__c
             FROM Contribution__c
@@ -110,11 +150,13 @@ private class CycleReportingServiceTest {
               AND Status__c = 'Pending'
             LIMIT 1
         ];
+
         pendingContribution.Amount_Paid__c = 200;
         update pendingContribution;
 
         CycleReportingService.CycleSummary summary =
-            CycleReportingService.getCycleSummary(cycleId);
+            getSummaryAsTestUser(cycleId);
+
         System.assertEquals(1200, summary.contributionsPaid);
         System.assertEquals(300, summary.contributionsOutstanding);
     }
@@ -125,6 +167,7 @@ private class CycleReportingServiceTest {
             SELECT Id FROM Savings_Cycle__c
             WHERE Name = 'Sprint 5 Reporting Cycle' LIMIT 1
         ].Id;
+
         Contribution__c paidContribution = [
             SELECT Id, Membership__c, Amount_Due__c, Amount_Paid__c
             FROM Contribution__c
@@ -132,10 +175,12 @@ private class CycleReportingServiceTest {
               AND Status__c = 'Paid'
             LIMIT 1
         ];
+
         Id memberId = [
             SELECT Member__c FROM Membership__c
             WHERE Id = :paidContribution.Membership__c
         ].Member__c;
+
         Wallet__c wallet = [
             SELECT Id FROM Wallet__c
             WHERE Member__c = :memberId LIMIT 1
@@ -146,6 +191,7 @@ private class CycleReportingServiceTest {
             'CYCLE-REVERSAL-SEED-' + String.valueOf(paidContribution.Id),
             'Cycle reversal test seed'
         );
+
         Ledger_Entry__c originalEntry = WalletLedgerService.debitContribution(
             wallet.Id,
             1000,
@@ -153,12 +199,14 @@ private class CycleReportingServiceTest {
             'Cycle reversal test contribution',
             paidContribution.Id
         );
+
         LedgerReversalService.reverseEntry(
             originalEntry.Id, 'Cycle reporting reversal test'
         );
 
         CycleReportingService.CycleSummary summary =
-            CycleReportingService.getCycleSummary(cycleId);
+            getSummaryAsTestUser(cycleId);
+
         System.assertEquals(0, summary.contributionsPaid);
         System.assertEquals(1500, summary.contributionsOutstanding);
     }
@@ -169,6 +217,7 @@ private class CycleReportingServiceTest {
             SELECT Id FROM Savings_Cycle__c
             WHERE Name = 'Sprint 5 Reporting Cycle' LIMIT 1
         ].Id;
+
         Contribution__c paidContribution = [
             SELECT Id, Membership__r.Member__c
             FROM Contribution__c
@@ -176,28 +225,34 @@ private class CycleReportingServiceTest {
               AND Status__c = 'Paid'
             LIMIT 1
         ];
+
         Wallet__c wallet = [
             SELECT Id FROM Wallet__c
             WHERE Member__c = :paidContribution.Membership__r.Member__c
             LIMIT 1
         ];
+
         WalletLedgerService.credit(
             wallet.Id, 1000, 'Top-up',
             'LEGACY-CYCLE-FUND-' + String.valueOf(paidContribution.Id),
             'Legacy cycle reporting test funding'
         );
+
         Ledger_Entry__c legacyPayment = WalletLedgerService.debit(
             wallet.Id, 1000, 'Contribution',
             'CONTRIB-' + String.valueOf(paidContribution.Id),
             'Legacy contribution payment'
         );
+
         System.assertEquals(null, legacyPayment.Contribution__c);
+
         LedgerReversalService.reverseEntry(
             legacyPayment.Id, 'Legacy cycle reporting reversal'
         );
 
         CycleReportingService.CycleSummary summary =
-            CycleReportingService.getCycleSummary(cycleId);
+            getSummaryAsTestUser(cycleId);
+
         System.assertEquals(0, summary.contributionsPaid);
         System.assertEquals(1500, summary.contributionsOutstanding);
     }
@@ -208,22 +263,29 @@ private class CycleReportingServiceTest {
             SELECT Id FROM Savings_Cycle__c
             WHERE Name = 'Sprint 5 Reporting Cycle' LIMIT 1
         ].Id;
+
         Id groupId = [
             SELECT Savings_Group__c FROM Savings_Cycle__c
             WHERE Id = :cycleId
         ].Savings_Group__c;
+
         Id existingMembershipId = [
             SELECT Id FROM Membership__c
             WHERE Member__r.Name = 'Reporting Member'
             LIMIT 1
         ].Id;
+
         List<Member__c> additionalMembers = new List<Member__c>{
             new Member__c(Name = 'Payout Member Two', Email__c = 'payout-two@example.org'),
             new Member__c(Name = 'Payout Member Three', Email__c = 'payout-three@example.org'),
             new Member__c(Name = 'Payout Member Four', Email__c = 'payout-four@example.org')
         };
+
         insert additionalMembers;
-        List<Membership__c> additionalMemberships = new List<Membership__c>();
+
+        List<Membership__c> additionalMemberships =
+            new List<Membership__c>();
+
         for (Member__c member : additionalMembers) {
             additionalMemberships.add(new Membership__c(
                 Member__c = member.Id,
@@ -232,13 +294,16 @@ private class CycleReportingServiceTest {
                 Join_Date__c = Date.today()
             ));
         }
+
         insert additionalMemberships;
+
         List<Id> membershipIds = new List<Id>{
             existingMembershipId,
             additionalMemberships[0].Id,
             additionalMemberships[1].Id,
             additionalMemberships[2].Id
         };
+
         insert new List<Payout__c>{
             new Payout__c(
                 Savings_Cycle__c = cycleId,
@@ -271,7 +336,8 @@ private class CycleReportingServiceTest {
         };
 
         CycleReportingService.CycleSummary summary =
-            CycleReportingService.getCycleSummary(cycleId);
+            getSummaryAsTestUser(cycleId);
+
         System.assertEquals(4, summary.payoutCount);
         System.assertEquals(100, summary.payoutsPending);
         System.assertEquals(200, summary.payoutsPaid);
@@ -279,7 +345,8 @@ private class CycleReportingServiceTest {
         System.assertEquals(25, summary.payoutsReversed);
 
         ChairmanDashboardService.GroupDashboard groupDashboard =
-            ChairmanDashboardService.getGroupDashboard(groupId);
+            getGroupDashboardAsTestUser(groupId);
+
         System.assertEquals(50, groupDashboard.financials.payoutsFailed);
     }
 
@@ -292,7 +359,9 @@ private class CycleReportingServiceTest {
             Contribution_Amount__c = 1000,
             Frequency__c = 'Monthly'
         );
+
         insert unassignedGroup;
+
         Savings_Cycle__c unassignedCycle = new Savings_Cycle__c(
             Name = 'Unassigned Reporting Cycle',
             Savings_Group__c = unassignedGroup.Id,
@@ -300,14 +369,17 @@ private class CycleReportingServiceTest {
             End_Date__c = Date.today().addDays(30),
             Status__c = 'Active'
         );
+
         insert unassignedCycle;
 
         Boolean denied = false;
+
         try {
-            CycleReportingService.getCycleSummary(unassignedCycle.Id);
+            getSummaryAsTestUser(unassignedCycle.Id);
         } catch (AuraHandledException expected) {
             denied = true;
         }
+
         System.assertEquals(true, denied,
             'Cycle reporting must not bypass the group assignment boundary.');
     }
@@ -315,22 +387,26 @@ private class CycleReportingServiceTest {
     @IsTest
     static void rejectsUnknownCycleId() {
         Boolean rejected = false;
+
         try {
-            CycleReportingService.getCycleSummary(UserInfo.getUserId());
+            getSummaryAsTestUser(UserInfo.getUserId());
         } catch (AuraHandledException expected) {
             rejected = true;
         }
+
         System.assertEquals(true, rejected);
     }
 
     @IsTest
     static void rejectsNullCycleId() {
         Boolean rejected = false;
+
         try {
-            CycleReportingService.getCycleSummary(null);
+            getSummaryAsTestUser(null);
         } catch (AuraHandledException e) {
             rejected = true;
         }
+
         System.assert(rejected);
     }
 }

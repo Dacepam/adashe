@@ -1,5 +1,52 @@
 @IsTest
 private class AdasheMemberOnboardingTest {
+    @testSetup
+    static void createInvitationAdminFixture() {
+        Profile standardProfile = [
+            SELECT Id
+            FROM Profile
+            WHERE Name = 'Standard User'
+            LIMIT 1
+        ];
+
+        User adminUser = new User(
+            ProfileId = standardProfile.Id,
+            Username = 'invitation-admin-' +
+                String.valueOf(DateTime.now().getTime()) + '@example.test',
+            Email = 'invitation-admin@example.test',
+            LastName = 'InvitationAdmin',
+            Alias = 'invadmin',
+            TimeZoneSidKey = 'Africa/Lagos',
+            LocaleSidKey = 'en_US',
+            EmailEncodingKey = 'UTF-8',
+            LanguageLocaleKey = 'en_US'
+        );
+        insert adminUser;
+
+        List<PermissionSet> adminPermissions = [
+            SELECT Id, Name
+            FROM PermissionSet
+            WHERE Name IN ('Adashe_Admin', 'Adashe_Platform_Admin')
+        ];
+
+        System.assertEquals(
+            2,
+            adminPermissions.size(),
+            'Both Adashe admin permission sets must exist.'
+        );
+
+        List<PermissionSetAssignment> assignments =
+            new List<PermissionSetAssignment>();
+
+        for (PermissionSet permission : adminPermissions) {
+            assignments.add(new PermissionSetAssignment(
+                AssigneeId = adminUser.Id,
+                PermissionSetId = permission.Id
+            ));
+        }
+
+        insert assignments;
+    }
     @IsTest
     static void tokenIsRandomUrlSafeAndHashed() {
         String first = AdasheMemberInvitationService.generateToken();
@@ -411,49 +458,14 @@ private class AdasheMemberOnboardingTest {
     }
 
     private static User createInvitationAdmin() {
-        Profile standardProfile = [
-            SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1
+        return [
+            SELECT Id, ProfileId, Username
+            FROM User
+            WHERE Alias = 'invadmin'
+            AND LastName = 'InvitationAdmin'
+            AND Email = 'invitation-admin@example.test'
+            LIMIT 1
         ];
-
-        User adminUser = new User(
-            ProfileId = standardProfile.Id,
-            Username = 'invitation-admin-' +
-                String.valueOf(DateTime.now().getTime()) + '@example.test',
-            Email = 'invitation-admin@example.test',
-            LastName = 'InvitationAdmin',
-            Alias = 'invadmin',
-            TimeZoneSidKey = 'Africa/Lagos',
-            LocaleSidKey = 'en_US',
-            EmailEncodingKey = 'UTF-8',
-            LanguageLocaleKey = 'en_US'
-        );
-        List<PermissionSet> adminPermissions = [
-            SELECT Id, Name
-            FROM PermissionSet
-            WHERE Name IN ('Adashe_Admin', 'Adashe_Platform_Admin')
-        ];
-
-        System.assertEquals(
-            2,
-            adminPermissions.size(),
-            'Both Adashe admin permission sets must exist.'
-        );
-
-        insert adminUser;
-
-        List<PermissionSetAssignment> assignments =
-            new List<PermissionSetAssignment>();
-
-        for (PermissionSet permission : adminPermissions) {
-            assignments.add(new PermissionSetAssignment(
-                AssigneeId = adminUser.Id,
-                PermissionSetId = permission.Id
-            ));
-        }
-
-        insert assignments;
-
-        return adminUser;
     }
 
     @IsTest
@@ -473,13 +485,12 @@ private class AdasheMemberOnboardingTest {
             Expires_At__c = System.now().addDays(2),
             Status__c = 'Pending'
         );
-        System.runAs(new User(Id = UserInfo.getUserId())) {
-            insert member;
-            oldInvitation.Member__c = member.Id;
-            insert oldInvitation;
-        }
-
         AdasheMemberInvitationService.InvitationResult result;
+
+        insert member;
+
+        oldInvitation.Member__c = member.Id;
+        insert oldInvitation;
 
         Savings_Group__c invitationGroup = new Savings_Group__c(
             Name = 'Invitation Authorization Test Group',

@@ -1,5 +1,40 @@
 @IsTest
 private class StaffGroupOnboardingControllerTest {
+    @TestSetup
+    static void setupInvitationAdmin() {
+        Profile p = [
+            SELECT Id
+            FROM Profile
+            WHERE UserType = 'Standard'
+            LIMIT 1
+        ];
+
+        User admin = new User(
+            Alias = 'invadmin',
+            Email = 'invadmin@example.org',
+            EmailEncodingKey = 'UTF-8',
+            LastName = 'InvitationAdmin',
+            LanguageLocaleKey = 'en_US',
+            LocaleSidKey = 'en_US',
+            TimeZoneSidKey = 'Africa/Lagos',
+            Username = 'staff.invitation.admin@example.org',
+            ProfileId = p.Id
+        );
+        insert admin;
+
+        PermissionSet platformAdminPermission = [
+            SELECT Id
+            FROM PermissionSet
+            WHERE Name = 'Adashe_Platform_Admin'
+            LIMIT 1
+        ];
+
+        insert new PermissionSetAssignment(
+            AssigneeId = admin.Id,
+            PermissionSetId = platformAdminPermission.Id
+        );
+    }
+
     @IsTest static void csvParserHandlesQuotedCommasAndEmbeddedNewlines() {
         List<List<String>> rows = StaffGroupOnboardingController.parseCsv('First Name,Last Name,Email\r\n"Ayo, Tola",Smith,ayo@example.com\r\nBola,"O\nNeil",bola@example.com');
         System.assertEquals(3, rows.size());
@@ -131,21 +166,12 @@ private class StaffGroupOnboardingControllerTest {
     }
 
     private static User makeAdmin() {
-        User admin = makeUser(true);
-
-        PermissionSet platformAdminPermission = [
-            SELECT Id
-            FROM PermissionSet
-            WHERE Name = 'Adashe_Platform_Admin'
+        return [
+            SELECT Id, Username
+            FROM User
+            WHERE Username = 'staff.invitation.admin@example.org'
             LIMIT 1
         ];
-
-        insert new PermissionSetAssignment(
-            AssigneeId = admin.Id,
-            PermissionSetId = platformAdminPermission.Id
-        );
-
-        return admin;
     }
     private static User makeUser(Boolean withPermission) {
         Profile p = [SELECT Id FROM Profile WHERE UserType='Standard' LIMIT 1];
