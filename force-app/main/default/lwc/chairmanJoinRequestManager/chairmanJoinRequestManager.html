@@ -1,0 +1,52 @@
+<template>
+    <lightning-card title="Group Join Requests" icon-name="standard:groups">
+        <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+            <template if:true={groups.data}>
+                <lightning-combobox label="Savings group" value={selectedGroupId}
+                    options={groupOptions} onchange={handleGroupChange}
+                    placeholder="Select a group">
+                </lightning-combobox>
+            </template>
+            <template if:true={groups.error}>
+                <div class="slds-text-color_error slds-m-top_small">{errorMessage}</div>
+            </template>
+            <template if:true={selectedGroupId}>
+                <div class="slds-m-top_medium">
+                    <template if:true={isLoading}>
+                        <lightning-spinner alternative-text="Loading join requests" size="small"></lightning-spinner>
+                    </template>
+                    <template if:false={isLoading}>
+                        <template if:true={hasRequests}>
+                            <template for:each={requests} for:item="request">
+                                <article key={request.requestId} class="request-card slds-box slds-m-bottom_small">
+                                    <p class="slds-text-heading_small">{request.memberName}</p>
+                                    <p class="slds-text-body_small">{request.memberEmail}</p>
+                                    <p class="slds-text-body_small slds-m-top_x-small">{request.requestNumber} · {request.submittedLabel}</p>
+                                    <template if:true={request.requestMessage}>
+                                        <p class="slds-m-top_small request-message">{request.requestMessage}</p>
+                                    </template>
+                                    <lightning-textarea data-id={request.requestId}
+                                        label="Decision note (optional)" maxlength="1000">
+                                    </lightning-textarea>
+                                    <div class="slds-m-top_small slds-grid slds-gutters_x-small">
+                                        <div><lightning-button variant="brand" label="Approve"
+                                            data-id={request.requestId} onclick={handleApprove}
+                                            disabled={isSaving}></lightning-button></div>
+                                        <div><lightning-button variant="destructive" label="Reject"
+                                            data-id={request.requestId} onclick={handleReject}
+                                            disabled={isSaving}></lightning-button></div>
+                                    </div>
+                                </article>
+                            </template>
+                        </template>
+                        <template if:false={hasRequests}>
+                            <div class="slds-p-vertical_large slds-text-align_center slds-text-color_weak">
+                                No pending join requests for this group.
+                            </div>
+                        </template>
+                    </template>
+                </div>
+            </template>
+        </div>
+    </lightning-card>
+</template>
