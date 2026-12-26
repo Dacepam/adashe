@@ -3,9 +3,8 @@
     <fullName>Request_Key__c</fullName>
     <caseSensitive>false</caseSensitive>
     <externalId>true</externalId>
-    <label>Request Key</label>
+    <label>Pending Request Key</label>
     <length>100</length>
-    <required>true</required>
     <trackTrending>false</trackTrending>
     <type>Text</type>
     <unique>true</unique>

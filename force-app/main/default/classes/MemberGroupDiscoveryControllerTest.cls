@@ -19,9 +19,8 @@ private class MemberGroupDiscoveryControllerTest {
         insert memberUser;
 
         // Create the custom Member record without a User link while in runAs.
-        // The existing MemberUserLinkGuard performs a cross-record lookup when
-        // User__c is populated; linking it under the original test context
-        // avoids executing that query as the newly-created Standard User.
+        // Link it afterwards from the original test context, so the existing
+        // MemberUserLinkGuard lookup does not execute as the new Standard User.
         System.runAs(memberUser) {
             insert new Member__c(Name = 'Phase 5 Test Member');
             insert new List<Savings_Group__c>{
