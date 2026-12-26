@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PathAssistant xmlns="http://soap.sforce.com/2006/04/metadata">
+    <active>true</active>
+    <entityName>Lead</entityName>
+    <fieldName>Status</fieldName>
+    <masterLabel>Adashe Enquiry Follow-up</masterLabel>
+    <pathAssistantSteps>
+        <fieldNames>Applicant_Type__c</fieldNames>
+        <fieldNames>Association_Group_Name__c</fieldNames>
+        <info>Review the new enquiry and identify the applicant type and the group or community they represent. Confirm that contact details are available.</info>
+        <picklistValueName>Open - Not Contacted</picklistValueName>
+    </pathAssistantSteps>
+    <pathAssistantSteps>
+        <fieldNames>Phone</fieldNames>
+        <fieldNames>Email</fieldNames>
+        <info>Contact the applicant, acknowledge the enquiry and record the outcome of the initial conversation.</info>
+        <picklistValueName>Working - Contacted</picklistValueName>
+    </pathAssistantSteps>
+    <pathAssistantSteps>
+        <fieldNames>Enquiry_Requirements__c</fieldNames>
+        <info>Record the applicant's response and any additional information received.</info>
+        <picklistValueName>Response Received</picklistValueName>
+    </pathAssistantSteps>
+    <pathAssistantSteps>
+        <fieldNames>Group_Size__c</fieldNames>
+        <fieldNames>Enquiry_Location__c</fieldNames>
+        <info>Assess the applicant's needs, group size, location and suitability for Adashe.</info>
+        <picklistValueName>Qualification</picklistValueName>
+    </pathAssistantSteps>
+    <pathAssistantSteps>
+        <fieldNames>Enquiry_Requirements__c</fieldNames>
+        <info>Review onboarding requirements, applicable fees or subscriptions, verification needs and the proposed onboarding approach. Approval does not automatically create a group or convert the Lead.</info>
+        <picklistValueName>Onboarding Review</picklistValueName>
+    </pathAssistantSteps>
+    <pathAssistantSteps>
+        <fieldNames>Enquiry_Requirements__c</fieldNames>
+        <info>The enquiry has passed the platform administrator's review. Coordinate the approved onboarding process. Lead conversion remains a separate action.</info>
+        <picklistValueName>Approved</picklistValueName>
+    </pathAssistantSteps>
+    <pathAssistantSteps>
+        <info>The Lead has been converted through Salesforce Lead conversion.</info>
+        <picklistValueName>Closed - Converted</picklistValueName>
+    </pathAssistantSteps>
+    <pathAssistantSteps>
+        <info>The enquiry will not proceed. Record the reason in the Lead details.</info>
+        <picklistValueName>Closed - Not Converted</picklistValueName>
+    </pathAssistantSteps>
+    <recordTypeName>__MASTER__</recordTypeName>
+</PathAssistant>

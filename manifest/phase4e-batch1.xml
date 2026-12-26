@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Package xmlns="http://soap.sforce.com/2006/04/metadata">
+    <types>
+        <members>Lead.Applicant_Type__c</members>
+        <members>Lead.Association_Group_Name__c</members>
+        <members>Lead.Group_Size__c</members>
+        <members>Lead.Enquiry_Location__c</members>
+        <members>Lead.Enquiry_Requirements__c</members>
+        <name>CustomField</name>
+    </types>
+    <types>
+        <members>LeadStatus</members>
+        <name>StandardValueSet</name>
+    </types>
+    <types>
+        <members>Adashe_Enquiry_Path</members>
+        <name>PathAssistant</name>
+    </types>
+    <version>65.0</version>
+</Package>

@@ -1,0 +1,106 @@
+<template>
+    <section class="enquiry-section" id="enquiry">
+        <div class="enquiry-heading">
+            <p class="section-kicker">START A CONVERSATION</p>
+            <h2>Let's build stronger communities together.</h2>
+            <p>Tell us about yourself or your savings community. Our team will review your enquiry and contact you about the next steps.</p>
+        </div>
+
+        <template if:true={submitted}>
+            <div class="success-message" role="status">
+                <h3>Thank you for contacting Adashe.</h3>
+                <p>Your enquiry has been submitted. Our team will review it and contact you.</p>
+            </div>
+        </template>
+
+        <template if:false={submitted}>
+            <form class="enquiry-form"
+                action="https://webto.salesforce.com/servlet/servlet.WebToLead?encoding=UTF-8"
+                method="POST"
+                onsubmit={handleSubmit}>
+
+                <input type="hidden" name="oid" value="00Dfj00000snIb0EAE"/>
+                <input type="hidden" name="retURL" value={returnUrl}/>
+                <input type="hidden" name="lead_source" value="Web"/>
+                <input type="hidden" name="status" value="Open - Not Contacted"/>
+                <input type="hidden" name="company" value={companyValue}/>
+
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="firstName">First name</label>
+                        <input id="firstName" name="first_name" type="text" maxlength="40" required/>
+                    </div>
+
+                    <div class="field">
+                        <label for="lastName">Last name</label>
+                        <input id="lastName" name="last_name" type="text" maxlength="80" required/>
+                    </div>
+
+                    <div class="field">
+                        <label for="email">Email address</label>
+                        <input id="email" name="email" type="email" maxlength="80" required/>
+                    </div>
+
+                    <div class="field">
+                        <label for="phone">Phone number</label>
+                        <input id="phone" name="phone" type="tel" maxlength="40" required/>
+                    </div>
+
+                    <div class="field">
+                        <label for="applicantType">I am enquiring as</label>
+                        <select id="applicantType" name="00Nfj000062XbSnEAK"
+                            onchange={handleApplicantTypeChange} required>
+                            <option value="">Select an option</option>
+                            <option value="Individual">An individual</option>
+                            <option value="Prospective Chairman">A prospective chairman</option>
+                            <option value="Association or Group Representative">An association or group representative</option>
+                            <option value="Community Representative">A community representative</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="groupName">Association, group or community name</label>
+                        <input id="groupName" name="00Nfj000062XbSoEAK"
+                            type="text" maxlength="255"/>
+                    </div>
+
+                    <div class="field">
+                        <label for="groupSize">Approximate group size</label>
+                        <input id="groupSize" name="00Nfj000062XbSrEAK"
+                            type="number" min="1" max="999999999" step="1"/>
+                    </div>
+
+                    <div class="field">
+                        <label for="location">Location</label>
+                        <input id="location" name="00Nfj000062XbSpEAK"
+                            type="text" maxlength="255" placeholder="Town, state and country"/>
+                    </div>
+
+                    <div class="field full-width">
+                        <label for="requirements">Tell us what you need</label>
+                        <textarea id="requirements" name="00Nfj000062XbSqEAK"
+                            rows="5" maxlength="32000"
+                            placeholder="Describe your savings community, goals or questions."></textarea>
+                    </div>
+                </div>
+
+                <p class="privacy-note">
+                    Submitting this form gives Adashe permission to contact you about this enquiry.
+                    It does not automatically create a group or membership.
+                </p>
+
+                <button class="submit-button" type="submit">
+                    Submit enquiry <span aria-hidden="true">→</span>
+                </button>
+            </form>
+        </template>
+
+        <div class="member-note">
+            <p>Already an Adashe member?</p>
+            <a href="/login">Sign in to your account</a>
+            <span> · </span>
+            <a href="/register">Activate your invited account</a>
+        </div>
+    </section>
+</template>

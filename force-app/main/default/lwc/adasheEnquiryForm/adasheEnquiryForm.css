@@ -1,0 +1,170 @@
+:host {
+    display: block;
+    color: #18382b;
+}
+
+.enquiry-section {
+    margin-top: 65px;
+    padding: clamp(28px, 5vw, 58px);
+    border: 1px solid #e5ede5;
+    border-radius: 22px;
+    background: #f7faf6;
+}
+
+.enquiry-heading {
+    max-width: 680px;
+    margin: 0 auto 30px;
+    text-align: center;
+}
+
+.section-kicker {
+    color: #56806a;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .17em;
+}
+
+.enquiry-heading h2 {
+    margin: 12px 0;
+    color: #1b4531;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(28px, 4vw, 40px);
+    font-weight: 500;
+}
+
+.enquiry-heading > p:last-child {
+    color: #718177;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.enquiry-form {
+    max-width: 850px;
+    margin: auto;
+    padding: clamp(20px, 4vw, 36px);
+    border: 1px solid #e6ede6;
+    border-radius: 16px;
+    background: #fff;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.field label {
+    color: #345440;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.field input,
+.field select,
+.field textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 45px;
+    padding: 11px 12px;
+    border: 1px solid #dce6dd;
+    border-radius: 8px;
+    background: #fff;
+    color: #244533;
+    font: inherit;
+    font-size: 13px;
+}
+
+.field textarea {
+    resize: vertical;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+    outline: 2px solid #b7d9c1;
+    border-color: #168052;
+}
+
+.full-width {
+    grid-column: 1 / -1;
+}
+
+.privacy-note {
+    margin: 22px 0;
+    color: #7b8980;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.submit-button {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    gap: 22px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 9px;
+    background: #0f6848;
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.submit-button:hover {
+    background: #0a5339;
+}
+
+.member-note {
+    margin-top: 25px;
+    color: #75847a;
+    font-size: 12px;
+    text-align: center;
+}
+
+.member-note p {
+    display: inline;
+    margin-right: 5px;
+}
+
+.member-note a {
+    color: #0f6848;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.success-message {
+    max-width: 760px;
+    margin: auto;
+    padding: 30px;
+    border: 1px solid #cce5d0;
+    border-radius: 14px;
+    background: #edf7ed;
+    color: #24563a;
+    text-align: center;
+}
+
+.success-message h3 {
+    font-family: Georgia, serif;
+    font-size: 24px;
+}
+
+@media (max-width: 600px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .full-width {
+        grid-column: auto;
+    }
+
+    .enquiry-section {
+        padding: 22px 15px;
+    }
+}
