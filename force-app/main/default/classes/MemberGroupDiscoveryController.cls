@@ -37,6 +37,7 @@ public without sharing class MemberGroupDiscoveryController {
         Integer safeSize = pageSize == null || pageSize < 1
             ? DEFAULT_PAGE_SIZE : Math.min(pageSize, MAX_PAGE_SIZE);
         String normalizedSearch = String.isBlank(searchTerm) ? null : searchTerm.trim();
+        String searchPattern = normalizedSearch == null ? null : '%' + normalizedSearch + '%';
 
         Set<Id> unavailableGroupIds = new Set<Id>();
         for (Membership__c membership : [
@@ -56,26 +57,18 @@ public without sharing class MemberGroupDiscoveryController {
             unavailableGroupIds.add(requestRecord.Savings_Group__c);
         }
 
-        List<Savings_Group__c> candidates = [
-            SELECT Id, Name, Description__c, Group_Type__c,
-                   Contribution_Amount__c, Frequency__c
-            FROM Savings_Group__c
-            WHERE Status__c = 'Active'
-            WITH SYSTEM_MODE
-            ORDER BY Name
-            LIMIT :MAX_GROUP_SCAN
-        ];
+        String groupQuery =
+            'SELECT Id, Name, Description__c, Group_Type__c, Contribution_Amount__c, Frequency__c ' +
+            'FROM Savings_Group__c WHERE Status__c = \'Active\'';
+        if (searchPattern != null) {
+            groupQuery += ' AND (Name LIKE :searchPattern OR Description__c LIKE :searchPattern)';
+        }
+        groupQuery += ' WITH SYSTEM_MODE ORDER BY Name LIMIT ' + MAX_GROUP_SCAN;
+        List<Savings_Group__c> candidates = Database.query(groupQuery);
 
         List<GroupCard> visibleGroups = new List<GroupCard>();
         for (Savings_Group__c groupRecord : candidates) {
             if (unavailableGroupIds.contains(groupRecord.Id)) continue;
-            if (normalizedSearch != null) {
-                Boolean nameMatches = groupRecord.Name != null
-                    && groupRecord.Name.toLowerCase().contains(normalizedSearch.toLowerCase());
-                Boolean descriptionMatches = groupRecord.Description__c != null
-                    && groupRecord.Description__c.toLowerCase().contains(normalizedSearch.toLowerCase());
-                if (!nameMatches && !descriptionMatches) continue;
-            }
             GroupCard card = new GroupCard();
             card.groupId = groupRecord.Id;
             card.groupName = groupRecord.Name;

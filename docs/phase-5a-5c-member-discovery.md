@@ -1,7 +1,7 @@
 # Phase 5A–5C: Member Group Discovery and Join Requests
 
 ## Included
-- 5A: Private `Group_Join_Request__c` data model, member/group lookups, status, optional member message, submission timestamp and unique pending-request key.
+- 5A: Private `Group_Join_Request__c` data model, member/group lookups, status, optional member message, submission timestamp and unique member/group request key.
 - 5B: Active-group catalog with search and pagination. Groups where the member already has an Active membership or Pending request are excluded.
 - 5C: Authenticated member request submission and personal request-history tracking.
 - Dedicated `Adashe_Member_Group_Discovery` permission set and deployment manifest.
@@ -12,7 +12,6 @@
 - The UI/API exposes no member wallets, ledger entries, contributions, or other members' join requests.
 - The permission set grants Apex access and read-only object permissions; it does not grant direct join-request CRUD or View All/Modify All.
 - Approval/rejection, chairman review, membership creation, invitation and activation integration are deliberately excluded. They belong to Phase 5D–5F.
-- `Request_Key__c` is unique but intentionally optional. Phase 5D/5E must clear it when a request leaves Pending, allowing a member to submit a fresh request after a prior decision while preserving request history.
 
 ## Deploy from the repository root
 ```bash

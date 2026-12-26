@@ -18,10 +18,12 @@ private class MemberGroupDiscoveryControllerTest {
         );
         insert memberUser;
 
+        // Create the custom Member record without a User link while in runAs.
+        // The existing MemberUserLinkGuard performs a cross-record lookup when
+        // User__c is populated; linking it under the original test context
+        // avoids executing that query as the newly-created Standard User.
         System.runAs(memberUser) {
-            Member__c member = new Member__c(Name = 'Phase 5 Test Member', User__c = memberUser.Id);
-            insert member;
-
+            insert new Member__c(Name = 'Phase 5 Test Member');
             insert new List<Savings_Group__c>{
                 new Savings_Group__c(Name='Phase 5 Discoverable Alpha', Status__c='Active',
                     Group_Type__c='Fixed Savings', Contribution_Amount__c=5000, Frequency__c='Monthly',
@@ -33,14 +35,16 @@ private class MemberGroupDiscoveryControllerTest {
                     Group_Type__c='Fixed Savings', Contribution_Amount__c=1000, Frequency__c='Monthly')
             };
         }
+
+        Member__c member = [
+            SELECT Id FROM Member__c WHERE Name = 'Phase 5 Test Member' LIMIT 1
+        ];
+        member.User__c = memberUser.Id;
+        update member;
     }
 
     private static User getMemberUser() {
         return [SELECT Id FROM User WHERE Username = :MEMBER_USERNAME LIMIT 1];
-    }
-
-    private static Member__c getMember() {
-        return [SELECT Id FROM Member__c WHERE User__c = :getMemberUser().Id LIMIT 1];
     }
 
     private static Savings_Group__c getActiveGroup() {
