@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Savings_Group__c</fullName>
+    <label>Savings Group</label>
+    <referenceTo>Savings_Group__c</referenceTo>
+    <relationshipLabel>Join Requests</relationshipLabel>
+    <relationshipName>Join_Requests</relationshipName>
+    <required>true</required>
+    <deleteConstraint>Restrict</deleteConstraint>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

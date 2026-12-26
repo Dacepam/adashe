@@ -1,0 +1,85 @@
+<template>
+    <lightning-card title="Discover Savings Groups" icon-name="standard:groups">
+        <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+            <lightning-input type="search" label="Search groups" value={searchTerm}
+                onchange={handleSearchChange} placeholder="Search by group name or description">
+            </lightning-input>
+            <template if:true={errorMessage}>
+                <div class="slds-text-color_error slds-m-top_small" role="alert">{errorMessage}</div>
+            </template>
+            <template if:true={isLoading}>
+                <lightning-spinner alternative-text="Loading groups"></lightning-spinner>
+            </template>
+            <template if:true={hasGroups}>
+                <div class="group-grid slds-m-top_medium">
+                    <template for:each={groups} for:item="group">
+                        <article key={group.groupId} class="group-card slds-box">
+                            <h3 class="slds-text-heading_small">{group.groupName}</h3>
+                            <p class="slds-m-top_x-small">{group.description}</p>
+                            <dl class="slds-m-top_small">
+                                <div><dt>Type</dt><dd>{group.groupType}</dd></div>
+                                <div><dt>Contribution</dt><dd>{group.contributionDisplay}</dd></div>
+                                <div><dt>Frequency</dt><dd>{group.frequency}</dd></div>
+                            </dl>
+                            <lightning-button class="slds-m-top_medium" label="Request to Join"
+                                variant="brand" data-group-id={group.groupId}
+                                onclick={handleRequestJoin} disabled={isSubmitting}>
+                            </lightning-button>
+                        </article>
+                    </template>
+                </div>
+                <div class="slds-m-top_medium slds-grid slds-grid_align-spread">
+                    <lightning-button label="Previous" onclick={previousPage} disabled={isFirstPage}></lightning-button>
+                    <span>Page {pageNumber} · {totalCount} groups</span>
+                    <lightning-button label="Next" onclick={nextPage} disabled={isLastPage}></lightning-button>
+                </div>
+            </template>
+            <template if:false={hasGroups}>
+                <template if:false={isLoading}>
+                    <p class="slds-m-top_medium">No groups are currently available for a join request.</p>
+                </template>
+            </template>
+        </div>
+    </lightning-card>
+
+    <lightning-card title="My Join Requests" icon-name="standard:approval" class="slds-m-top_medium">
+        <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+            <template if:true={hasRequests}>
+                <template for:each={requests} for:item="request">
+                    <div key={request.requestId} class="request-row slds-p-vertical_small">
+                        <div>
+                            <strong>{request.groupName}</strong>
+                            <p class="slds-text-body_small">{request.requestNumber} · {request.submittedDisplay}</p>
+                        </div>
+                        <lightning-badge label={request.status}></lightning-badge>
+                    </div>
+                </template>
+            </template>
+            <template if:false={hasRequests}>
+                <p>No join requests submitted yet.</p>
+            </template>
+        </div>
+    </lightning-card>
+
+    <template if:true={showMessageDialog}>
+        <section role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="join-dialog-heading"
+            class="slds-modal slds-fade-in-open">
+            <div class="slds-modal__container">
+                <header class="slds-modal__header">
+                    <h2 id="join-dialog-heading" class="slds-text-heading_medium">Request to join {selectedGroupName}</h2>
+                </header>
+                <div class="slds-modal__content slds-p-around_medium">
+                    <lightning-textarea label="Message to the group chairman (optional)"
+                        value={requestMessage} maxlength="2000" onchange={handleMessageChange}>
+                    </lightning-textarea>
+                </div>
+                <footer class="slds-modal__footer">
+                    <lightning-button label="Cancel" onclick={closeDialog}></lightning-button>
+                    <lightning-button class="slds-m-left_small" label="Submit Request" variant="brand"
+                        onclick={submitRequest} disabled={isSubmitting}></lightning-button>
+                </footer>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+</template>

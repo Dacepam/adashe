@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Package xmlns="http://soap.sforce.com/2006/04/metadata">
+    <types>
+        <members>Group_Join_Request__c</members>
+        <name>CustomObject</name>
+    </types>
+    <types>
+        <members>Group_Join_Request__c.Member__c</members>
+        <members>Group_Join_Request__c.Savings_Group__c</members>
+        <members>Group_Join_Request__c.Request_Status__c</members>
+        <members>Group_Join_Request__c.Request_Message__c</members>
+        <members>Group_Join_Request__c.Submitted_At__c</members>
+        <members>Group_Join_Request__c.Request_Key__c</members>
+        <name>CustomField</name>
+    </types>
+    <types>
+        <members>MemberGroupDiscoveryController</members>
+        <members>MemberGroupDiscoveryControllerTest</members>
+        <name>ApexClass</name>
+    </types>
+    <types>
+        <members>memberGroupDiscovery</members>
+        <name>LightningComponentBundle</name>
+    </types>
+    <types>
+        <members>Adashe_Member_Group_Discovery</members>
+        <name>PermissionSet</name>
+    </types>
+    <version>65.0</version>
+</Package>

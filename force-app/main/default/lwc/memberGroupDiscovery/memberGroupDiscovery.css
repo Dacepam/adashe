@@ -1,0 +1,33 @@
+.group-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1rem;
+}
+.group-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 14rem;
+}
+.group-card dl {
+    display: grid;
+    gap: 0.35rem;
+}
+.group-card dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+}
+.group-card dt {
+    color: var(--lwc-colorTextLabel, #444);
+}
+.group-card dd {
+    font-weight: 600;
+    text-align: right;
+}
+.request-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: 1px solid var(--lwc-colorBorder, #dddbda);
+}
