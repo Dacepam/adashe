@@ -50,10 +50,12 @@ private class ChairmanJoinRequestControllerTest {
             WHERE Name = 'Adashe_Chairman_Join_Requests'
             LIMIT 1
         ];
-        insert new PermissionSetAssignment(
-            AssigneeId = chairman.Id,
-            PermissionSetId = chairmanPermission.Id
-        );
+        System.runAs(runningUser) {
+            insert new PermissionSetAssignment(
+                AssigneeId = chairman.Id,
+                PermissionSetId = chairmanPermission.Id
+            );
+        }
     }
 
     private static User getChairman() {
@@ -251,10 +253,12 @@ private class ChairmanJoinRequestControllerTest {
             }
             System.assertEquals(true, invalidDecisionBlocked);
 
+            String oversizedNotes = '';
+            for (Integer i = 0; i < 1001; i++) oversizedNotes += 'x';
             Boolean oversizedNotesBlocked = false;
             try {
                 ChairmanJoinRequestController.decideJoinRequest(
-                    requestRecord.Id, 'Rejected', String.valueOf('x').repeat(1001)
+                    requestRecord.Id, 'Rejected', oversizedNotes
                 );
             } catch (AuraHandledException expectedError) {
                 oversizedNotesBlocked = true;
