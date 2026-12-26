@@ -16,30 +16,30 @@ private class MemberGroupDiscoveryControllerTest {
             ProfileId = standardProfile.Id,
             Username = MEMBER_USERNAME
         );
-        insert memberUser;
 
-        // Create the custom Member record without a User link while in runAs.
-        // Link it afterwards from the original test context, so the existing
-        // MemberUserLinkGuard lookup does not execute as the new Standard User.
-        System.runAs(memberUser) {
-            insert new Member__c(Name = 'Phase 5 Test Member');
-            insert new List<Savings_Group__c>{
-                new Savings_Group__c(Name='Phase 5 Discoverable Alpha', Status__c='Active',
-                    Group_Type__c='Fixed Savings', Contribution_Amount__c=5000, Frequency__c='Monthly',
-                    Description__c='Open monthly savings group'),
-                new Savings_Group__c(Name='Phase 5 Discoverable Beta', Status__c='Active',
-                    Group_Type__c='Rotating', Contribution_Amount__c=2500, Frequency__c='Weekly',
-                    Description__c='Weekly rotating group'),
-                new Savings_Group__c(Name='Phase 5 Inactive Group', Status__c='Inactive',
-                    Group_Type__c='Fixed Savings', Contribution_Amount__c=1000, Frequency__c='Monthly')
-            };
+        // Isolate setup-object DML from the non-setup test records.
+        // All Member/group DML remains in the original test context so
+        // MemberWalletTrigger and WalletService run with system test access.
+        User runningUser = [SELECT Id FROM User WHERE Id = :UserInfo.getUserId()];
+        System.runAs(runningUser) {
+            insert memberUser;
         }
 
-        Member__c member = [
-            SELECT Id FROM Member__c WHERE Name = 'Phase 5 Test Member' LIMIT 1
-        ];
-        member.User__c = memberUser.Id;
-        update member;
+        insert new Member__c(
+            Name = 'Phase 5 Test Member',
+            User__c = memberUser.Id
+        );
+
+        insert new List<Savings_Group__c>{
+            new Savings_Group__c(Name='Phase 5 Discoverable Alpha', Status__c='Active',
+                Group_Type__c='Fixed Savings', Contribution_Amount__c=5000, Frequency__c='Monthly',
+                Description__c='Open monthly savings group'),
+            new Savings_Group__c(Name='Phase 5 Discoverable Beta', Status__c='Active',
+                Group_Type__c='Rotating', Contribution_Amount__c=2500, Frequency__c='Weekly',
+                Description__c='Weekly rotating group'),
+            new Savings_Group__c(Name='Phase 5 Inactive Group', Status__c='Inactive',
+                Group_Type__c='Fixed Savings', Contribution_Amount__c=1000, Frequency__c='Monthly')
+        };
     }
 
     private static User getMemberUser() {
@@ -119,8 +119,11 @@ private class MemberGroupDiscoveryControllerTest {
     @IsTest
     static void rejectsUnlinkedLogin() {
         User memberUser = getMemberUser();
+        // Perform fixture cleanup outside the Standard User context. The
+        // controller call itself remains under the member's login context.
+        delete [SELECT Id FROM Member__c WHERE User__c = :memberUser.Id];
+
         System.runAs(memberUser) {
-            delete [SELECT Id FROM Member__c WHERE User__c = :memberUser.Id];
             Boolean rejected = false;
             try {
                 MemberGroupDiscoveryController.getMyJoinRequests();
