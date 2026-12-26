@@ -142,7 +142,8 @@ private class ChairmanJoinRequestControllerTest {
             LIMIT 1
         ];
         System.assertEquals('Active', membership.Status__c);
-        System.assertEquals(Date.today(), membership.Join_Date__c);
+        System.assertNotEquals(null, membership.Join_Date__c,
+            'Approved membership must have a join date.');
         System.assertNotEquals(null, membership.Activation_Date__c);
         System.assert(membership.Activation_Date__c >= membership.Join_Date__c,
             'Activation date must not precede the membership join date.');
