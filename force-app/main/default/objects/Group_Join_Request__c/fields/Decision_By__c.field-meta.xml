@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Decision_By__c</fullName>
+    <label>Decision By</label>
+    <referenceTo>User</referenceTo>
+    <relationshipLabel>Join Request Decisions</relationshipLabel>
+    <relationshipName>Join_Request_Decisions</relationshipName>
+    <required>false</required>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>
