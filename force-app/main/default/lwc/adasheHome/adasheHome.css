@@ -472,3 +472,12 @@
 .experience-switch { border:0; border-radius:999px; padding:.65rem 1rem; background:transparent; color:#42614d; font-size:.82rem; font-weight:700; cursor:pointer; }
 .experience-switch_active { background:#145d40; color:#fff; box-shadow:0 2px 8px rgba(20,93,64,.16); }
 @media (max-width:480px) { .experience-switcher { width:100%; } .experience-switch { flex:1; padding:.6rem .5rem; font-size:.72rem; } }
+
+.authenticated-home { min-height:60vh; max-width:1500px; margin:0 auto; padding:clamp(12px,2vw,26px); color:#18231f; }
+.portal-error { max-width:900px; margin:18px auto; padding:15px 18px; border:1px solid #f0d0ca; border-radius:12px; background:#fff5f3; color:#9c3d32; font-size:12px; }
+.experience-switcher { display:flex; justify-content:center; gap:5px; width:fit-content; max-width:100%; margin:0 auto 22px; padding:5px; border:1px solid #e2e9e2; border-radius:999px; background:#fff; box-shadow:0 5px 18px rgba(18,60,50,.05); }
+.experience-switch { min-height:39px; padding:9px 17px; border:0; border-radius:999px; background:transparent; color:#718078; font-size:11px; font-weight:750; cursor:pointer; }
+.experience-switch:hover { color:#123c32; background:#f2f6f2; }
+.experience-switch_active { background:#123c32; color:#fff; box-shadow:0 3px 10px rgba(18,60,50,.16); }
+.experience-switch_active:hover { background:#0b2b24; color:#fff; }
+@media(max-width:480px) { .authenticated-home { padding:8px; } .experience-switcher { width:100%; } .experience-switch { flex:1; padding:8px 6px; font-size:10px; } }
