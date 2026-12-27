@@ -1,15 +1,108 @@
 /*
- * Your global styles here
+ * Adashe Experience Cloud — premium fintech design system
+ * Theme: forest green, warm ivory, champagne gold.
+ * Keep styles global and component-safe; individual LWCs own their internal layouts.
  */
+
+:root {
+    --adashe-forest: #123c32;
+    --adashe-forest-deep: #0b2b24;
+    --adashe-forest-soft: #e8f0ec;
+    --adashe-ivory: #f7f6f1;
+    --adashe-paper: #ffffff;
+    --adashe-gold: #c6a66b;
+    --adashe-gold-soft: #f3ecdf;
+    --adashe-ink: #18231f;
+    --adashe-muted: #718078;
+    --adashe-border: #e6e9e4;
+    --adashe-success: #287a55;
+    --adashe-danger: #b94a48;
+    --adashe-radius-sm: 10px;
+    --adashe-radius-md: 16px;
+    --adashe-radius-lg: 22px;
+    --adashe-shadow-card: 0 8px 28px rgba(18, 60, 50, 0.06);
+    --adashe-shadow-float: 0 16px 44px rgba(18, 60, 50, 0.12);
+}
+
 html,
 body {
-    height: 100%;
-}
-
-html {
-    background: white;
+    min-height: 100%;
+    margin: 0;
+    background: var(--adashe-ivory);
+    color: var(--adashe-ink);
+    font-family: Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
 }
 
 body {
-    margin: 0;
+    line-height: 1.55;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+a {
+    color: var(--adashe-forest);
+    text-underline-offset: 3px;
+}
+
+a:hover {
+    color: var(--adashe-forest-deep);
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+:focus-visible {
+    outline: 3px solid rgba(198, 166, 107, 0.72);
+    outline-offset: 2px;
+}
+
+/* Salesforce base surfaces inherit the Adashe canvas rather than default white. */
+.siteforceContentArea,
+.siteforceContentArea .comm-layout-column,
+.comm-page-custom,
+.comm-page-home {
+    background-color: var(--adashe-ivory);
+}
+
+/* Consistent, restrained form treatment for standard Experience components. */
+.slds-input,
+.slds-textarea,
+.slds-select {
+    min-height: 44px;
+    border: 1px solid var(--adashe-border);
+    border-radius: var(--adashe-radius-sm);
+    box-shadow: none;
+}
+
+.slds-input:focus,
+.slds-textarea:focus,
+.slds-select:focus {
+    border-color: var(--adashe-forest);
+    box-shadow: 0 0 0 1px var(--adashe-forest);
+}
+
+/* Responsive page gutters. Components should use their own internal grid. */
+@media (max-width: 767px) {
+    .siteforceContentArea {
+        padding-left: 0;
+        padding-right: 0;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    a,
+    button,
+    .slds-button {
+        transition: color 160ms ease, background-color 160ms ease,
+            border-color 160ms ease, box-shadow 160ms ease,
+            transform 160ms ease;
+    }
 }
