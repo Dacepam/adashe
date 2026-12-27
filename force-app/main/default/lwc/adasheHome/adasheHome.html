@@ -105,11 +105,11 @@
                 <nav class="portal-navigation" aria-label="Adashe portal sections">
                     <button type="button" class={dashboardNavClass} data-section="dashboard"
                         onclick={handleSectionChange}>Overview</button>
-                    <template if:true={memberAvailable}>
+                    <template if:true={showDiscoveryNavigation}>
                         <button type="button" class={discoveryNavClass} data-section="discover"
                             onclick={handleSectionChange}>Discover groups</button>
                     </template>
-                    <template if:true={chairmanAvailable}>
+                    <template if:true={showRequestsNavigation}>
                         <button type="button" class={requestsNavClass} data-section="requests"
                             onclick={handleSectionChange}>Join requests</button>
                     </template>
