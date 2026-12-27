@@ -9,6 +9,7 @@ export default class AdasheHome extends LightningElement {
     memberAvailable = false;
     chairmanAvailable = false;
     activeExperience = 'member';
+    activeSection = 'dashboard';
     chairmanDashboardLabel = 'Chairman dashboard';
     error;
 
@@ -16,14 +17,38 @@ export default class AdasheHome extends LightningElement {
         return this.memberAvailable && this.chairmanAvailable;
     }
 
+    get showPortalNavigation() {
+        return this.memberAvailable || this.chairmanAvailable;
+    }
+
     get showMemberDashboard() {
-        return this.memberAvailable &&
+        return this.activeSection === 'dashboard' && this.memberAvailable &&
             (!this.chairmanAvailable || this.activeExperience === 'member');
     }
 
     get showChairmanDashboard() {
-        return this.chairmanAvailable &&
+        return this.activeSection === 'dashboard' && this.chairmanAvailable &&
             (!this.memberAvailable || this.activeExperience === 'chairman');
+    }
+
+    get showGroupDiscovery() {
+        return this.activeSection === 'discover' && this.memberAvailable;
+    }
+
+    get showJoinRequestManager() {
+        return this.activeSection === 'requests' && this.chairmanAvailable;
+    }
+
+    get dashboardNavClass() {
+        return this.activeSection === 'dashboard' ? 'portal-nav-item portal-nav-item_active' : 'portal-nav-item';
+    }
+
+    get discoveryNavClass() {
+        return this.activeSection === 'discover' ? 'portal-nav-item portal-nav-item_active' : 'portal-nav-item';
+    }
+
+    get requestsNavClass() {
+        return this.activeSection === 'requests' ? 'portal-nav-item portal-nav-item_active' : 'portal-nav-item';
     }
 
     get memberSwitchClass() {
@@ -40,6 +65,14 @@ export default class AdasheHome extends LightningElement {
         const experience = event.currentTarget.dataset.experience;
         if (experience === 'member' || experience === 'chairman') {
             this.activeExperience = experience;
+            this.activeSection = 'dashboard';
+        }
+    }
+
+    handleSectionChange(event) {
+        const section = event.currentTarget.dataset.section;
+        if (['dashboard', 'discover', 'requests'].includes(section)) {
+            this.activeSection = section;
         }
     }
 
