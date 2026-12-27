@@ -6,9 +6,9 @@
     "definitionName": "talon-template-byo:branding",
     "values": {
       "BackgroundColor": "#F7F6F1",
-      "BaseFont": "Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif",
+      "BaseFont": "Inter",
       "BaseFontSize": "1rem",
-      "BodyFont": "Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif",
+      "BodyFont": "Inter",
       "BodyFontSize": "1rem",
       "BodyFontStyle": "normal",
       "BodyFontWeight": "400",
