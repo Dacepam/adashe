@@ -31,6 +31,7 @@ export default class MemberGroupDiscovery extends LightningElement {
     }
 
     get hasGroups() { return this.groups.length > 0; }
+    get totalPages() { return Math.max(1, Math.ceil(this.totalCount / PAGE_SIZE)); }
     get hasRequests() { return this.requests.length > 0; }
     get isFirstPage() { return this.pageNumber <= 1; }
     get isLastPage() { return this.pageNumber * PAGE_SIZE >= this.totalCount; }
