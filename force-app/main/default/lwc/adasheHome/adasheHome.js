@@ -31,12 +31,22 @@ export default class AdasheHome extends LightningElement {
             (!this.memberAvailable || this.activeExperience === 'chairman');
     }
 
+    get showDiscoveryNavigation() {
+        return this.memberAvailable &&
+            (!this.chairmanAvailable || this.activeExperience === 'member');
+    }
+
+    get showRequestsNavigation() {
+        return this.chairmanAvailable &&
+            (!this.memberAvailable || this.activeExperience === 'chairman');
+    }
+
     get showGroupDiscovery() {
-        return this.activeSection === 'discover' && this.memberAvailable;
+        return this.activeSection === 'discover' && this.showDiscoveryNavigation;
     }
 
     get showJoinRequestManager() {
-        return this.activeSection === 'requests' && this.chairmanAvailable;
+        return this.activeSection === 'requests' && this.showRequestsNavigation;
     }
 
     get dashboardNavClass() {
