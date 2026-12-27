@@ -481,3 +481,9 @@
 .experience-switch_active { background:#123c32; color:#fff; box-shadow:0 3px 10px rgba(18,60,50,.16); }
 .experience-switch_active:hover { background:#0b2b24; color:#fff; }
 @media(max-width:480px) { .authenticated-home { padding:8px; } .experience-switcher { width:100%; } .experience-switch { flex:1; padding:8px 6px; font-size:10px; } }
+
+.portal-navigation { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:5px; width:fit-content; max-width:100%; margin:0 auto 22px; padding:5px; border:1px solid #e2e9e2; border-radius:12px; background:rgba(255,255,255,.78); }
+.portal-nav-item { min-height:37px; padding:8px 15px; border:0; border-radius:8px; background:transparent; color:#718078; font-size:11px; font-weight:750; cursor:pointer; }
+.portal-nav-item:hover { background:#f2f6f2; color:#123c32; }
+.portal-nav-item_active { background:#e8f0ec; color:#123c32; box-shadow:inset 0 0 0 1px #d7e3dc; }
+@media(max-width:480px) { .portal-navigation { width:100%; } .portal-nav-item { flex:1; padding:8px 6px; font-size:10px; } }
