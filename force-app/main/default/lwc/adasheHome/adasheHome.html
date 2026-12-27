@@ -103,9 +103,9 @@
             </template>
             <template if:true={showPortalNavigation}>
                 <nav class="portal-navigation" aria-label="Adashe portal sections">
+                    <button type="button" class={dashboardNavClass} data-section="dashboard"
+                        onclick={handleSectionChange}>Overview</button>
                     <template if:true={memberAvailable}>
-                        <button type="button" class={dashboardNavClass} data-section="dashboard"
-                            onclick={handleSectionChange}>Overview</button>
                         <button type="button" class={discoveryNavClass} data-section="discover"
                             onclick={handleSectionChange}>Discover groups</button>
                     </template>
