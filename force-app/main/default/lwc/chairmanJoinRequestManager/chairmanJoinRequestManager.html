@@ -1,52 +1,99 @@
 <template>
-    <lightning-card title="Group Join Requests" icon-name="standard:groups">
-        <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+    <main class="requests-page">
+        <header class="page-heading">
+            <div>
+                <p class="eyebrow">GROUP GOVERNANCE</p>
+                <h1>Membership requests</h1>
+                <p class="page-subtitle">Review people who want to join your savings community. Every decision is recorded for accountability.</p>
+            </div>
+            <div class="heading-mark" aria-hidden="true">✳</div>
+        </header>
+
+        <section class="management-panel" aria-labelledby="review-heading">
+            <div class="panel-heading">
+                <div>
+                    <p class="section-kicker">CHAIRMAN WORKSPACE</p>
+                    <h2 id="review-heading">Review applications</h2>
+                </div>
+                <span class="privacy-note"><span class="privacy-dot"></span> Group-scoped access</span>
+            </div>
+
             <template if:true={groups.data}>
-                <lightning-combobox label="Savings group" value={selectedGroupId}
-                    options={groupOptions} onchange={handleGroupChange}
-                    placeholder="Select a group">
-                </lightning-combobox>
+                <div class="group-selector">
+                    <lightning-combobox label="Select a savings group" value={selectedGroupId}
+                        options={groupOptions} onchange={handleGroupChange}
+                        placeholder="Choose a group to review">
+                    </lightning-combobox>
+                </div>
             </template>
             <template if:true={groups.error}>
-                <div class="slds-text-color_error slds-m-top_small">{errorMessage}</div>
+                <div class="error-banner" role="alert">{errorMessage}</div>
             </template>
+
             <template if:true={selectedGroupId}>
-                <div class="slds-m-top_medium">
-                    <template if:true={isLoading}>
-                        <lightning-spinner alternative-text="Loading join requests" size="small"></lightning-spinner>
-                    </template>
-                    <template if:false={isLoading}>
-                        <template if:true={hasRequests}>
+                <div class="queue-heading">
+                    <h3>Pending applications</h3>
+                    <span>{requests.length} awaiting review</span>
+                </div>
+                <template if:true={isLoading}>
+                    <div class="loading-state"><lightning-spinner alternative-text="Loading join requests" size="small"></lightning-spinner></div>
+                </template>
+                <template if:false={isLoading}>
+                    <template if:true={hasRequests}>
+                        <div class="request-grid">
                             <template for:each={requests} for:item="request">
-                                <article key={request.requestId} class="request-card slds-box slds-m-bottom_small">
-                                    <p class="slds-text-heading_small">{request.memberName}</p>
-                                    <p class="slds-text-body_small">{request.memberEmail}</p>
-                                    <p class="slds-text-body_small slds-m-top_x-small">{request.requestNumber} · {request.submittedLabel}</p>
+                                <article key={request.requestId} class="request-card">
+                                    <div class="applicant-header">
+                                        <div class="applicant-avatar" aria-hidden="true">◎</div>
+                                        <div class="applicant-identity">
+                                            <h3>{request.memberName}</h3>
+                                            <p>{request.memberEmail}</p>
+                                        </div>
+                                        <span class="pending-pill">Pending</span>
+                                    </div>
+                                    <p class="request-reference">{request.requestNumber} <span>·</span> {request.submittedLabel}</p>
                                     <template if:true={request.requestMessage}>
-                                        <p class="slds-m-top_small request-message">{request.requestMessage}</p>
+                                        <div class="message-box">
+                                            <span class="message-label">MESSAGE FROM APPLICANT</span>
+                                            <p class="request-message">{request.requestMessage}</p>
+                                        </div>
                                     </template>
-                                    <lightning-textarea data-id={request.requestId}
-                                        label="Decision note (optional)" maxlength="1000">
-                                    </lightning-textarea>
-                                    <div class="slds-m-top_small slds-grid slds-gutters_x-small">
-                                        <div><lightning-button variant="brand" label="Approve"
-                                            data-id={request.requestId} onclick={handleApprove}
-                                            disabled={isSaving}></lightning-button></div>
-                                        <div><lightning-button variant="destructive" label="Reject"
-                                            data-id={request.requestId} onclick={handleReject}
-                                            disabled={isSaving}></lightning-button></div>
+                                    <div class="decision-area">
+                                        <lightning-textarea data-id={request.requestId}
+                                            label="Decision note (optional)" maxlength="1000"
+                                            placeholder="Add context for the audit record">
+                                        </lightning-textarea>
+                                        <div class="decision-actions">
+                                            <button class="approve-button" type="button" data-id={request.requestId}
+                                                onclick={handleApprove} disabled={isSaving}>
+                                                Approve membership
+                                            </button>
+                                            <button class="reject-button" type="button" data-id={request.requestId}
+                                                onclick={handleReject} disabled={isSaving}>
+                                                Decline
+                                            </button>
+                                        </div>
                                     </div>
                                 </article>
                             </template>
-                        </template>
-                        <template if:false={hasRequests}>
-                            <div class="slds-p-vertical_large slds-text-align_center slds-text-color_weak">
-                                No pending join requests for this group.
-                            </div>
-                        </template>
+                        </div>
                     </template>
+                    <template if:false={hasRequests}>
+                        <div class="empty-state">
+                            <span aria-hidden="true">✓</span>
+                            <h3>You're all caught up</h3>
+                            <p>There are no pending join requests for this group. New applications will appear here.</p>
+                        </div>
+                    </template>
+                </template>
+            </template>
+            <template if:false={selectedGroupId}>
+                <div class="select-state">
+                    <span aria-hidden="true">⌑</span>
+                    <p>Select one of your administered groups to review its pending applications.</p>
                 </div>
             </template>
-        </div>
-    </lightning-card>
+        </section>
+        <p class="audit-footnote">Approvals create a group membership and trigger the existing activation and contribution-scheduling rules. Decisions are recorded with the acting chairman and timestamp.</p>
+    </main>
 </template>
