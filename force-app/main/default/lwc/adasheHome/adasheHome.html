@@ -101,11 +101,31 @@
                     </button>
                 </div>
             </template>
+            <template if:true={showPortalNavigation}>
+                <nav class="portal-navigation" aria-label="Adashe portal sections">
+                    <template if:true={memberAvailable}>
+                        <button type="button" class={dashboardNavClass} data-section="dashboard"
+                            onclick={handleSectionChange}>Overview</button>
+                        <button type="button" class={discoveryNavClass} data-section="discover"
+                            onclick={handleSectionChange}>Discover groups</button>
+                    </template>
+                    <template if:true={chairmanAvailable}>
+                        <button type="button" class={requestsNavClass} data-section="requests"
+                            onclick={handleSectionChange}>Join requests</button>
+                    </template>
+                </nav>
+            </template>
             <template if:true={showChairmanDashboard}>
                 <c-admin-portal-dashboard></c-admin-portal-dashboard>
             </template>
             <template if:true={showMemberDashboard}>
                 <c-member-portal-dashboard></c-member-portal-dashboard>
+            </template>
+            <template if:true={showGroupDiscovery}>
+                <c-member-group-discovery></c-member-group-discovery>
+            </template>
+            <template if:true={showJoinRequestManager}>
+                <c-chairman-join-request-manager></c-chairman-join-request-manager>
             </template>
         </main>
     </template>
