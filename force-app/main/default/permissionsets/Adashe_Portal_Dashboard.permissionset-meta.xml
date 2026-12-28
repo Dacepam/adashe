@@ -4,6 +4,10 @@
     <description>Base read access required by Adashe portal dashboards. Assign this with Adashe_Chairman_Dashboard for chairmen and Adashe_Platform_Admin for assigned platform administrators.</description>
 
     <classAccesses>
+        <apexClass>MemberExperienceController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
         <apexClass>PortalDashboardController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
@@ -76,6 +80,8 @@
         <object>Payout__c</object>
         <viewAllRecords>false</viewAllRecords>
     </objectPermissions>
+    <fieldPermissions><editable>false</editable><field>Member__c.Email__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Member__c.Phone__c</field><readable>true</readable></fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
         <field>Member__c.User__c</field>

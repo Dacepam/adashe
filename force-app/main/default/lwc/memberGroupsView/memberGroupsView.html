@@ -1,0 +1,44 @@
+<template>
+    <section class="page">
+        <header class="page-header">
+            <p class="eyebrow">YOUR COMMUNITY</p>
+            <h1>My Groups</h1>
+            <p>All your group memberships, contribution terms and active cycle details.</p>
+        </header>
+        <template lwc:if={loading}>
+            <lightning-spinner alternative-text="Loading your groups"></lightning-spinner>
+        </template>
+        <template lwc:if={error}>
+            <div class="message error" role="alert">{error}</div>
+        </template>
+        <template lwc:if={hasGroups}>
+            <div class="group-list">
+                <template for:each={groups} for:item="group">
+                    <article class="group-card" key={group.membershipId}>
+                        <div class="card-top">
+                            <div><h2>{group.groupName}</h2><p>{group.groupDescription}</p></div>
+                            <lightning-badge label={group.membershipStatus}></lightning-badge>
+                        </div>
+                        <div class="details">
+                            <div><span>Group status</span><strong>{group.groupStatus}</strong></div>
+                            <div><span>Contribution</span><strong><lightning-formatted-number value={group.contributionAmount} format-style="currency" currency-code="NGN"></lightning-formatted-number></strong></div>
+                            <div><span>Frequency</span><strong>{group.frequency}</strong></div>
+                            <div><span>Joined</span><strong><lightning-formatted-date-time value={group.joinDate} year="numeric" month="short" day="2-digit"></lightning-formatted-date-time></strong></div>
+                        </div>
+                        <template lwc:if={group.activeCycleName}>
+                            <div class="cycle">
+                                <h3>Active cycle · {group.activeCycleName}</h3>
+                                <p><lightning-formatted-date-time value={group.cycleStartDate} year="numeric" month="short" day="2-digit"></lightning-formatted-date-time> – <lightning-formatted-date-time value={group.cycleEndDate} year="numeric" month="short" day="2-digit"></lightning-formatted-date-time></p>
+                                <p>Locked terms: <lightning-formatted-number value={group.cycleContributionAmount} format-style="currency" currency-code="NGN"></lightning-formatted-number> · {group.cycleFrequency}</p>
+                            </div>
+                        </template>
+                        <template lwc:if={group.noActiveCycle}><p class="muted">No active savings cycle is currently available.</p></template>
+                    </article>
+                </template>
+            </div>
+        </template>
+        <template lwc:if={showEmpty}>
+            <div class="empty"><h2>No group memberships yet</h2><p>Your approved group memberships will appear here.</p></div>
+        </template>
+    </section>
+</template>

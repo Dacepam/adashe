@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Package xmlns="http://soap.sforce.com/2006/04/metadata">
+    <types>
+        <members>MemberExperienceController</members>
+        <members>MemberExperienceControllerTest</members>
+        <members>MemberContributionController</members>
+        <name>ApexClass</name>
+    </types>
+    <types>
+        <members>adasheHome</members>
+        <members>memberPortalDashboard</members>
+        <members>memberGroupsView</members>
+        <members>memberContributionView</members>
+        <members>memberWalletView</members>
+        <members>memberProfileView</members>
+        <name>LightningComponentBundle</name>
+    </types>
+    <types>
+        <members>Adashe_Member</members>
+        <members>Adashe_Portal_Dashboard</members>
+        <name>PermissionSet</name>
+    </types>
+    <types>
+        <members>Adashe1</members>
+        <name>DigitalExperienceBundle</name>
+    </types>
+    <version>68.0</version>
+</Package>

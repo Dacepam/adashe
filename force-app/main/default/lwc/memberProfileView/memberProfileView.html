@@ -1,0 +1,17 @@
+<template>
+    <section class="page">
+        <header class="page-header"><p class="eyebrow">ACCOUNT SETTINGS</p><h1>My Profile</h1><p>Review your member details and update your contact information.</p></header>
+        <template lwc:if={loading}><lightning-spinner alternative-text="Loading profile"></lightning-spinner></template>
+        <template lwc:if={error}><div class="message error" role="alert">{error}</div></template>
+        <template lwc:if={profile}>
+            <div class="profile-card">
+                <div class="identity"><div class="avatar">{initials}</div><div><h2>{profile.name}</h2><p>Adashe member</p></div></div>
+                <lightning-input type="email" label="Email address" value={email} onchange={handleEmailChange} required></lightning-input>
+                <lightning-input type="tel" label="Phone number" value={phone} onchange={handlePhoneChange}></lightning-input>
+                <p class="help">Your name and member identity are managed by authorised Adashe staff.</p>
+                <div class="actions"><lightning-button label="Save changes" variant="brand" onclick={saveProfile} disabled={saveDisabled}></lightning-button></div>
+                <template lwc:if={success}><div class="message success" role="status">{success}</div></template>
+            </div>
+        </template>
+    </section>
+</template>

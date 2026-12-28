@@ -140,6 +140,12 @@
         <field>Cycle_Change_Log__c.Reason__c</field>
         <readable>true</readable>
     </fieldPermissions>
+    <classAccesses>
+        <apexClass>MemberExperienceController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <fieldPermissions><editable>true</editable><field>Member__c.Email__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Member__c.Phone__c</field><readable>true</readable></fieldPermissions>
     <label>Adashe Member</label>
     <objectPermissions>
         <allowCreate>false</allowCreate>
@@ -167,5 +173,9 @@
         <modifyAllRecords>false</modifyAllRecords>
         <object>Cycle_Change_Log__c</object>
         <viewAllRecords>false</viewAllRecords>
+    </objectPermissions>
+    <objectPermissions>
+        <allowCreate>false</allowCreate><allowDelete>false</allowDelete><allowEdit>true</allowEdit><allowRead>true</allowRead>
+        <modifyAllRecords>false</modifyAllRecords><object>Member__c</object><viewAllRecords>false</viewAllRecords>
     </objectPermissions>
 </PermissionSet>

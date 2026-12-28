@@ -18,6 +18,12 @@
                     <p>Your savings activity at a glance.</p>
                 </div>
 
+                <section class="quick-actions" aria-label="Member quick actions">
+                    <a href="/adashe/my-groups">View my groups <span aria-hidden="true">→</span></a>
+                    <a href="/adashe/my-contributions">Track contributions <span aria-hidden="true">→</span></a>
+                    <a href="/adashe/my-wallet">Open my wallet <span aria-hidden="true">→</span></a>
+                    <a href="/adashe/my-profile">Update my profile <span aria-hidden="true">→</span></a>
+                </section>
                 <div class="stat-grid">
                     <article class="stat-card">
                         <span class="stat-label">My Groups</span>
@@ -38,6 +44,7 @@
                 </div>
 
                 <div class="amount-grid">
+                    <article class="amount-card wallet-balance"><span>Available Wallet Balance</span><strong>{formattedWalletBalance}</strong></article>
                     <article class="amount-card">
                         <span>Total Contributions Due</span>
                         <strong>{formattedTotalDue}</strong>
@@ -52,6 +59,22 @@
                     </article>
                 </div>
 
+                <section class="dashboard-section">
+                    <h2>Recent wallet activity</h2>
+                    <template if:true={hasRecentActivity}>
+                        <div class="table-wrap"><table class="data-table">
+                            <thead><tr><th>Date</th><th>Activity</th><th>Reference</th><th>Amount</th></tr></thead>
+                            <tbody><template for:each={recentEntries} for:item="entry">
+                                <tr key={entry.Id}>
+                                    <td><lightning-formatted-date-time value={entry.CreatedDate} year="numeric" month="short" day="2-digit"></lightning-formatted-date-time></td>
+                                    <td>{entry.Category__c}</td><td>{entry.Reference__c}</td>
+                                    <td><lightning-formatted-number value={entry.Amount__c} format-style="currency" currency-code="NGN"></lightning-formatted-number></td>
+                                </tr>
+                            </template></tbody>
+                        </table></div>
+                    </template>
+                    <template if:false={hasRecentActivity}><p class="empty-state">No wallet activity is available yet.</p></template>
+                </section>
                 <section class="dashboard-section">
                     <h2>My Savings Groups</h2>
                     <template if:true={hasGroups}>

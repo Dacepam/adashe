@@ -141,3 +141,5 @@
 .empty-state { padding:18px; border-radius:10px; background:#f7f6f1; color:#718078; font-size:11px; }
 @media(max-width:900px) { .stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:600px) { .dashboard-container { padding:12px; } .stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .amount-grid { grid-template-columns:1fr; } .stat-card,.amount-card { padding:14px; } }
+
+.quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;margin:1rem 0 1.5rem}.quick-actions a{display:flex;justify-content:space-between;gap:.5rem;align-items:center;padding:.85rem 1rem;border:1px solid #dce8df;border-radius:10px;background:#fff;color:#24543d;text-decoration:none;font-weight:600}.quick-actions a:hover{background:#f2f7f3}.wallet-balance{border-left:3px solid #39745b}@media(max-width:760px){.quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
