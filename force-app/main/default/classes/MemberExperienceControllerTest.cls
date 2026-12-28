@@ -20,7 +20,9 @@ private class MemberExperienceControllerTest {
             Group_Type__c = 'Fixed Savings',
             Status__c = 'Active',
             Contribution_Amount__c = 2500,
-            Frequency__c = 'Monthly'
+            Frequency__c = 'Monthly',
+            Admin__c = currentUser.Id,
+            Platform_Administrator__c = currentUser.Id
         );
         insert groupRecord;
         Savings_Cycle__c cycle = new Savings_Cycle__c(
@@ -28,6 +30,9 @@ private class MemberExperienceControllerTest {
             Savings_Group__c = groupRecord.Id,
             Start_Date__c = Date.today(),
             End_Date__c = Date.today().addMonths(3),
+            Interest_Period_End__c = Date.today(),
+            Interest_Rate__c = 10,
+            Interest_Type__c = 'Simple',
             Status__c = 'Active',
             Contribution_Amount_Snapshot__c = 2500,
             Contribution_Frequency_Snapshot__c = 'Monthly'
@@ -51,7 +56,9 @@ private class MemberExperienceControllerTest {
             Group_Type__c = 'Fixed Savings',
             Status__c = 'Active',
             Contribution_Amount__c = 9000,
-            Frequency__c = 'Weekly'
+            Frequency__c = 'Weekly',
+            Admin__c = currentUser.Id,
+            Platform_Administrator__c = currentUser.Id
         );
         insert unrelatedGroup;
         Member__c unrelatedMember = new Member__c(Name = 'Unrelated Member');
