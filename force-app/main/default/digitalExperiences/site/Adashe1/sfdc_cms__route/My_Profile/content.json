@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "My Profile",
+  "contentBody": {
+    "activeViewId": "My_Profile",
+    "configurationTags": [],
+    "pageAccess": "RequiresLogin",
+    "routeType": "custom-my-profile",
+    "urlPrefix": "my-profile"
+  },
+  "urlName": "my-profile"
+}

@@ -103,15 +103,17 @@
             </template>
             <template if:true={showPortalNavigation}>
                 <nav class="portal-navigation" aria-label="Adashe portal sections">
-                    <button type="button" class={dashboardNavClass} data-section="dashboard"
-                        onclick={handleSectionChange}>Overview</button>
-                    <template if:true={showDiscoveryNavigation}>
-                        <button type="button" class={discoveryNavClass} data-section="discover"
-                            onclick={handleSectionChange}>Discover groups</button>
+                    <template if:true={showMemberNavigation}>
+                        <button type="button" class={homeNavClass} data-section="home" onclick={handleSectionChange}>Home</button>
+                        <button type="button" class={groupsNavClass} data-section="groups" onclick={handleSectionChange}>My Groups</button>
+                        <button type="button" class={contributionsNavClass} data-section="contributions" onclick={handleSectionChange}>My Contributions</button>
+                        <button type="button" class={walletNavClass} data-section="wallet" onclick={handleSectionChange}>My Wallet</button>
+                        <button type="button" class={profileNavClass} data-section="profile" onclick={handleSectionChange}>My Profile</button>
+                        <button type="button" class={discoveryNavClass} data-section="discover" onclick={handleSectionChange}>Discover groups</button>
                     </template>
-                    <template if:true={showRequestsNavigation}>
-                        <button type="button" class={requestsNavClass} data-section="requests"
-                            onclick={handleSectionChange}>Join requests</button>
+                    <template if:false={showMemberNavigation}>
+                        <button type="button" class={homeNavClass} data-section="home" onclick={handleSectionChange}>Overview</button>
+                        <button type="button" class={requestsNavClass} data-section="requests" onclick={handleSectionChange}>Join requests</button>
                     </template>
                 </nav>
             </template>

@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "My Contributions",
+  "contentBody": {
+    "activeViewId": "My_Contributions",
+    "configurationTags": [],
+    "pageAccess": "RequiresLogin",
+    "routeType": "custom-my-contributions",
+    "urlPrefix": "my-contributions"
+  },
+  "urlName": "my-contributions"
+}

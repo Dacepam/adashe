@@ -1,11 +1,15 @@
 import { LightningElement, wire } from 'lwc';
 import getMemberDashboard
     from '@salesforce/apex/PortalDashboardController.getMemberDashboard';
+import getMyEntries from '@salesforce/apex/WalletController.getMyEntries';
+import getCurrentBalance from '@salesforce/apex/WalletController.getCurrentBalance';
 
 export default class MemberPortalDashboard extends LightningElement {
     dashboard;
     error;
     loading = true;
+    walletBalance = 0;
+    recentEntries = [];
 
     @wire(getMemberDashboard)
     wiredDashboard({ data, error }) {
@@ -19,6 +23,19 @@ export default class MemberPortalDashboard extends LightningElement {
             this.error = this.reduceError(error);
         }
     }
+
+    @wire(getCurrentBalance)
+    wiredBalance({ data }) {
+        if (data !== undefined) this.walletBalance = data || 0;
+    }
+
+    @wire(getMyEntries)
+    wiredRecentEntries({ data }) {
+        if (data) this.recentEntries = data.slice(0, 5);
+    }
+
+    get hasRecentActivity() { return this.recentEntries.length > 0; }
+    get formattedWalletBalance() { return this.formatCurrency(this.walletBalance); }
 
     get hasGroups() {
         return this.dashboard?.groups?.length > 0;

@@ -33,6 +33,7 @@ export default class MemberContributionView extends LightningElement {
         }
     }
 
+    get hasRows() { return this.rows.length > 0; }
     get isEmpty() {
         return this.rows && this.rows.length === 0;
     }

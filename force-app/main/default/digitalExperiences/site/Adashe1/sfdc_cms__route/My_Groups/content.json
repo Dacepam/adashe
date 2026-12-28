@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "My Groups",
+  "contentBody": {
+    "activeViewId": "My_Groups",
+    "configurationTags": [],
+    "pageAccess": "RequiresLogin",
+    "routeType": "custom-my-groups",
+    "urlPrefix": "my-groups"
+  },
+  "urlName": "my-groups"
+}
