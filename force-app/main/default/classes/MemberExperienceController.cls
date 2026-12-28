@@ -3,6 +3,7 @@ public with sharing class MemberExperienceController {
         @AuraEnabled public Id membershipId { get; set; }
         @AuraEnabled public Id groupId { get; set; }
         @AuraEnabled public String groupName { get; set; }
+        @AuraEnabled public Boolean groupDetailsAvailable { get; set; }
         @AuraEnabled public String groupDescription { get; set; }
         @AuraEnabled public String groupStatus { get; set; }
         @AuraEnabled public String membershipStatus { get; set; }
@@ -34,40 +35,77 @@ public with sharing class MemberExperienceController {
     @AuraEnabled(cacheable=true)
     public static List<GroupRow> getMyGroups() {
         Member__c member = getLinkedMember();
+
+        // Membership is controlled by the member record, so the member can
+        // review their own membership history. Group details are fetched
+        // separately in USER_MODE and appear only while group sharing grants
+        // access (for example, an active membership or administrator role).
         List<Membership__c> memberships = [
-            SELECT Id, Status__c, Join_Date__c, Savings_Group__c,
-                   Savings_Group__r.Name, Savings_Group__r.Description__c,
-                   Savings_Group__r.Status__c, Savings_Group__r.Contribution_Amount__c,
-                   Savings_Group__r.Frequency__c
-            FROM Membership__c WHERE Member__c = :member.Id
-            WITH USER_MODE ORDER BY Savings_Group__r.Name
+            SELECT Id, Status__c, Join_Date__c, Savings_Group__c
+            FROM Membership__c
+            WHERE Member__c = :member.Id
+            WITH USER_MODE
+            ORDER BY Join_Date__c DESC
         ];
+
         Set<Id> groupIds = new Set<Id>();
-        for (Membership__c membership : memberships) groupIds.add(membership.Savings_Group__c);
-        Map<Id, Savings_Cycle__c> activeCycleByGroup = new Map<Id, Savings_Cycle__c>();
+        for (Membership__c membership : memberships) {
+            if (membership.Savings_Group__c != null) groupIds.add(membership.Savings_Group__c);
+        }
+
+        Map<Id, Savings_Group__c> visibleGroupsById = new Map<Id, Savings_Group__c>();
         if (!groupIds.isEmpty()) {
+            for (Savings_Group__c groupRecord : [
+                SELECT Id, Name, Description__c, Status__c,
+                       Contribution_Amount__c, Frequency__c
+                FROM Savings_Group__c
+                WHERE Id IN :groupIds
+                WITH USER_MODE
+            ]) {
+                visibleGroupsById.put(groupRecord.Id, groupRecord);
+            }
+        }
+
+        Map<Id, Savings_Cycle__c> activeCycleByGroup = new Map<Id, Savings_Cycle__c>();
+        Set<Id> visibleGroupIds = visibleGroupsById.keySet();
+        if (!visibleGroupIds.isEmpty()) {
             for (Savings_Cycle__c cycle : [
                 SELECT Id, Name, Savings_Group__c, Start_Date__c, End_Date__c,
                        Contribution_Amount_Snapshot__c, Contribution_Frequency_Snapshot__c
-                FROM Savings_Cycle__c WHERE Savings_Group__c IN :groupIds AND Status__c = 'Active'
-                WITH USER_MODE ORDER BY Start_Date__c DESC
+                FROM Savings_Cycle__c
+                WHERE Savings_Group__c IN :visibleGroupIds
+                  AND Status__c = 'Active'
+                WITH USER_MODE
+                ORDER BY Start_Date__c DESC
             ]) {
-                if (!activeCycleByGroup.containsKey(cycle.Savings_Group__c)) activeCycleByGroup.put(cycle.Savings_Group__c, cycle);
+                if (!activeCycleByGroup.containsKey(cycle.Savings_Group__c)) {
+                    activeCycleByGroup.put(cycle.Savings_Group__c, cycle);
+                }
             }
         }
+
         List<GroupRow> rows = new List<GroupRow>();
         for (Membership__c membership : memberships) {
             GroupRow row = new GroupRow();
-            row.membershipId = membership.Id; row.groupId = membership.Savings_Group__c;
-            row.groupName = membership.Savings_Group__r.Name;
-            row.groupDescription = membership.Savings_Group__r.Description__c;
-            row.groupStatus = membership.Savings_Group__r.Status__c;
-            row.membershipStatus = membership.Status__c; row.joinDate = membership.Join_Date__c;
-            row.contributionAmount = membership.Savings_Group__r.Contribution_Amount__c;
-            row.frequency = membership.Savings_Group__r.Frequency__c;
+            row.membershipId = membership.Id;
+            row.groupId = membership.Savings_Group__c;
+            row.membershipStatus = membership.Status__c;
+            row.joinDate = membership.Join_Date__c;
+
+            Savings_Group__c groupRecord = visibleGroupsById.get(membership.Savings_Group__c);
+            row.groupDetailsAvailable = groupRecord != null;
+            row.groupName = groupRecord == null ? 'Group details restricted' : groupRecord.Name;
+            if (groupRecord != null) {
+                row.groupDescription = groupRecord.Description__c;
+                row.groupStatus = groupRecord.Status__c;
+                row.contributionAmount = groupRecord.Contribution_Amount__c;
+                row.frequency = groupRecord.Frequency__c;
+            }
+
             Savings_Cycle__c cycle = activeCycleByGroup.get(membership.Savings_Group__c);
             if (cycle != null) {
-                row.activeCycleName = cycle.Name; row.cycleStartDate = cycle.Start_Date__c;
+                row.activeCycleName = cycle.Name;
+                row.cycleStartDate = cycle.Start_Date__c;
                 row.cycleEndDate = cycle.End_Date__c;
                 row.cycleContributionAmount = cycle.Contribution_Amount_Snapshot__c;
                 row.cycleFrequency = cycle.Contribution_Frequency_Snapshot__c;
@@ -76,6 +114,7 @@ public with sharing class MemberExperienceController {
         }
         return rows;
     }
+
     @AuraEnabled(cacheable=true)
     public static MemberProfile getMyProfile() {
         Member__c member = getLinkedMember();
