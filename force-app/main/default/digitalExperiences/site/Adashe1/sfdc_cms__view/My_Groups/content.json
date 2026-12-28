@@ -42,8 +42,8 @@
         "children" : [ {
           "attributes" : {
             "customHeadTags" : "",
-            "description" : "",
-            "pageTitle" : "Home",
+            "description" : "Your memberships, contribution terms and active savings cycles.",
+            "pageTitle" : "My Groups",
             "recordId" : "{!recordId}"
           },
           "definition" : "community_builder:seoAssistant",

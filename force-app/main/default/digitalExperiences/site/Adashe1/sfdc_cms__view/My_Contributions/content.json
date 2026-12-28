@@ -42,8 +42,8 @@
         "children" : [ {
           "attributes" : {
             "customHeadTags" : "",
-            "description" : "",
-            "pageTitle" : "Home",
+            "description" : "Your expected contributions, payments and outstanding obligations.",
+            "pageTitle" : "My Contributions",
             "recordId" : "{!recordId}"
           },
           "definition" : "community_builder:seoAssistant",
