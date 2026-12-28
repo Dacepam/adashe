@@ -14,7 +14,7 @@ private class MemberExperienceControllerTest {
         if (!assignments.isEmpty()) insert assignments;
 
         System.runAs(currentUser) {
-        Savings_Group__c groupRecord = new Savings_Group__c
+        Savings_Group__c groupRecord = new Savings_Group__c(
             Name = 'Member Experience Group',
             Description__c = 'A group used to verify the member portal.',
             Group_Type__c = 'Fixed Savings',
@@ -46,6 +46,23 @@ private class MemberExperienceControllerTest {
             Status__c = 'Active',
             Join_Date__c = Date.today()
         );
+        Savings_Group__c unrelatedGroup = new Savings_Group__c(
+            Name = 'Unrelated Member Group',
+            Group_Type__c = 'Fixed Savings',
+            Status__c = 'Active',
+            Contribution_Amount__c = 9000,
+            Frequency__c = 'Weekly'
+        );
+        insert unrelatedGroup;
+        Member__c unrelatedMember = new Member__c(Name = 'Unrelated Member');
+        insert unrelatedMember;
+        insert new Membership__c(
+            Member__c = unrelatedMember.Id,
+            Savings_Group__c = unrelatedGroup.Id,
+            Status__c = 'Active',
+            Join_Date__c = Date.today()
+        );
+        }
     }
 
     @IsTest
