@@ -215,7 +215,12 @@ public without sharing class AdasheLeadConversionMemberInvitation {
         return System.Network.getSelfRegUrl(String.valueOf(sites[0].Id));
     }
 
-    private static String truncateMemberName(String value) {\n        if (value == null) return 'Adashe Member';\n        return value.length() > 80 ? value.substring(0, 80) : value;\n    }\n\n    private static String escapeHtml(String value) {
+    private static String truncateMemberName(String value) {
+        if (value == null) return 'Adashe Member';
+        return value.length() > 80 ? value.substring(0, 80) : value;
+    }
+
+    private static String escapeHtml(String value) {
         if (value == null) return '';
         return value.escapeHtml4();
     }
