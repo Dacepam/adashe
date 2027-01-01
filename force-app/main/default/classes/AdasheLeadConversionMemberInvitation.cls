@@ -210,9 +210,9 @@ public without sharing class AdasheLeadConversionMemberInvitation {
         if (Test.isRunningTest() && !String.isBlank(registrationUrlOverride)) {
             return registrationUrlOverride;
         }
-        List<Network> sites = [SELECT Id FROM Network WHERE Name = 'Adashe' LIMIT 1];
+        List<SObject> sites = Database.query('SELECT Id FROM Network WHERE Name = \'Adashe\' LIMIT 1');
         if (sites.isEmpty()) return null;
-        return System.Network.getSelfRegUrl(String.valueOf(sites[0].Id));
+        return System.Network.getSelfRegUrl(String.valueOf(sites[0].get('Id')));
     }
 
     private static String truncateMemberName(String value) {
