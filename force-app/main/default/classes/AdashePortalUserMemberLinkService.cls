@@ -2,15 +2,15 @@ public without sharing class AdashePortalUserMemberLinkService {
     public static void linkUsersToMembers(Map<Id, Id> userIdByContactId) {
         if (userIdByContactId == null || userIdByContactId.isEmpty()) return;
 
-        // Query by scalar Contact IDs. Avoid collection binds here because
-        // Salesforce's test compiler can mis-resolve them as tmpVar1.
+        // Use dynamic SOQL with a validated Salesforce ID literal. A scalar
+        // bind in this loop is incorrectly compiled as tmpVar1 in validation.
         Map<Id, List<Member__c>> membersByContactId = new Map<Id, List<Member__c>>();
         for (Id contactId : userIdByContactId.keySet()) {
-            List<Member__c> matchingMembers = [
-                SELECT Id, Contact__c, User__c, Portal_Registration_Status__c
-                FROM Member__c
-                WHERE Contact__c = :contactId
-            ];
+            String contactIdLiteral = String.escapeSingleQuotes(String.valueOf(contactId));
+            String queryText =
+                'SELECT Id, Contact__c, User__c, Portal_Registration_Status__c ' +
+                'FROM Member__c WHERE Contact__c = \' ' .trim() + contactIdLiteral + '\'';
+            List<Member__c> matchingMembers = Database.query(queryText);
             if (!matchingMembers.isEmpty()) {
                 membersByContactId.put(contactId, matchingMembers);
             }
