@@ -31,6 +31,11 @@ public without sharing class AdashePortalUserMemberLinkService {
             membersToUpdate.add(member);
         }
 
-        if (!membersToUpdate.isEmpty()) update membersToUpdate;
+        // These are server-managed relationship and lifecycle fields. Explicit
+        // SYSTEM_MODE prevents an inherited USER_MODE registration transaction
+        // from applying portal-user field permissions to this internal update.
+        if (!membersToUpdate.isEmpty()) {
+            Database.update(membersToUpdate, AccessLevel.SYSTEM_MODE);
+        }
     }
 }
