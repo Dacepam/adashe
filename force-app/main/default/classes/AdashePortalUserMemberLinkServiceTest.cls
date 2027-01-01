@@ -54,4 +54,89 @@ private class AdashePortalUserMemberLinkServiceTest {
               AND User__c != null
         ]);
     }
+
+    @IsTest
+    static void userInsertTriggerLinksPortalUserToExistingMember() {
+        UserRole accountOwnerRole = new UserRole(
+            Name = 'Adashe Portal Account Owner',
+            DeveloperName = 'Adashe_Portal_Account_Owner'
+        );
+        insert accountOwnerRole;
+
+        Profile adminProfile = [
+            SELECT Id
+            FROM Profile
+            WHERE Name = 'System Administrator'
+            LIMIT 1
+        ];
+        User accountOwner = new User(
+            Alias = 'acowner',
+            Email = 'adashe.account.owner@example.test',
+            EmailEncodingKey = 'UTF-8',
+            LastName = 'Account Owner',
+            LanguageLocaleKey = 'en_US',
+            LocaleSidKey = 'en_US',
+            TimeZoneSidKey = 'Africa/Lagos',
+            Username = 'adashe.account.owner.' + DateTime.now().getTime() + '@example.test',
+            ProfileId = adminProfile.Id,
+            UserRoleId = accountOwnerRole.Id
+        );
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            insert accountOwner;
+        }
+
+        Account accountRecord = new Account(
+            Name = 'Portal Registration Test',
+            OwnerId = accountOwner.Id
+        );
+        insert accountRecord;
+
+        Contact contactRecord = new Contact(
+            FirstName = 'Portal',
+            LastName = 'Trigger Applicant',
+            Email = 'portal.trigger.applicant@example.test',
+            AccountId = accountRecord.Id
+        );
+        insert contactRecord;
+
+        Member__c member = new Member__c(
+            Name = 'Portal Trigger Applicant',
+            Contact__c = contactRecord.Id,
+            Email__c = contactRecord.Email
+        );
+        insert member;
+
+        Profile portalProfile = [
+            SELECT Id
+            FROM Profile
+            WHERE Name = 'Adashe Member Portal'
+            LIMIT 1
+        ];
+        User portalUser = new User(
+            Alias = 'portal',
+            Email = contactRecord.Email,
+            EmailEncodingKey = 'UTF-8',
+            LastName = 'Trigger Applicant',
+            LanguageLocaleKey = 'en_US',
+            LocaleSidKey = 'en_US',
+            TimeZoneSidKey = 'Africa/Lagos',
+            Username = 'adashe.portal.' + DateTime.now().getTime() + '@example.test',
+            ProfileId = portalProfile.Id,
+            ContactId = contactRecord.Id
+        );
+
+        Test.startTest();
+        System.runAs(accountOwner) {
+            insert portalUser;
+        }
+        Test.stopTest();
+
+        Member__c linkedMember = [
+            SELECT User__c, Portal_Registration_Status__c
+            FROM Member__c
+            WHERE Id = :member.Id
+        ];
+        System.assertEquals(portalUser.Id, linkedMember.User__c);
+        System.assertEquals('Registered', linkedMember.Portal_Registration_Status__c);
+    }
 }
