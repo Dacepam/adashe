@@ -103,7 +103,7 @@ public without sharing class AdasheLeadConversionMemberInvitation {
                 member = memberByContactId.get(contactId);
             } else {
                 member = new Member__c(
-                    Name = contactRecord.Name,
+                    Name = truncateMemberName(contactRecord.Name),
                     Contact__c = contactRecord.Id,
                     Email__c = contactRecord.Email,
                     Phone__c = contactRecord.Phone,
@@ -215,7 +215,7 @@ public without sharing class AdasheLeadConversionMemberInvitation {
         return System.Network.getSelfRegUrl(String.valueOf(sites[0].Id));
     }
 
-    private static String escapeHtml(String value) {
+    private static String truncateMemberName(String value) {\n        if (value == null) return 'Adashe Member';\n        return value.length() > 80 ? value.substring(0, 80) : value;\n    }\n\n    private static String escapeHtml(String value) {
         if (value == null) return '';
         return value.escapeHtml4();
     }
