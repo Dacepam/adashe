@@ -12,9 +12,7 @@ private class AdashePortalUserMemberLinkServiceTest {
         Member__c member = new Member__c(
             Name = 'Portal Applicant',
             Contact__c = contactRecord.Id,
-            Email__c = contactRecord.Email,
-            Invitation_Status__c = 'Sent',
-            Portal_Registration_Status__c = 'Invited'
+            Email__c = contactRecord.Email
         );
         insert member;
 
