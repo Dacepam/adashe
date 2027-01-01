@@ -96,7 +96,7 @@ public without sharing class AdasheLeadConversionMemberInvitation {
             Member__c member;
             if (existingMembers != null && !existingMembers.isEmpty()) {
                 member = existingMembers[0];
-                member.Name = contactRecord.Name;
+                member.Name = truncateMemberName(contactRecord.Name);
                 member.Email__c = contactRecord.Email;
                 member.Phone__c = contactRecord.Phone;
             } else if (memberByContactId.containsKey(contactId)) {
