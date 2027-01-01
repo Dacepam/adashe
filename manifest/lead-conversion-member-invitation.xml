@@ -3,6 +3,8 @@
     <types>
         <members>AdasheLeadConversionMemberInvitation</members>
         <members>AdasheLeadConversionMemberInvitationTest</members>
+        <members>AdashePortalUserMemberLinkService</members>
+        <members>AdashePortalUserMemberLinkServiceTest</members>
         <name>ApexClass</name>
     </types>
     <types>
@@ -13,6 +15,10 @@
         <members>Member__c.Invitation_Status__c</members>
         <members>Member__c.Portal_Registration_Status__c</members>
         <name>CustomField</name>
+    </types>
+    <types>
+        <members>AdashePortalUserMemberLink</members>
+        <name>ApexTrigger</name>
     </types>
     <version>68.0</version>
 </Package>
