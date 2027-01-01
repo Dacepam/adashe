@@ -1,0 +1,41 @@
+<template>
+    <footer class="footer-shell" aria-label="Adashe footer">
+        <div class="footer-accent" aria-hidden="true"></div>
+
+        <div class="footer-content">
+            <section class="brand-section" aria-label="About Adashe">
+                <div class="logo-panel">
+                    <img
+                        class="brand-logo"
+                        src={logoUrl}
+                        alt="Adashe — Together, we grow."
+                    />
+                </div>
+                <p class="brand-description">
+                    Building stronger communities through disciplined, collective saving.
+                </p>
+            </section>
+
+            <nav class="footer-navigation" aria-label="Footer navigation">
+                <div class="footer-column">
+                    <h2 class="column-heading">Explore</h2>
+                    <a class="footer-link" href={homeUrl}>Home</a>
+                    <a class="footer-link" href={registerUrl}>Create an account</a>
+                    <a class="footer-link" href={loginUrl}>Sign in</a>
+                </div>
+
+                <div class="footer-column promise-column">
+                    <h2 class="column-heading">Growing together</h2>
+                    <p class="promise-copy">
+                        Small, consistent contributions. Shared progress. Stronger futures.
+                    </p>
+                </div>
+            </nav>
+        </div>
+
+        <div class="footer-bottom">
+            <p class="copyright">© {currentYear} Adashe. All rights reserved.</p>
+            <p class="footer-tagline">Together, we grow.</p>
+        </div>
+    </footer>
+</template>
