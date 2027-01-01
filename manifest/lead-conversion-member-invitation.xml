@@ -20,5 +20,11 @@
         <members>AdashePortalUserMemberLink</members>
         <name>ApexTrigger</name>
     </types>
+    <types>
+        <members>Member__c.Portal_Member_Access__c</members>
+        <members>Member__c.Group_Chairman_Access__c</members>
+        <members>Member__c.Group_Platform_Admin_Access__c</members>
+        <name>SharingReason</name>
+    </types>
     <version>68.0</version>
 </Package>
