@@ -2,11 +2,12 @@ public without sharing class AdashePortalUserMemberLinkService {
     public static void linkUsersToMembers(Map<Id, Id> userIdByContactId) {
         if (userIdByContactId == null || userIdByContactId.isEmpty()) return;
 
+        Set<Id> contactIds = userIdByContactId.keySet();
         Map<Id, List<Member__c>> membersByContactId = new Map<Id, List<Member__c>>();
         for (Member__c member : [
             SELECT Id, Contact__c, User__c, Portal_Registration_Status__c
             FROM Member__c
-            WHERE Contact__c IN :userIdByContactId.keySet()
+            WHERE Contact__c IN :contactIds
         ]) {
             if (!membersByContactId.containsKey(member.Contact__c)) {
                 membersByContactId.put(member.Contact__c, new List<Member__c>());
