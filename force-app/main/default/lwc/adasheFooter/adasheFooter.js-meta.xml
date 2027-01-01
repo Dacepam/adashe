@@ -3,9 +3,10 @@
     <apiVersion>65.0</apiVersion>
     <isExposed>true</isExposed>
     <masterLabel>Adashe Footer</masterLabel>
-    <description>Responsive Adashe-branded footer for Experience Cloud pages.</description>
+    <description>Responsive Adashe-branded footer for Experience Cloud pages and theme layouts.</description>
     <targets>
         <target>lightningCommunity__Page</target>
         <target>lightningCommunity__Default</target>
+        <target>lightningCommunity__Theme_Layout</target>
     </targets>
 </LightningComponentBundle>
