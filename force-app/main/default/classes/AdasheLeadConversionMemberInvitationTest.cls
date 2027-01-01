@@ -37,6 +37,8 @@ private class AdasheLeadConversionMemberInvitationTest {
             AdasheLeadConversionMemberInvitation.processConvertedLeads(
                 new List<AdasheLeadConversionMemberInvitation.Request>{ request }
             );
+        System.assertEquals(1, Limits.getEmailInvocations(),
+            'The conversion flow should send one invitation; repeat processing must not send another.');
         Test.stopTest();
 
         Contact convertedContact = [
@@ -61,7 +63,5 @@ private class AdasheLeadConversionMemberInvitationTest {
         System.assertEquals(false, repeatResults[0].memberCreated,
             'A repeated processing attempt must reuse the existing Member.');
         System.assertEquals(true, repeatResults[0].invitationSent);
-        System.assertEquals(1, Limits.getEmailInvocations(),
-            'A repeated conversion event must not send a second invitation.');
     }
 }
