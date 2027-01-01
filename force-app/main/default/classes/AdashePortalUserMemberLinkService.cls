@@ -2,20 +2,18 @@ public without sharing class AdashePortalUserMemberLinkService {
     public static void linkUsersToMembers(Map<Id, Id> userIdByContactId) {
         if (userIdByContactId == null || userIdByContactId.isEmpty()) return;
 
-        // Materialize the map keys into a concrete Set. Binding keySet() directly can
-        // produce an unresolved tmpVar bind in Salesforce's test query compiler.
-        Set<Id> contactIds = new Set<Id>();
-        contactIds.addAll(userIdByContactId.keySet());
+        // Query by scalar Contact IDs. Avoid collection binds here because
+        // Salesforce's test compiler can mis-resolve them as tmpVar1.
         Map<Id, List<Member__c>> membersByContactId = new Map<Id, List<Member__c>>();
-        for (Member__c member : [
-            SELECT Id, Contact__c, User__c, Portal_Registration_Status__c
-            FROM Member__c
-            WHERE Contact__c IN :contactIds
-        ]) {
-            if (!membersByContactId.containsKey(member.Contact__c)) {
-                membersByContactId.put(member.Contact__c, new List<Member__c>());
+        for (Id contactId : userIdByContactId.keySet()) {
+            List<Member__c> matchingMembers = [
+                SELECT Id, Contact__c, User__c, Portal_Registration_Status__c
+                FROM Member__c
+                WHERE Contact__c = :contactId
+            ];
+            if (!matchingMembers.isEmpty()) {
+                membersByContactId.put(contactId, matchingMembers);
             }
-            membersByContactId.get(member.Contact__c).add(member);
         }
 
         List<Member__c> membersToUpdate = new List<Member__c>();
