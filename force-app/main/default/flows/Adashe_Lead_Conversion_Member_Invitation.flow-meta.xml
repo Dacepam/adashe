@@ -41,6 +41,9 @@
         <object>Lead</object>
         <recordTriggerType>Update</recordTriggerType>
         <triggerType>RecordAfterSave</triggerType>
+        <connector>
+            <targetReference>Create_Member_and_Send_Portal_Invitation</targetReference>
+        </connector>
     </start>
     <status>Active</status>
 </Flow>
