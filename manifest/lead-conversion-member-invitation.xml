@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Package xmlns="http://soap.sforce.com/2006/04/metadata">
+    <types>
+        <members>AdasheLeadConversionMemberInvitation</members>
+        <members>AdasheLeadConversionMemberInvitationTest</members>
+        <members>AdashePortalUserMemberLinkService</members>
+        <members>AdashePortalUserMemberLinkServiceTest</members>
+        <name>ApexClass</name>
+    </types>
+    <types>
+        <members>Adashe_Lead_Conversion_Member_Invitation</members>
+        <name>Flow</name>
+    </types>
+    <types>
+        <members>Member__c.Invitation_Status__c</members>
+        <members>Member__c.Portal_Registration_Status__c</members>
+        <name>CustomField</name>
+    </types>
+    <types>
+        <members>AdashePortalUserMemberLink</members>
+        <name>ApexTrigger</name>
+    </types>
+    <types>
+        <members>Member__c.Portal_Member_Access__c</members>
+        <members>Member__c.Group_Chairman_Access__c</members>
+        <members>Member__c.Group_Platform_Admin_Access__c</members>
+        <name>SharingReason</name>
+    </types>
+    <version>68.0</version>
+</Package>
