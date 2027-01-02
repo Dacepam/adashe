@@ -11,7 +11,7 @@ public without sharing class AdashePortalUserMemberLinkService {
                 'SELECT Id, Contact__c, User__c, Portal_Registration_Status__c ' +
                 'FROM Member__c WHERE Contact__c = \''
                 + contactIdLiteral + '\'';
-            List<Member__c> matchingMembers = Database.query(queryText);
+            List<Member__c> matchingMembers = Database.query(queryText, AccessLevel.SYSTEM_MODE);
             if (!matchingMembers.isEmpty()) {
                 membersByContactId.put(contactId, matchingMembers);
             }

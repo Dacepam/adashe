@@ -61,7 +61,6 @@ private class AdashePortalUserMemberLinkServiceTest {
             Name = 'Adashe Portal Account Owner',
             DeveloperName = 'Adashe_Portal_Account_Owner'
         );
-        insert accountOwnerRole;
 
         Profile adminProfile = [
             SELECT Id
@@ -69,19 +68,24 @@ private class AdashePortalUserMemberLinkServiceTest {
             WHERE Name = 'System Administrator'
             LIMIT 1
         ];
-        User accountOwner = new User(
-            Alias = 'acowner',
-            Email = 'adashe.account.owner@example.test',
-            EmailEncodingKey = 'UTF-8',
-            LastName = 'Account Owner',
-            LanguageLocaleKey = 'en_US',
-            LocaleSidKey = 'en_US',
-            TimeZoneSidKey = 'Africa/Lagos',
-            Username = 'adashe.account.owner.' + DateTime.now().getTime() + '@example.test',
-            ProfileId = adminProfile.Id,
-            UserRoleId = accountOwnerRole.Id
-        );
+
+        User accountOwner;
+
         System.runAs(new User(Id = UserInfo.getUserId())) {
+            insert accountOwnerRole;
+
+            accountOwner = new User(
+                Alias = 'acowner',
+                Email = 'adashe.account.owner@example.test',
+                EmailEncodingKey = 'UTF-8',
+                LastName = 'Account Owner',
+                LanguageLocaleKey = 'en_US',
+                LocaleSidKey = 'en_US',
+                TimeZoneSidKey = 'Africa/Lagos',
+                Username = 'adashe.account.owner.' + DateTime.now().getTime() + '@example.test',
+                ProfileId = adminProfile.Id,
+                UserRoleId = accountOwnerRole.Id
+            );
             insert accountOwner;
         }
 
